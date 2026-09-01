@@ -1,0 +1,588 @@
+package com.example.ui
+
+import android.Manifest
+import android.content.pm.PackageManager
+import android.os.Build
+import android.util.Log
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.core.content.ContextCompat
+import androidx.compose.animation.*
+import androidx.compose.animation.core.*
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.*
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.scale
+import androidx.compose.ui.draw.shadow
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.*
+import androidx.compose.material.icons.outlined.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.testTag
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.composable
+import androidx.navigation.compose.currentBackStackEntryAsState
+import androidx.navigation.compose.rememberNavController
+import com.example.ui.screens.*
+import com.example.ui.theme.*
+import com.example.ui.viewmodel.CampusFlowViewModel
+import com.example.ui.viewmodel.AppLaunchState
+import com.example.util.LocalCommunicationStyle
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun CampusFlowApp(
+    viewModel: CampusFlowViewModel,
+    modifier: Modifier = Modifier
+) {
+    val communicationStyle by viewModel.communicationStyle.collectAsState()
+
+    CompositionLocalProvider(LocalCommunicationStyle provides communicationStyle) {
+        val launchState by viewModel.launchState.collectAsState()
+        val user by viewModel.currentUser.collectAsState()
+
+        // Splash State
+        if (launchState == AppLaunchState.Splash) {
+            SplashIntroScreen(
+                onIntroFinished = { viewModel.finishSplash() }
+            )
+            return@CompositionLocalProvider
+        }
+
+        // Onboarding State
+        if (launchState == AppLaunchState.Onboarding && user == null) {
+            OnboardingScreen(
+                onOnboardingFinished = { viewModel.finishOnboarding() }
+            )
+            return@CompositionLocalProvider
+        }
+
+        // Unauthenticated State
+        if (user == null) {
+            AuthScreen(viewModel = viewModel)
+            return@CompositionLocalProvider
+        }
+
+        val userRole by viewModel.currentUserRole.collectAsState()
+        val isUserSuspended by viewModel.isUserSuspended.collectAsState()
+        val appSettings by viewModel.appSettingsState.collectAsState()
+        val context = androidx.compose.ui.platform.LocalContext.current
+
+        val isAdmin = viewModel.isAdmin || userRole?.equals("admin", ignoreCase = true) == true || userRole?.equals("Admin", ignoreCase = true) == true
+
+        // Administrative Suspension Guard overlay
+        if (isUserSuspended) {
+            SuspensionScreen(onLogout = { viewModel.logout() })
+            return@CompositionLocalProvider
+        }
+
+        // System Maintenance Guard overlay
+        if (appSettings.maintenanceMode && !isAdmin) {
+            MaintenanceScreen(onLogout = { viewModel.logout() })
+            return@CompositionLocalProvider
+        }
+
+    // Authenticated Main App State
+    val notificationPermissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission()
+    ) { isGranted ->
+        if (isGranted) {
+            Log.d("CampusFlowApp", "Notification permission granted for class & exam reminders")
+        }
+    }
+
+    LaunchedEffect(user) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            if (ContextCompat.checkSelfPermission(
+                    context,
+                    Manifest.permission.POST_NOTIFICATIONS
+                ) != PackageManager.PERMISSION_GRANTED
+            ) {
+                notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+            }
+        }
+    }
+
+    val navController = rememberNavController()
+    val navBackStackEntry by navController.currentBackStackEntryAsState()
+    val currentRoute = navBackStackEntry?.destination?.route ?: "dashboard"
+
+    val showPostUploadPaywall by viewModel.showPostUploadPaywall.collectAsState()
+
+    if (showPostUploadPaywall) {
+        com.example.ui.components.PostUploadPaywallPopup(
+            onDismiss = { viewModel.dismissPostUploadPaywall() },
+            onUpgradeClick = {
+                viewModel.dismissPostUploadPaywall()
+                navController.navigate("subscription")
+            }
+        )
+    }
+
+    val targetNavigationRoute by viewModel.targetNavigationRoute.collectAsState()
+
+    LaunchedEffect(targetNavigationRoute) {
+        val target = targetNavigationRoute
+        if (!target.isNullOrBlank()) {
+            try {
+                navController.navigate(target) {
+                    popUpTo("dashboard") { saveState = true }
+                    launchSingleTop = true
+                    restoreState = true
+                }
+            } catch (e: Exception) {
+                // Fallback if route string differs slightly
+                navController.navigate("dashboard")
+            } finally {
+                viewModel.clearTargetNavigationRoute()
+            }
+        }
+    }
+
+    Scaffold(
+        containerColor = AppleBackground,
+        contentWindowInsets = WindowInsets(0, 0, 0, 0),
+        topBar = {
+            TopAppBar(
+                title = {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.Start,
+                        modifier = Modifier.padding(start = 4.dp)
+                    ) {
+                        com.example.ui.components.CampusFlowPrimaryBrandLogo(
+                            iconSize = 32.dp,
+                            fontSize = 19.sp,
+                            textColor = Color.White,
+                            hasContainerForIcon = false,
+                            spacing = 8.dp
+                        )
+                        if (currentRoute != "dashboard") {
+                            Text(
+                                text = when(currentRoute) {
+                                    "timetable" -> " • Schedule"
+                                    "exams" -> " • Calendar"
+                                    "chat" -> " • AI Assistant"
+                                    "profile" -> " • Profile"
+                                    "mail" -> " • Messages"
+                                    "admin" -> " • Admin"
+                                    "subscription" -> " • Membership"
+                                    "store" -> " • Store Vault"
+                                    "attendance" -> " • Attendance"
+                                    "planner" -> " • Notes & Tasks"
+                                    "academic_privacy" -> " • Privacy Shield"
+                                    else -> ""
+                                },
+                                fontWeight = FontWeight.Medium,
+                                fontSize = 14.sp,
+                                color = AppleTextSecondary,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                    }
+                },
+                navigationIcon = {
+                    if (currentRoute in listOf("subscription", "mail", "store", "attendance", "planner", "academic_privacy")) {
+                        IconButton(onClick = { navController.popBackStack() }) {
+                            Icon(
+                                imageVector = Icons.Default.ArrowBack,
+                                contentDescription = "Back",
+                                tint = ApplePrimary
+                            )
+                        }
+                    }
+                },
+                actions = {
+                    IconButton(
+                        onClick = {
+                            if (currentRoute == "store") {
+                                navController.popBackStack()
+                            } else {
+                                navController.navigate("store")
+                            }
+                        },
+                        modifier = Modifier.testTag("top_app_bar_store_button")
+                    ) {
+                        Icon(
+                            imageVector = if (currentRoute == "store") Icons.Default.FolderOpen else Icons.Outlined.FolderSpecial,
+                            contentDescription = "Private Store Vault",
+                            tint = ApplePrimary
+                        )
+                    }
+
+                    if (isAdmin) {
+                        IconButton(
+                            onClick = {
+                                if (currentRoute == "admin") {
+                                    navController.navigate("dashboard") {
+                                        popUpTo("dashboard") { inclusive = false }
+                                    }
+                                } else {
+                                    navController.navigate("admin")
+                                }
+                            },
+                            modifier = Modifier.testTag("admin_portal_button")
+                        ) {
+                            Icon(
+                                imageVector = if (currentRoute == "admin") Icons.Default.Dashboard else Icons.Default.AdminPanelSettings,
+                                contentDescription = "Admin Portal",
+                                tint = ApplePrimary
+                            )
+                        }
+                    }
+
+                    IconButton(
+                        onClick = { viewModel.logout() },
+                        modifier = Modifier.testTag("logout_button")
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.ExitToApp,
+                            contentDescription = "Log Out",
+                            tint = ColorError
+                        )
+                    }
+                },
+                colors = TopAppBarDefaults.topAppBarColors(
+                    containerColor = AppleBackground,
+                    titleContentColor = AppleTextPrimary
+                ),
+                modifier = Modifier
+                    .testTag("top_app_bar")
+                    .background(AppleBackground)
+            )
+        },
+        bottomBar = {
+            val showBottomBar = currentRoute in listOf("dashboard", "timetable", "exams", "chat", "profile")
+            AnimatedVisibility(
+                visible = showBottomBar,
+                enter = slideInVertically(initialOffsetY = { it }) + fadeIn(animationSpec = tween(300)),
+                exit = slideOutVertically(targetOffsetY = { it }) + fadeOut(animationSpec = tween(300))
+            ) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .windowInsetsPadding(WindowInsets.navigationBars)
+                        .padding(horizontal = 20.dp, vertical = 12.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Surface(
+                        shape = CircleShape,
+                        color = AppleGlassBg,
+                        border = androidx.compose.foundation.BorderStroke(1.dp, AppleBorderGlass),
+                        shadowElevation = 16.dp,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(64.dp)
+                            .shadow(
+                                elevation = 20.dp,
+                                shape = CircleShape,
+                                spotColor = Color(0x66000000),
+                                ambientColor = Color(0x33000000)
+                            )
+                    ) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .testTag("bottom_nav_bar")
+                                .padding(horizontal = 6.dp),
+                            horizontalArrangement = Arrangement.SpaceEvenly,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            val navItems = listOf(
+                                Triple("dashboard", "Home", Pair(Icons.Filled.Home, Icons.Outlined.Home)),
+                                Triple("timetable", "Timetable", Pair(Icons.Filled.Schedule, Icons.Outlined.Schedule)),
+                                Triple("exams", "Calendar", Pair(Icons.Filled.DateRange, Icons.Outlined.DateRange)),
+                                Triple("chat", "AI Assistant", Pair(Icons.Filled.AutoAwesome, Icons.Outlined.AutoAwesome)),
+                                Triple("profile", "Profile", Pair(Icons.Filled.Person, Icons.Outlined.Person))
+                            )
+
+                            navItems.forEach { (route, label, icons) ->
+                                val selected = currentRoute == route
+                                val pillBg by animateColorAsState(
+                                    targetValue = if (selected) AppleSystemGray else Color.Transparent,
+                                    animationSpec = tween(durationMillis = 200, easing = FastOutSlowInEasing),
+                                    label = "nav_pill_$route"
+                                )
+                                val iconColor by animateColorAsState(
+                                    targetValue = if (selected) ApplePrimary else AppleTextTertiary,
+                                    animationSpec = tween(durationMillis = 200),
+                                    label = "nav_icon_color_$route"
+                                )
+                                val iconScale by animateFloatAsState(
+                                    targetValue = if (selected) 1.15f else 1.0f,
+                                    animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessLow),
+                                    label = "nav_scale_$route"
+                                )
+
+                                Box(
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .fillMaxHeight()
+                                        .clip(CircleShape)
+                                        .clickable(
+                                            interactionSource = remember { MutableInteractionSource() },
+                                            indication = null
+                                        ) {
+                                            com.example.ui.components.PremiumFeedback.triggerHaptic(context, 10)
+                                            if (currentRoute != route) {
+                                                navController.navigate(route) {
+                                                    popUpTo("dashboard") { saveState = true }
+                                                    launchSingleTop = true
+                                                    restoreState = true
+                                                }
+                                            }
+                                        }
+                                        .testTag("nav_$route"),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Column(
+                                        horizontalAlignment = Alignment.CenterHorizontally,
+                                        verticalArrangement = Arrangement.Center
+                                    ) {
+                                        Box(
+                                            modifier = Modifier
+                                                .size(34.dp)
+                                                .clip(CircleShape)
+                                                .background(pillBg),
+                                            contentAlignment = Alignment.Center
+                                        ) {
+                                            Icon(
+                                                imageVector = if (selected) icons.first else icons.second,
+                                                contentDescription = label,
+                                                tint = iconColor,
+                                                modifier = Modifier
+                                                    .size(20.dp)
+                                                    .scale(iconScale)
+                                            )
+                                        }
+                                        Spacer(modifier = Modifier.height(2.dp))
+                                        Text(
+                                            text = label,
+                                            fontSize = 10.sp,
+                                            fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                                            color = if (selected) ApplePrimary else AppleTextTertiary,
+                                            letterSpacing = (-0.2).sp
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        modifier = modifier
+            .fillMaxSize()
+            .background(AppleBackground)
+    ) { innerPadding ->
+        NavHost(
+            navController = navController,
+            startDestination = "dashboard",
+            enterTransition = { fadeIn(animationSpec = com.example.ui.theme.AppleMotion.TweenPage) + slideInHorizontally(initialOffsetX = { 40 }, animationSpec = com.example.ui.theme.AppleMotion.SpringPageOffset) },
+            exitTransition = { fadeOut(animationSpec = com.example.ui.theme.AppleMotion.TweenFast) + slideOutHorizontally(targetOffsetX = { -40 }, animationSpec = com.example.ui.theme.AppleMotion.SpringPageOffset) },
+            popEnterTransition = { fadeIn(animationSpec = com.example.ui.theme.AppleMotion.TweenPage) + slideInHorizontally(initialOffsetX = { -40 }, animationSpec = com.example.ui.theme.AppleMotion.SpringPageOffset) },
+            popExitTransition = { fadeOut(animationSpec = com.example.ui.theme.AppleMotion.TweenFast) + slideOutHorizontally(targetOffsetX = { 40 }, animationSpec = com.example.ui.theme.AppleMotion.SpringPageOffset) },
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(top = innerPadding.calculateTopPadding())
+        ) {
+            composable("dashboard") {
+                DashboardScreen(
+                    viewModel = viewModel,
+                    onNavigateToChat = { navController.navigate("chat") },
+                    onNavigateToTimetable = { navController.navigate("timetable") },
+                    onNavigateToExams = { navController.navigate("exams") },
+                    onNavigateToAttendance = { navController.navigate("attendance") },
+                    onNavigateToMail = { navController.navigate("mail") },
+                    onNavigateToStore = { navController.navigate("store") },
+                    onNavigateToSubscription = { navController.navigate("subscription") },
+                    onNavigateToAcademicPrivacy = { navController.navigate("academic_privacy") }
+                )
+            }
+            composable("academic_privacy") {
+                AcademicPrivacyDashboardScreen(
+                    viewModel = viewModel,
+                    onNavigateBack = { navController.popBackStack() }
+                )
+            }
+            composable("store") {
+                com.example.ui.screens.StoreScreen(
+                    viewModel = viewModel,
+                    onNavigateToSubscription = { navController.navigate("subscription") }
+                )
+            }
+            composable("attendance") {
+                com.example.ui.screens.AttendanceScreen(viewModel = viewModel)
+            }
+            composable("timetable") {
+                TimetableScreen(viewModel = viewModel)
+            }
+            composable("exams") {
+                ExamAssignmentScreen(viewModel = viewModel)
+            }
+            composable("chat") {
+                ChatScreen(viewModel = viewModel)
+            }
+            composable("profile") {
+                ProfileScreen(
+                    viewModel = viewModel,
+                    onNavigateToSubscription = { navController.navigate("subscription") },
+                    onNavigateToAcademicPrivacy = { navController.navigate("academic_privacy") }
+                )
+            }
+            composable("subscription") {
+                SubscriptionScreen(
+                    viewModel = viewModel,
+                    onNavigateBack = { navController.popBackStack() }
+                )
+            }
+            composable("planner") {
+                NotesPlannerScreen(
+                    viewModel = viewModel,
+                    onNavigateToSubscription = { navController.navigate("subscription") }
+                )
+            }
+            composable("mail") {
+                CampusMailScreen(viewModel = viewModel)
+            }
+            composable("admin") {
+                if (isAdmin) {
+                    com.example.ui.screens.AdminDashboardScreen(
+                        viewModel = viewModel,
+                        onNavigateBack = {
+                            navController.navigate("dashboard") {
+                                popUpTo("dashboard") { inclusive = false }
+                            }
+                        }
+                    )
+                } else {
+                    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                        Text("Access Denied", color = ColorError, fontWeight = FontWeight.Bold)
+                    }
+                }
+            }
+        }
+    }
+}
+}
+
+@Composable
+fun SuspensionScreen(onLogout: () -> Unit) {
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(AppleBackground)
+            .padding(24.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        Card(
+            shape = RoundedCornerShape(16.dp),
+            colors = CardDefaults.cardColors(containerColor = AppleSurface),
+            modifier = Modifier
+                .fillMaxWidth()
+                .border(1.dp, ColorError, RoundedCornerShape(16.dp))
+                .padding(24.dp)
+        ) {
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(16.dp),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Icon(
+                    imageVector = Icons.Default.Gavel,
+                    contentDescription = "Suspended",
+                    tint = ColorError,
+                    modifier = Modifier.size(64.dp)
+                )
+                Text(
+                    text = "Account Suspended",
+                    color = ColorError,
+                    fontWeight = FontWeight.ExtraBold,
+                    fontSize = 22.sp
+                )
+                Text(
+                    text = "Your account has been suspended by an administrator due to security policy violations.\n\nIf you believe this is an error, please contact the campus registrar or support office.",
+                    color = AppleTextSecondary,
+                    textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                    fontSize = 13.sp
+                )
+                Spacer(modifier = Modifier.height(8.dp))
+                Button(
+                    onClick = onLogout,
+                    colors = ButtonDefaults.buttonColors(containerColor = ColorError),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text("Log Out", color = Color.White, fontWeight = FontWeight.Bold)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun MaintenanceScreen(onLogout: () -> Unit) {
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(AppleBackground)
+            .padding(24.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        Card(
+            shape = RoundedCornerShape(16.dp),
+            colors = CardDefaults.cardColors(containerColor = AppleSurface),
+            modifier = Modifier
+                .fillMaxWidth()
+                .border(1.dp, AppleBorderLight, RoundedCornerShape(16.dp))
+                .padding(24.dp)
+        ) {
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(16.dp),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Icon(
+                    imageVector = Icons.Default.AutoMode,
+                    contentDescription = "Maintenance",
+                    tint = ApplePrimary,
+                    modifier = Modifier.size(64.dp)
+                )
+                Text(
+                    text = "System Under Maintenance",
+                    color = ApplePrimary,
+                    fontWeight = FontWeight.ExtraBold,
+                    fontSize = 22.sp
+                )
+                Text(
+                    text = "CampusFlow is currently performing system maintenance and structural updates.\n\nPlease check back in a few minutes. Thank you for your patience!",
+                    color = AppleTextSecondary,
+                    textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                    fontSize = 13.sp
+                )
+                Spacer(modifier = Modifier.height(8.dp))
+                Button(
+                    onClick = onLogout,
+                    colors = ButtonDefaults.buttonColors(containerColor = AppleSystemGray),
+                    modifier = Modifier.fillMaxWidth().border(1.dp, AppleBorderLight, RoundedCornerShape(8.dp))
+                ) {
+                    Text("Sign Out", color = Color.White, fontWeight = FontWeight.Bold)
+                }
+            }
+        }
+    }
+}
