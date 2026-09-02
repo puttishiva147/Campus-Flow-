@@ -30,6 +30,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -277,19 +278,19 @@ fun CampusFlowApp(
                     modifier = Modifier
                         .fillMaxWidth()
                         .windowInsetsPadding(WindowInsets.navigationBars)
-                        .padding(horizontal = 20.dp, vertical = 12.dp),
+                        .padding(horizontal = 12.dp, vertical = 6.dp),
                     contentAlignment = Alignment.Center
                 ) {
                     Surface(
                         shape = CircleShape,
                         color = AppleGlassBg,
                         border = androidx.compose.foundation.BorderStroke(1.dp, AppleBorderGlass),
-                        shadowElevation = 16.dp,
+                        shadowElevation = 12.dp,
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(64.dp)
+                            .height(58.dp)
                             .shadow(
-                                elevation = 20.dp,
+                                elevation = 16.dp,
                                 shape = CircleShape,
                                 spotColor = Color(0x66000000),
                                 ambientColor = Color(0x33000000)
@@ -299,7 +300,7 @@ fun CampusFlowApp(
                             modifier = Modifier
                                 .fillMaxSize()
                                 .testTag("bottom_nav_bar")
-                                .padding(horizontal = 6.dp),
+                                .padding(horizontal = 4.dp),
                             horizontalArrangement = Arrangement.SpaceEvenly,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
@@ -324,7 +325,7 @@ fun CampusFlowApp(
                                     label = "nav_icon_color_$route"
                                 )
                                 val iconScale by animateFloatAsState(
-                                    targetValue = if (selected) 1.15f else 1.0f,
+                                    targetValue = if (selected) 1.12f else 1.0f,
                                     animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessLow),
                                     label = "nav_scale_$route"
                                 )
@@ -352,11 +353,12 @@ fun CampusFlowApp(
                                 ) {
                                     Column(
                                         horizontalAlignment = Alignment.CenterHorizontally,
-                                        verticalArrangement = Arrangement.Center
+                                        verticalArrangement = Arrangement.Center,
+                                        modifier = Modifier.fillMaxWidth()
                                     ) {
                                         Box(
                                             modifier = Modifier
-                                                .size(34.dp)
+                                                .size(30.dp)
                                                 .clip(CircleShape)
                                                 .background(pillBg),
                                             contentAlignment = Alignment.Center
@@ -366,17 +368,21 @@ fun CampusFlowApp(
                                                 contentDescription = label,
                                                 tint = iconColor,
                                                 modifier = Modifier
-                                                    .size(20.dp)
+                                                    .size(18.dp)
                                                     .scale(iconScale)
                                             )
                                         }
-                                        Spacer(modifier = Modifier.height(2.dp))
+                                        Spacer(modifier = Modifier.height(1.dp))
                                         Text(
                                             text = label,
-                                            fontSize = 10.sp,
+                                            fontSize = 9.5.sp,
                                             fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
                                             color = if (selected) ApplePrimary else AppleTextTertiary,
-                                            letterSpacing = (-0.2).sp
+                                            letterSpacing = (-0.3).sp,
+                                            maxLines = 1,
+                                            softWrap = false,
+                                            overflow = TextOverflow.Ellipsis,
+                                            textAlign = TextAlign.Center
                                         )
                                     }
                                 }
@@ -399,7 +405,7 @@ fun CampusFlowApp(
             popExitTransition = { fadeOut(animationSpec = com.example.ui.theme.AppleMotion.TweenFast) + slideOutHorizontally(targetOffsetX = { 40 }, animationSpec = com.example.ui.theme.AppleMotion.SpringPageOffset) },
             modifier = Modifier
                 .fillMaxSize()
-                .padding(top = innerPadding.calculateTopPadding())
+                .padding(innerPadding)
         ) {
             composable("dashboard") {
                 DashboardScreen(

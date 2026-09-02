@@ -289,8 +289,6 @@ fun AdminDashboardScreen(
         modifier = Modifier
             .fillMaxSize()
             .background(AppleBackground)
-            .statusBarsPadding()
-            .navigationBarsPadding()
     ) {
         val isWideScreen = maxWidth > 680.dp
 
@@ -511,7 +509,7 @@ fun AdminDashboardScreen(
                     modifier = Modifier
                         .weight(1f)
                         .fillMaxWidth()
-                        .padding(16.dp)
+                        .padding(horizontal = 12.dp, vertical = 8.dp)
                 ) {
                     when (selectedCategory) {
                         "analytics" -> AnalyticsTab(viewModel = viewModel)
@@ -1128,21 +1126,22 @@ fun AnalyticsStatCard(
     Card(
         shape = RoundedCornerShape(12.dp),
         colors = CardDefaults.cardColors(containerColor = AppleSurface),
-        modifier = modifier.border(1.dp, AppleBorderLight, RoundedCornerShape(12.dp))
+        border = BorderStroke(1.dp, AppleBorderLight),
+        modifier = modifier
     ) {
-        Column(modifier = Modifier.padding(16.dp)) {
+        Column(modifier = Modifier.padding(12.dp)) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text(title, color = AppleTextSecondary, fontSize = 12.sp)
-                Icon(icon, contentDescription = null, tint = ApplePrimary, modifier = Modifier.size(18.dp))
+                Text(title, color = AppleTextSecondary, fontSize = 11.sp, maxLines = 1)
+                Icon(icon, contentDescription = null, tint = ApplePrimary, modifier = Modifier.size(16.dp))
             }
-            Spacer(modifier = Modifier.height(8.dp))
-            Text(value, color = ApplePrimary, fontWeight = FontWeight.ExtraBold, fontSize = 28.sp)
             Spacer(modifier = Modifier.height(4.dp))
-            Text(subtitle, color = AppleTextTertiary, fontSize = 10.sp)
+            Text(value, color = ApplePrimary, fontWeight = FontWeight.ExtraBold, fontSize = 22.sp)
+            Spacer(modifier = Modifier.height(2.dp))
+            Text(subtitle, color = AppleTextTertiary, fontSize = 10.sp, maxLines = 1)
         }
     }
 }

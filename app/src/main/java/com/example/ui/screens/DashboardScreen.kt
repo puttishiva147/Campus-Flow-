@@ -573,7 +573,7 @@ fun DashboardScreen(
                 .fillMaxSize()
                 .background(AppleBackground)
                 .padding(16.dp),
-            contentPadding = PaddingValues(bottom = if (showPremiumBanner) 160.dp else 96.dp),
+            contentPadding = PaddingValues(bottom = if (showPremiumBanner) 72.dp else 24.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
         // Welcome Header
