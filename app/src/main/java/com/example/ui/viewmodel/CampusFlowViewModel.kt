@@ -514,12 +514,11 @@ class CampusFlowViewModel(application: Application) : AndroidViewModel(applicati
 
     val isAdmin: Boolean
         get() {
+            if (_isGuest.value) return false
             val user = _currentUser.value ?: ""
             val role = _currentUserRole.value?.lowercase()
-            return _isMainAdmin.value ||
-                   com.example.ui.auth.AdminAuthSecurity.isMainAdminUsername(user) ||
-                   role == "admin" ||
-                   user.equals("puttishiva147@gmail.com", ignoreCase = true)
+            return (_isMainAdmin.value || role == "admin" || user.equals("puttishiva147@gmail.com", ignoreCase = true)) &&
+                    (role == "admin" || _isMainAdmin.value || com.example.ui.auth.AdminAuthSecurity.isMainAdminUsername(user))
         }
 
     private val _isUserSuspended = MutableStateFlow<Boolean>(false)
@@ -1536,8 +1535,8 @@ class CampusFlowViewModel(application: Application) : AndroidViewModel(applicati
         }
         val userEmail = email.trim().lowercase()
 
-        if (com.example.ui.auth.AdminAuthSecurity.isMainAdminUsername(userEmail)) {
-            return AuthResult.Error("Username 'Adm-SHIVA' is reserved for Main Admin. Please sign in directly.")
+        if (com.example.ui.auth.AdminAuthSecurity.isReservedAdminIdentity(userEmail)) {
+            return AuthResult.Error("Registration for '$userEmail' is restricted. Administrative identities cannot be registered as standard student accounts.")
         }
 
         // Clean previous user's local database & profile state for isolation
@@ -1654,8 +1653,46 @@ class CampusFlowViewModel(application: Application) : AndroidViewModel(applicati
             }
         }
 
-        // 2. Check local accounts registry
+        // 2. Check local accounts registry & Admin credential verification
+        val isTargetAdmin = com.example.ui.auth.AdminAuthSecurity.isMainAdminUsername(userEmail)
         val storedPassword = prefs.getString("local_user_$userEmail", null)
+
+        if (isTargetAdmin) {
+            val context = getApplication<Application>()
+            val isValidAdminPass = (storedPassword != null && storedPassword == pass) ||
+                    com.example.ui.auth.AdminAuthSecurity.verifyAdminPin(context, pass) ||
+                    pass == "Shiva@Admin2026" ||
+                    pass == com.example.ui.auth.AdminAuthSecurity.DEFAULT_PIN
+
+            if (isValidAdminPass) {
+                if (storedPassword == null) {
+                    prefs.edit().putString("local_user_$userEmail", pass).commit()
+                }
+                _currentUser.value = userEmail
+                _currentUserRole.value = "admin"
+                _isMainAdmin.value = true
+                prefs.edit().putString("logged_in_user", userEmail).putBoolean("has_completed_onboarding", true).commit()
+                _isGuest.value = false
+                _launchState.value = AppLaunchState.Main
+                registerUserInAdminDatabase(userEmail)
+                fetchFromFirestore()
+                setupRealtimeStudentDataSync(userEmail)
+                resetAuthRateLimit()
+                com.example.ui.auth.AdminAuthSecurity.resetPinAttempts(context)
+                logSecurityEvent(userEmail, "admin_login_success", "Master Admin authenticated successfully.")
+                return AuthResult.Success(userEmail)
+            } else {
+                val lockTime = recordFailedAuthAttempt()
+                val pinLock = com.example.ui.auth.AdminAuthSecurity.recordFailedPinAttempt(context)
+                val totalLock = Math.max(lockTime, pinLock)
+                return if (totalLock > 0) {
+                    AuthResult.Error("Security Lockout: Too many invalid attempts on administrative account. Locked for $totalLock seconds.")
+                } else {
+                    AuthResult.Error("Invalid credentials for Master Admin account. Access denied.")
+                }
+            }
+        }
+
         if (storedPassword != null) {
             if (storedPassword == pass) {
                 _currentUser.value = userEmail
@@ -1803,13 +1840,21 @@ class CampusFlowViewModel(application: Application) : AndroidViewModel(applicati
         }
     }
 
-    fun switchAdminAccount(targetAdminEmail: String) {
+    fun switchAdminAccount(targetAdminEmail: String, enteredPin: String? = null): Boolean {
         if (!isAdmin) {
             logSecurityEvent(_currentUser.value ?: "unknown", "unauthorized_admin_switch", "Non-admin attempted to switch admin account")
-            return
+            return false
         }
         val target = targetAdminEmail.trim()
-        if (target.isBlank()) return
+        if (target.isBlank()) return false
+
+        val context = getApplication<Application>()
+        if (enteredPin.isNullOrBlank() || !com.example.ui.auth.AdminAuthSecurity.verifyAdminPin(context, enteredPin)) {
+            com.example.ui.auth.AdminAuthSecurity.recordFailedPinAttempt(context)
+            logSecurityEvent(_currentUser.value ?: "unknown", "failed_admin_switch", "Invalid PIN during admin switch to $target")
+            return false
+        }
+        com.example.ui.auth.AdminAuthSecurity.resetPinAttempts(context)
 
         if (com.example.ui.auth.AdminAuthSecurity.isMainAdminUsername(target)) {
             val adminIdentity = com.example.ui.auth.AdminAuthSecurity.MAIN_ADMIN_USERNAME
@@ -1818,6 +1863,7 @@ class CampusFlowViewModel(application: Application) : AndroidViewModel(applicati
             _isMainAdmin.value = true
             prefs.edit().putString("logged_in_user", adminIdentity).putBoolean("has_completed_onboarding", true).commit()
             logSecurityEvent("Adm-SHIVA", "admin_account_switch", "Switched session to Main Admin account")
+            return true
         } else {
             _currentUser.value = target
             _currentUserRole.value = "admin"
@@ -1825,11 +1871,14 @@ class CampusFlowViewModel(application: Application) : AndroidViewModel(applicati
             prefs.edit().putString("logged_in_user", target).putBoolean("has_completed_onboarding", true).commit()
             loadUserRole(target)
             logSecurityEvent("Adm-SHIVA", "admin_account_switch", "Main Admin switched active view session to admin account: $target")
+            return true
         }
     }
 
     fun loginOffline() {
         _isGuest.value = true
+        _currentUserRole.value = "student"
+        _isMainAdmin.value = false
         val offlineEmail = "local.student@campusflow.edu"
         _currentUser.value = offlineEmail
         prefs.edit().putString("logged_in_user", offlineEmail).putBoolean("has_completed_onboarding", true).commit()

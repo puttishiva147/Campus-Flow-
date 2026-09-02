@@ -20,6 +20,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.data.SubjectAttendance
@@ -305,9 +306,11 @@ fun AttendanceScreen(
                                                 showLottieFeedback = true
                                             },
                                             colors = ButtonDefaults.buttonColors(containerColor = ColorSuccess.copy(alpha = 0.25f)),
-                                            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
+                                            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
                                             shape = RoundedCornerShape(10.dp),
-                                            modifier = Modifier.testTag("attend_button")
+                                            modifier = Modifier
+                                                .heightIn(min = 36.dp)
+                                                .testTag("attend_button")
                                         ) {
                                             Row(
                                                 verticalAlignment = Alignment.CenterVertically,
@@ -327,9 +330,11 @@ fun AttendanceScreen(
                                                 feedbackMessage = "Marked ABSENT for ${item.subject}"
                                             },
                                             colors = ButtonDefaults.buttonColors(containerColor = ColorError.copy(alpha = 0.25f)),
-                                            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
+                                            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
                                             shape = RoundedCornerShape(10.dp),
-                                            modifier = Modifier.testTag("miss_button")
+                                            modifier = Modifier
+                                                .heightIn(min = 36.dp)
+                                                .testTag("miss_button")
                                         ) {
                                             Row(
                                                 verticalAlignment = Alignment.CenterVertically,
@@ -344,7 +349,7 @@ fun AttendanceScreen(
                                     // Delete Subject Button
                                     IconButton(
                                         onClick = { viewModel.deleteSubjectAttendance(item) },
-                                        modifier = Modifier.size(28.dp)
+                                        modifier = Modifier.size(32.dp)
                                     ) {
                                         Icon(Icons.Default.DeleteOutline, contentDescription = "Delete subject", tint = ColorError.copy(alpha = 0.7f))
                                     }
@@ -382,18 +387,28 @@ fun AttendanceScreen(
                 onClick = { showAddDialog = true },
                 colors = ButtonDefaults.buttonColors(containerColor = DarkPrimary),
                 shape = RoundedCornerShape(14.dp),
+                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 96.dp)
-                    .height(52.dp)
+                    .heightIn(min = 48.dp)
                     .testTag("add_subject_button")
             ) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    horizontalArrangement = Arrangement.Center
                 ) {
-                    Icon(Icons.Default.Add, contentDescription = null, tint = Color.Black)
-                    Text("Add Course to Track", fontWeight = FontWeight.Bold, fontSize = 16.sp, color = Color.Black)
+                    Icon(Icons.Default.Add, contentDescription = null, tint = Color.Black, modifier = Modifier.size(18.dp))
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text(
+                        text = "Add Course for Attendance Tracking",
+                        color = Color.Black,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 14.sp,
+                        maxLines = 2,
+                        softWrap = true,
+                        textAlign = TextAlign.Center
+                    )
                 }
             }
         }

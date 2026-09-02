@@ -40,6 +40,14 @@
             </intent-filter>
         </activity>
 
+        <!-- Disable automatic Firebase background sync to prevent FIS/FCM crashes when offline or updating config -->
+        <meta-data
+            android:name="firebase_messaging_auto_init_enabled"
+            android:value="false" />
+        <meta-data
+            android:name="firebase_analytics_collection_deactivated"
+            android:value="true" />
+
         <!-- Floating Overlay Notification Service -->
         <service
             android:name=".service.FloatingOverlayService"

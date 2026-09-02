@@ -16,14 +16,10 @@ class CampusFlowApplication : Application() {
             if (FirebaseApp.getApps(this).isEmpty()) {
                 val app = FirebaseApp.initializeApp(this)
                 if (app == null) {
-                    val options = FirebaseOptions.Builder()
-                        .setApplicationId("1:892492210279:android:fb16f3e771a8a46d6eb4c2")
-                        .setApiKey("AIzaSyBA_iWzXKcF4ogQZOqLph56ljL4hMEw7kg")
-                        .setProjectId("campus-flow-2a90e")
-                        .setGcmSenderId("892492210279")
-                        .setStorageBucket("campus-flow-2a90e.firebasestorage.app")
-                        .build()
-                    FirebaseApp.initializeApp(this, options)
+                    val options = FirebaseOptions.fromResource(this)
+                    if (options != null) {
+                        FirebaseApp.initializeApp(this, options)
+                    }
                 }
                 Log.d("CampusFlowApplication", "FirebaseApp successfully initialized.")
             }

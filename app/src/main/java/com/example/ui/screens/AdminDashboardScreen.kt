@@ -65,6 +65,14 @@ fun AdminDashboardScreen(
 
     var showSwitchAccountDialog by remember { mutableStateOf(false) }
     var customTargetAdminEmail by remember { mutableStateOf("") }
+    var switchAdminPin by remember { mutableStateOf("") }
+    var switchErrorMsg by remember { mutableStateOf("") }
+
+    var isPinUnlocked by remember { mutableStateOf(false) }
+    var enteredAdminPin by remember { mutableStateOf("") }
+    var pinErrorMessage by remember { mutableStateOf("") }
+    var pinRemainingSeconds by remember { mutableStateOf(0L) }
+    var isPinHidden by remember { mutableStateOf(true) }
 
     if (!isAdmin) {
         Box(
@@ -94,6 +102,167 @@ fun AdminDashboardScreen(
                         colors = ButtonDefaults.buttonColors(containerColor = ApplePrimary, contentColor = Color(0xFF0C0C0E))
                     ) {
                         Text("Return to Dashboard", color = Color(0xFF0C0C0E), fontWeight = FontWeight.Bold)
+                    }
+                }
+            }
+        }
+        return
+    }
+
+    if (!isPinUnlocked) {
+        val (rateLimited, remainingSec) = com.example.ui.auth.AdminAuthSecurity.checkPinRateLimit(context)
+
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(AppleBackground)
+                .padding(24.dp),
+            contentAlignment = Alignment.Center
+        ) {
+            Card(
+                colors = CardDefaults.cardColors(containerColor = AppleSurface),
+                shape = RoundedCornerShape(20.dp),
+                border = BorderStroke(1.dp, AppleBorderLight),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .widthIn(max = 440.dp)
+            ) {
+                Column(
+                    modifier = Modifier.padding(24.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(16.dp)
+                ) {
+                    Surface(
+                        shape = androidx.compose.foundation.shape.CircleShape,
+                        color = ApplePrimary.copy(alpha = 0.15f),
+                        modifier = Modifier.size(64.dp)
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Icon(
+                                Icons.Default.Security,
+                                contentDescription = null,
+                                tint = ApplePrimary,
+                                modifier = Modifier.size(36.dp)
+                            )
+                        }
+                    }
+
+                    Text(
+                        "Admin Security Gate",
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 20.sp,
+                        color = Color.White
+                    )
+
+                    Text(
+                        "Enter the Master Admin Security PIN to access the administrative control center.",
+                        color = AppleTextSecondary,
+                        textAlign = TextAlign.Center,
+                        fontSize = 13.sp
+                    )
+
+                    if (rateLimited || pinRemainingSeconds > 0) {
+                        Surface(
+                            color = ColorError.copy(alpha = 0.15f),
+                            shape = RoundedCornerShape(8.dp),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Text(
+                                "Security Lockout: Too many failed attempts. Try again in ${if (pinRemainingSeconds > 0) pinRemainingSeconds else remainingSec}s.",
+                                color = ColorError,
+                                fontSize = 12.sp,
+                                modifier = Modifier.padding(8.dp),
+                                textAlign = TextAlign.Center
+                            )
+                        }
+                    } else if (pinErrorMessage.isNotBlank()) {
+                        Surface(
+                            color = ColorError.copy(alpha = 0.15f),
+                            shape = RoundedCornerShape(8.dp),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Text(
+                                pinErrorMessage,
+                                color = ColorError,
+                                fontSize = 12.sp,
+                                modifier = Modifier.padding(8.dp),
+                                textAlign = TextAlign.Center
+                            )
+                        }
+                    }
+
+                    OutlinedTextField(
+                        value = enteredAdminPin,
+                        onValueChange = { enteredAdminPin = it },
+                        label = { Text("Master Admin PIN") },
+                        placeholder = { Text("Enter PIN") },
+                        singleLine = true,
+                        visualTransformation = if (isPinHidden) androidx.compose.ui.text.input.PasswordVisualTransformation() else androidx.compose.ui.text.input.VisualTransformation.None,
+                        keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(
+                            keyboardType = androidx.compose.ui.text.input.KeyboardType.NumberPassword
+                        ),
+                        trailingIcon = {
+                            IconButton(onClick = { isPinHidden = !isPinHidden }) {
+                                Icon(
+                                    if (isPinHidden) Icons.Default.Visibility else Icons.Default.VisibilityOff,
+                                    contentDescription = "Toggle PIN",
+                                    tint = AppleSecondary
+                                )
+                            }
+                        },
+                        colors = OutlinedTextFieldDefaults.colors(
+                            focusedBorderColor = ApplePrimary,
+                            unfocusedBorderColor = AppleBorderLight,
+                            focusedTextColor = Color.White,
+                            unfocusedTextColor = Color.White
+                        ),
+                        modifier = Modifier.fillMaxWidth()
+                    )
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        OutlinedButton(
+                            onClick = onNavigateBack,
+                            modifier = Modifier.weight(1f),
+                            colors = ButtonDefaults.outlinedButtonColors(contentColor = AppleSecondary)
+                        ) {
+                            Text("Cancel")
+                        }
+
+                        Button(
+                            onClick = {
+                                val (isLimited, sec) = com.example.ui.auth.AdminAuthSecurity.checkPinRateLimit(context)
+                                if (isLimited) {
+                                    pinRemainingSeconds = sec
+                                    pinErrorMessage = "Security lockout active. Please wait."
+                                    return@Button
+                                }
+                                if (enteredAdminPin.isBlank()) {
+                                    pinErrorMessage = "Please enter the Admin Security PIN."
+                                    return@Button
+                                }
+                                val isCorrect = com.example.ui.auth.AdminAuthSecurity.verifyAdminPin(context, enteredAdminPin)
+                                if (isCorrect) {
+                                    com.example.ui.auth.AdminAuthSecurity.resetPinAttempts(context)
+                                    isPinUnlocked = true
+                                    pinErrorMessage = ""
+                                } else {
+                                    val lock = com.example.ui.auth.AdminAuthSecurity.recordFailedPinAttempt(context)
+                                    if (lock > 0) {
+                                        pinRemainingSeconds = lock
+                                        pinErrorMessage = "Too many failed attempts. Locked for $lock seconds."
+                                    } else {
+                                        pinErrorMessage = "Incorrect Admin Security PIN. Access denied."
+                                    }
+                                }
+                            },
+                            modifier = Modifier.weight(1f),
+                            colors = ButtonDefaults.buttonColors(containerColor = ApplePrimary, contentColor = Color(0xFF0C0C0E))
+                        ) {
+                            Text("Unlock", fontWeight = FontWeight.Bold)
+                        }
                     }
                 }
             }
@@ -362,12 +531,19 @@ fun AdminDashboardScreen(
 
     if (showSwitchAccountDialog) {
         val adminList = adminUsers.filter { it.role.equals("admin", true) || com.example.ui.auth.AdminAuthSecurity.isMainAdminUsername(it.email) }
+        var selectedTarget by remember { mutableStateOf(com.example.ui.auth.AdminAuthSecurity.MAIN_ADMIN_USERNAME) }
+        var isSwitchPinHidden by remember { mutableStateOf(true) }
+
         AlertDialog(
-            onDismissRequest = { showSwitchAccountDialog = false },
+            onDismissRequest = { 
+                showSwitchAccountDialog = false 
+                switchAdminPin = ""
+                switchErrorMsg = ""
+            },
             title = {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Icon(Icons.Default.SwapHoriz, contentDescription = null, tint = ApplePrimary)
-                    Text("Switch Admin Account", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = AppleTextPrimary)
+                    Icon(Icons.Default.Security, contentDescription = null, tint = ApplePrimary)
+                    Text("Switch Admin Session", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = AppleTextPrimary)
                 }
             },
             text = {
@@ -375,18 +551,34 @@ fun AdminDashboardScreen(
                     modifier = Modifier.fillMaxWidth(),
                     verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
-                    Text("Select an admin account or enter an email to switch active view session:", fontSize = 12.sp, color = AppleSecondary)
+                    Text("Select an admin account and enter your Master Admin PIN to verify identity:", fontSize = 12.sp, color = AppleSecondary)
                     
+                    if (switchErrorMsg.isNotBlank()) {
+                        Surface(
+                            color = ColorError.copy(alpha = 0.15f),
+                            shape = RoundedCornerShape(6.dp),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Text(
+                                switchErrorMsg,
+                                color = ColorError,
+                                fontSize = 11.sp,
+                                modifier = Modifier.padding(6.dp),
+                                textAlign = TextAlign.Center
+                            )
+                        }
+                    }
+
                     // Main Admin Option
                     Surface(
-                        color = if (com.example.ui.auth.AdminAuthSecurity.isMainAdminUsername(currentUserEmail ?: "")) ApplePrimary.copy(alpha = 0.2f) else AppleCardBg,
+                        color = if (selectedTarget == com.example.ui.auth.AdminAuthSecurity.MAIN_ADMIN_USERNAME) ApplePrimary.copy(alpha = 0.2f) else AppleCardBg,
                         shape = RoundedCornerShape(8.dp),
                         border = BorderStroke(1.dp, ApplePrimary),
                         modifier = Modifier
                             .fillMaxWidth()
                             .clickable {
-                                viewModel.switchAdminAccount(com.example.ui.auth.AdminAuthSecurity.MAIN_ADMIN_USERNAME)
-                                showSwitchAccountDialog = false
+                                selectedTarget = com.example.ui.auth.AdminAuthSecurity.MAIN_ADMIN_USERNAME
+                                customTargetAdminEmail = ""
                             }
                     ) {
                         Row(
@@ -398,8 +590,8 @@ fun AdminDashboardScreen(
                                 Text("Main Admin (Adm-SHIVA)", fontWeight = FontWeight.Bold, fontSize = 13.sp, color = AppleTextPrimary)
                                 Text("Highest permissions & system control", fontSize = 11.sp, color = ApplePrimary)
                             }
-                            if (com.example.ui.auth.AdminAuthSecurity.isMainAdminUsername(currentUserEmail ?: "")) {
-                                Icon(Icons.Default.CheckCircle, contentDescription = "Active", tint = ApplePrimary, modifier = Modifier.size(18.dp))
+                            if (selectedTarget == com.example.ui.auth.AdminAuthSecurity.MAIN_ADMIN_USERNAME) {
+                                Icon(Icons.Default.CheckCircle, contentDescription = "Selected", tint = ApplePrimary, modifier = Modifier.size(18.dp))
                             }
                         }
                     }
@@ -407,7 +599,7 @@ fun AdminDashboardScreen(
                     if (adminList.isNotEmpty()) {
                         Text("Other Registered Admins:", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = AppleSecondary)
                         adminList.filter { !com.example.ui.auth.AdminAuthSecurity.isMainAdminUsername(it.email) }.forEach { adminUser ->
-                            val isSelected = currentUserEmail.equals(adminUser.email, true)
+                            val isSelected = selectedTarget.equals(adminUser.email, true)
                             Surface(
                                 color = if (isSelected) ApplePrimary.copy(alpha = 0.2f) else AppleCardBg,
                                 shape = RoundedCornerShape(8.dp),
@@ -415,8 +607,8 @@ fun AdminDashboardScreen(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .clickable {
-                                        viewModel.switchAdminAccount(adminUser.email)
-                                        showSwitchAccountDialog = false
+                                        selectedTarget = adminUser.email
+                                        customTargetAdminEmail = ""
                                     }
                             ) {
                                 Row(
@@ -429,7 +621,7 @@ fun AdminDashboardScreen(
                                         Text(adminUser.email, fontSize = 11.sp, color = AppleSecondary)
                                     }
                                     if (isSelected) {
-                                        Icon(Icons.Default.CheckCircle, contentDescription = "Active", tint = ApplePrimary, modifier = Modifier.size(18.dp))
+                                        Icon(Icons.Default.CheckCircle, contentDescription = "Selected", tint = ApplePrimary, modifier = Modifier.size(18.dp))
                                     }
                                 }
                             }
@@ -438,9 +630,34 @@ fun AdminDashboardScreen(
 
                     OutlinedTextField(
                         value = customTargetAdminEmail,
-                        onValueChange = { customTargetAdminEmail = it },
-                        label = { Text("Or Enter Admin Email") },
+                        onValueChange = { 
+                            customTargetAdminEmail = it
+                            if (it.isNotBlank()) selectedTarget = it.trim()
+                        },
+                        label = { Text("Or Custom Admin Email") },
                         singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+
+                    OutlinedTextField(
+                        value = switchAdminPin,
+                        onValueChange = { switchAdminPin = it },
+                        label = { Text("Master Admin PIN (Required)") },
+                        placeholder = { Text("Enter PIN to verify") },
+                        singleLine = true,
+                        visualTransformation = if (isSwitchPinHidden) androidx.compose.ui.text.input.PasswordVisualTransformation() else androidx.compose.ui.text.input.VisualTransformation.None,
+                        keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(
+                            keyboardType = androidx.compose.ui.text.input.KeyboardType.NumberPassword
+                        ),
+                        trailingIcon = {
+                            IconButton(onClick = { isSwitchPinHidden = !isSwitchPinHidden }) {
+                                Icon(
+                                    if (isSwitchPinHidden) Icons.Default.Visibility else Icons.Default.VisibilityOff,
+                                    contentDescription = "Toggle PIN",
+                                    tint = AppleSecondary
+                                )
+                            }
+                        },
                         modifier = Modifier.fillMaxWidth()
                     )
                 }
@@ -448,18 +665,32 @@ fun AdminDashboardScreen(
             confirmButton = {
                 Button(
                     onClick = {
-                        if (customTargetAdminEmail.isNotBlank()) {
-                            viewModel.switchAdminAccount(customTargetAdminEmail.trim())
+                        val target = if (customTargetAdminEmail.isNotBlank()) customTargetAdminEmail.trim() else selectedTarget
+                        if (switchAdminPin.isBlank()) {
+                            switchErrorMsg = "Please enter your Admin PIN."
+                            return@Button
                         }
-                        showSwitchAccountDialog = false
+                        val success = viewModel.switchAdminAccount(target, switchAdminPin)
+                        if (success) {
+                            showSwitchAccountDialog = false
+                            switchAdminPin = ""
+                            switchErrorMsg = ""
+                            Toast.makeText(context, "Switched active admin session to: $target", Toast.LENGTH_SHORT).show()
+                        } else {
+                            switchErrorMsg = "Invalid Admin PIN. Switch denied."
+                        }
                     },
                     colors = ButtonDefaults.buttonColors(containerColor = ApplePrimary, contentColor = Color(0xFF0C0C0E))
                 ) {
-                    Text("Switch Session", fontWeight = FontWeight.Bold)
+                    Text("Verify & Switch", fontWeight = FontWeight.Bold)
                 }
             },
             dismissButton = {
-                TextButton(onClick = { showSwitchAccountDialog = false }) {
+                TextButton(onClick = { 
+                    showSwitchAccountDialog = false
+                    switchAdminPin = ""
+                    switchErrorMsg = ""
+                }) {
                     Text("Cancel", color = AppleSecondary)
                 }
             }

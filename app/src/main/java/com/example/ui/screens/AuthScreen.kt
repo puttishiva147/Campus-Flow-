@@ -684,13 +684,7 @@ fun AuthScreen(
                                                 if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {
                                                     autofillManager?.commit()
                                                 }
-                                                successMessage = "Account created successfully! Switching to Sign In..."
-                                                delay(1500)
-                                                activeTab = 0
-                                                password = ""
-                                                confirmPassword = ""
-                                                successMessage = ""
-                                                errorMessage = ""
+                                                successMessage = "Account created successfully! Logging you in..."
                                             }
                                             is com.example.ui.viewmodel.AuthResult.Error -> {
                                                 com.example.ui.components.PremiumFeedback.triggerHaptic(context, 20)
@@ -773,9 +767,10 @@ fun AuthScreen(
                     contentColor = AppleTextPrimary
                 ),
                 border = androidx.compose.foundation.BorderStroke(1.dp, AppleBorderGlass),
+                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(52.dp)
+                    .heightIn(min = 48.dp)
                     .testTag("google_login_button")
             ) {
                 Row(
@@ -791,12 +786,15 @@ fun AuthScreen(
                         )
                     } else {
                         com.example.ui.components.GoogleLogoIcon(size = 22.dp)
-                        Spacer(modifier = Modifier.width(10.dp))
+                        Spacer(modifier = Modifier.width(8.dp))
                         Text(
                             "Continue with Google",
                             fontWeight = FontWeight.Bold,
-                            fontSize = 15.sp,
-                            color = AppleTextPrimary
+                            fontSize = 14.sp,
+                            color = AppleTextPrimary,
+                            maxLines = 1,
+                            softWrap = false,
+                            textAlign = TextAlign.Center
                         )
                     }
                 }
@@ -1030,12 +1028,13 @@ fun AuthScreen(
                     },
                     colors = ButtonDefaults.buttonColors(containerColor = ApplePrimary, contentColor = Color(0xFF0C0C0E)),
                     shape = RoundedCornerShape(50.dp),
+                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(48.dp)
+                        .heightIn(min = 48.dp)
                         .testTag("google_submit_button")
                 ) {
-                    Text("Continue with Google & Password", fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                    Text("Continue with Google & Password", fontWeight = FontWeight.Bold, fontSize = 13.sp, maxLines = 2, softWrap = true, textAlign = TextAlign.Center)
                 }
             },
             dismissButton = {
@@ -1215,12 +1214,13 @@ fun AuthScreen(
                     },
                     colors = ButtonDefaults.buttonColors(containerColor = ApplePrimary, contentColor = Color(0xFF0C0C0E)),
                     shape = RoundedCornerShape(50.dp),
+                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(48.dp)
+                        .heightIn(min = 48.dp)
                         .testTag("verified_google_submit_button")
                 ) {
-                    Text("Complete Google Sign-In", fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                    Text("Complete Google Sign-In", fontWeight = FontWeight.Bold, fontSize = 13.sp, maxLines = 2, softWrap = true, textAlign = TextAlign.Center)
                 }
             },
             dismissButton = {

@@ -660,12 +660,18 @@ fun PlansTab(
                             contentColor = if (plan.isFeatured) Color(0xFF0C0C0E) else ApplePrimary
                         ),
                         shape = RoundedCornerShape(12.dp),
-                        modifier = Modifier.fillMaxWidth().height(48.dp)
+                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = 48.dp)
                     ) {
                         Text(
                             text = if (isCurrentPlan) "Current Active Plan" else "Select & Upgrade Plan",
                             fontWeight = FontWeight.Bold,
-                            fontSize = 14.sp
+                            fontSize = 14.sp,
+                            maxLines = 2,
+                            softWrap = true,
+                            textAlign = TextAlign.Center
                         )
                     }
                 }
@@ -922,9 +928,19 @@ fun StudentVerificationTab(
                         onClick = { onSubmitVerification(emailInput, collegeInput, docUriInput) },
                         colors = ButtonDefaults.buttonColors(containerColor = ApplePrimary, contentColor = Color(0xFF0C0C0E)),
                         shape = RoundedCornerShape(12.dp),
-                        modifier = Modifier.fillMaxWidth().height(48.dp)
+                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = 48.dp)
                     ) {
-                        Text("Verify & Claim Student Discount", fontWeight = FontWeight.Bold)
+                        Text(
+                            text = "Verify & Claim Student Discount",
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 14.sp,
+                            maxLines = 2,
+                            softWrap = true,
+                            textAlign = TextAlign.Center
+                        )
                     }
                 }
             }
