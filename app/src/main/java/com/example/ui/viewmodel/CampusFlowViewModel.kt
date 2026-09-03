@@ -39,7 +39,7 @@ sealed class AuthResult {
 }
 
 enum class AppLaunchState {
-    Splash, Onboarding, Main
+    Loading, FromEzflexz, Welcome, Splash, Onboarding, Main
 }
 
 @JsonClass(generateAdapter = true)
@@ -94,7 +94,7 @@ class CampusFlowViewModel(application: Application) : AndroidViewModel(applicati
     )
     val currentUser: StateFlow<String?> = _currentUser.asStateFlow()
 
-    private val _launchState = MutableStateFlow(AppLaunchState.Splash)
+    private val _launchState = MutableStateFlow(AppLaunchState.Loading)
     val launchState: StateFlow<AppLaunchState> = _launchState.asStateFlow()
 
     private val _isGuest = MutableStateFlow(prefs.getString("logged_in_user", null)?.contains("local.student") == true)
@@ -681,15 +681,24 @@ class CampusFlowViewModel(application: Application) : AndroidViewModel(applicati
         }
     }
 
-    // --- Onboarding / Splash Navigation ---
-    fun finishSplash() {
+    // --- Onboarding / First-Launch Navigation Sequence ---
+    // Launch Sequence: App Loading Animation -> “From EZflexz” Screen -> Existing Welcome Message -> App
+    fun finishLoading() {
+        val hasCompletedOnboarding = prefs.getBoolean("has_completed_onboarding", false)
         val savedUser = prefs.getString("logged_in_user", null)
-        if (!savedUser.isNullOrBlank() || _currentUser.value != null || prefs.getBoolean("has_completed_onboarding", false)) {
-            prefs.edit().putBoolean("has_completed_onboarding", true).apply()
+        if (hasCompletedOnboarding || !savedUser.isNullOrBlank() || _currentUser.value != null) {
             _launchState.value = AppLaunchState.Main
         } else {
-            _launchState.value = AppLaunchState.Onboarding
+            _launchState.value = AppLaunchState.FromEzflexz
         }
+    }
+
+    fun finishFromEzflexz() {
+        _launchState.value = AppLaunchState.Welcome
+    }
+
+    fun finishSplash() {
+        finishLoading()
     }
 
     fun finishOnboarding() {
@@ -6425,6 +6434,128 @@ class CampusFlowViewModel(application: Application) : AndroidViewModel(applicati
                 .putBoolean("academic_detection_notifications", true)
                 .putString("academic_detection_reminder_timing", "1_day_before")
                 .apply()
+        }
+    }
+
+    // ==========================================
+    // --- STUDY GROUP FINDER & AI MATCHING -----
+    // ==========================================
+    private val studyGroupRepository = com.example.data.StudyGroupRepository(application)
+
+    val studyGroups: StateFlow<List<com.example.data.StudyGroup>> = studyGroupRepository.studyGroupsFlow
+    val userStudyPreference: StateFlow<com.example.data.UserStudyPreference> = studyGroupRepository.userPreferencesFlow
+
+    fun createStudyGroup(group: com.example.data.StudyGroup) {
+        viewModelScope.launch {
+            studyGroupRepository.createStudyGroup(group)
+        }
+    }
+
+    fun joinStudyGroup(groupId: String, member: com.example.data.StudyGroupMember) {
+        viewModelScope.launch {
+            studyGroupRepository.joinStudyGroup(groupId, member)
+        }
+    }
+
+    fun leaveStudyGroup(groupId: String, userEmail: String) {
+        viewModelScope.launch {
+            studyGroupRepository.leaveStudyGroup(groupId, userEmail)
+        }
+    }
+
+    fun getGroupMessages(groupId: String): StateFlow<List<com.example.data.StudyGroupChatMessage>> {
+        return studyGroupRepository.getGroupMessagesFlow(groupId)
+    }
+
+    fun sendGroupChatMessage(groupId: String, messageText: String) {
+        val email = currentUser.value ?: "student@campus.edu"
+        val name = profileName.value ?: email.substringBefore("@")
+        val msg = com.example.data.StudyGroupChatMessage(
+            groupId = groupId,
+            senderEmail = email,
+            senderName = name,
+            messageText = messageText,
+            isAiAssistant = false
+        )
+        viewModelScope.launch {
+            studyGroupRepository.sendChatMessage(msg)
+        }
+    }
+
+    fun scheduleGroupMeeting(groupId: String, date: String, time: String, location: String, agenda: String) {
+        val email = currentUser.value ?: "student@campus.edu"
+        val name = profileName.value ?: email.substringBefore("@")
+        val noticeText = "📅 Study Session Scheduled: $date at $time\n📍 Location: $location\n🎯 Agenda: $agenda"
+        val msg = com.example.data.StudyGroupChatMessage(
+            groupId = groupId,
+            senderEmail = email,
+            senderName = name,
+            messageText = noticeText,
+            isAiAssistant = false,
+            actionTag = "SCHEDULE_MEET",
+            actionData = "$location • $date $time"
+        )
+        viewModelScope.launch {
+            studyGroupRepository.sendChatMessage(msg)
+        }
+    }
+
+    fun setGroupGoal(groupId: String, goalTitle: String, targetDate: String) {
+        val email = currentUser.value ?: "student@campus.edu"
+        val name = profileName.value ?: email.substringBefore("@")
+        val noticeText = "🎯 Group Milestone Set: $goalTitle (Target: $targetDate)"
+        val msg = com.example.data.StudyGroupChatMessage(
+            groupId = groupId,
+            senderEmail = email,
+            senderName = name,
+            messageText = noticeText,
+            isAiAssistant = false,
+            actionTag = "SET_GOAL",
+            actionData = "$goalTitle • Due: $targetDate"
+        )
+        viewModelScope.launch {
+            studyGroupRepository.sendChatMessage(msg)
+        }
+    }
+
+    fun updateStudyPreferences(pref: com.example.data.UserStudyPreference) {
+        viewModelScope.launch {
+            studyGroupRepository.updatePreferences(pref)
+        }
+    }
+
+    suspend fun generateAiMemberSuggestions(
+        group: com.example.data.StudyGroup,
+        userCourses: List<String>,
+        userPreference: com.example.data.UserStudyPreference
+    ): List<com.example.data.StudyGroupAiSuggestion> {
+        return studyGroupRepository.generateAiMemberSuggestions(group, userCourses, userPreference)
+    }
+
+    fun inviteMemberToGroup(groupId: String, candidate: com.example.data.StudyGroupMember) {
+        viewModelScope.launch {
+            studyGroupRepository.joinStudyGroup(groupId, candidate)
+        }
+    }
+
+    fun askAiStudyAssistant(groupId: String, promptType: String, subject: String) {
+        viewModelScope.launch {
+            val responseText = when (promptType) {
+                "QUIZ" -> "💡 Practice Quiz for $subject:\n1. What is the primary time complexity difference between a balanced BST and an unindexed hash table?\n2. Briefly explain how you would avoid deadlocks when acquiring multiple resource locks in order.\n(Discuss answers in this thread!)"
+                "AGENDA" -> "📋 Suggested 45-Min Study Session for $subject:\n• 00-10m: Quick concept recap & homework check\n• 10-30m: Solve 2 past exam practice problems collaboratively\n• 30-40m: Cross-review edge cases & formula derivations\n• 40-45m: Assign next topic & set goals"
+                "TIPS" -> "⚡ Exam Prep Tips for $subject:\n• Focus heavily on fundamental proofs and edge cases in the first half of the exam.\n• Solve past year papers with strict 30-min timers.\n• Create formula cheat-sheets for rapid active recall."
+                else -> "CampusFlow Study AI is ready to help your study circle for $subject! Feel free to ask questions or brainstorm solutions."
+            }
+
+            val aiMsg = com.example.data.StudyGroupChatMessage(
+                groupId = groupId,
+                senderEmail = "ai_study_assistant@campusflow.ai",
+                senderName = "CampusFlow Study AI",
+                messageText = responseText,
+                isAiAssistant = true,
+                actionTag = promptType
+            )
+            studyGroupRepository.sendChatMessage(aiMsg)
         }
     }
 }

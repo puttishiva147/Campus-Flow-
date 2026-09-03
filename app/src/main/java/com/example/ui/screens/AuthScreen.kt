@@ -802,12 +802,12 @@ fun AuthScreen(
 
             Spacer(modifier = Modifier.height(28.dp))
 
-            // Meta-style WhatsApp branding footer
+            // Meta-style "from EZflexz" branding footer
             Column(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(bottom = 8.dp)
+                    .padding(bottom = 12.dp)
             ) {
                 Text(
                     text = "from",

@@ -206,10 +206,35 @@ fun ProfileScreen(
                     Box(
                         modifier = Modifier
                             .fillMaxSize()
-                            .background(Brush.horizontalGradient(listOf(ApplePrimary.copy(alpha = 0.25f), Color(0xFF1F1C2C)))),
+                            .background(
+                                Brush.linearGradient(
+                                    listOf(
+                                        Color(0xFF1B2030),
+                                        Color(0xFF10121A),
+                                        Color(0xFF261D36)
+                                    )
+                                )
+                            ),
                         contentAlignment = Alignment.Center
                     ) {
-                        Text("CampusFlow Student Profile", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = Color.White.copy(alpha = 0.6f))
+                        Column(
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.Center
+                        ) {
+                            Text(
+                                text = "EZflexz Default Banner",
+                                fontSize = 14.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = Color.White.copy(alpha = 0.85f),
+                                letterSpacing = 0.5.sp
+                            )
+                            Spacer(modifier = Modifier.height(2.dp))
+                            Text(
+                                text = "Tap camera icon to customize",
+                                fontSize = 10.sp,
+                                color = AppleTextTertiary
+                            )
+                        }
                     }
                 }
 
@@ -1865,6 +1890,52 @@ fun ProfileScreen(
                 Spacer(modifier = Modifier.width(8.dp))
                 Text("Log Out Account", fontWeight = FontWeight.Bold, fontSize = 14.sp, color = Color.White, textAlign = TextAlign.Center)
             }
+        }
+
+        Spacer(modifier = Modifier.height(16.dp))
+
+        // --- Bottom Section for Normal User Profile: The EZflexz ---
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center,
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(vertical = 12.dp)
+                .testTag("the_ezflexz_profile_bottom_section")
+        ) {
+            Box(
+                modifier = Modifier
+                    .width(48.dp)
+                    .height(2.dp)
+                    .clip(CircleShape)
+                    .background(
+                        Brush.horizontalGradient(
+                            listOf(
+                                Color.Transparent,
+                                AppleBorderLight,
+                                Color.Transparent
+                            )
+                        )
+                    )
+            )
+            Spacer(modifier = Modifier.height(8.dp))
+            Text(
+                text = "The EZflexz",
+                fontSize = 15.sp,
+                fontWeight = FontWeight.Bold,
+                color = ApplePrimary,
+                letterSpacing = 1.4.sp,
+                textAlign = TextAlign.Center
+            )
+            Spacer(modifier = Modifier.height(2.dp))
+            Text(
+                text = "Campus Flow Experience",
+                fontSize = 11.sp,
+                fontWeight = FontWeight.Normal,
+                color = AppleTextTertiary,
+                letterSpacing = 0.6.sp,
+                textAlign = TextAlign.Center
+            )
         }
     }
 

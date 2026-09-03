@@ -70,5 +70,43 @@ class ExampleUnitTest {
 
     assertTrue(result is AcademicDetectionResult.NoAcademicContent)
   }
+
+  @Test
+  fun testStudyGroupCreationAndMembership() {
+    val group = com.example.data.StudyGroup(
+      title = "Operating Systems Circle",
+      category = "Subject",
+      targetSubjectOrExam = "Operating Systems",
+      description = "Concurrency and Virtual Memory review",
+      creatorEmail = "creator@campus.edu",
+      creatorName = "Elena",
+      members = listOf(
+        com.example.data.StudyGroupMember(
+          name = "Elena",
+          email = "creator@campus.edu",
+          role = "Creator"
+        )
+      )
+    )
+
+    assertTrue(group.isMember("creator@campus.edu"))
+    assertFalse(group.isMember("random@campus.edu"))
+    assertEquals("Subject", group.category)
+  }
+
+  @Test
+  fun testStudyGroupChatMessageSerialization() {
+    val msg = com.example.data.StudyGroupChatMessage(
+      groupId = "test_group_1",
+      senderEmail = "alex@campus.edu",
+      senderName = "Alex",
+      messageText = "Let's review past papers!",
+      isAiAssistant = false
+    )
+
+    assertEquals("test_group_1", msg.groupId)
+    assertFalse(msg.isAiAssistant)
+    assertEquals("Let's review past papers!", msg.messageText)
+  }
 }
 

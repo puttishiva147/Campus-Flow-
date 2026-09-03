@@ -40,32 +40,31 @@ import kotlinx.coroutines.delay
 import kotlin.math.cos
 import kotlin.math.sin
 
+/**
+ * 1. App Loading Animation
+ * Runs on app initialization with sleek rotating arcs and orbiting dot.
+ */
 @Composable
-fun SplashIntroScreen(
-    onIntroFinished: () -> Unit,
+fun AppLoadingScreen(
+    onLoadingFinished: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     var animateContent by remember { mutableStateOf(false) }
     val context = androidx.compose.ui.platform.LocalContext.current
 
     LaunchedEffect(Unit) {
-        // Trigger ascending chord sound and premium haptic pulse on open
-        com.example.ui.components.PremiumFeedback.playChime(context, com.example.ui.components.ChimeType.INTRO)
-        com.example.ui.components.PremiumFeedback.triggerHaptic(context, 40)
-
         animateContent = true
-        delay(1800)
-        onIntroFinished()
+        delay(1600)
+        onLoadingFinished()
     }
 
-    // Infinite transition for fluid, subtle loading motion around the logo
-    val infiniteTransition = rememberInfiniteTransition(label = "splash_loading")
+    val infiniteTransition = rememberInfiniteTransition(label = "app_loading_motion")
 
     val rotationAngle by infiniteTransition.animateFloat(
         initialValue = 0f,
         targetValue = 360f,
         animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 2400, easing = LinearEasing),
+            animation = tween(durationMillis = 2200, easing = LinearEasing),
             repeatMode = RepeatMode.Restart
         ),
         label = "rotation"
@@ -75,35 +74,34 @@ fun SplashIntroScreen(
         initialValue = 360f,
         targetValue = 0f,
         animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 3600, easing = LinearEasing),
+            animation = tween(durationMillis = 3200, easing = LinearEasing),
             repeatMode = RepeatMode.Restart
         ),
         label = "counter_rotation"
     )
 
     val breathingScale by infiniteTransition.animateFloat(
-        initialValue = 0.96f,
-        targetValue = 1.04f,
+        initialValue = 0.95f,
+        targetValue = 1.05f,
         animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 1800, easing = FastOutSlowInEasing),
+            animation = tween(durationMillis = 1600, easing = FastOutSlowInEasing),
             repeatMode = RepeatMode.Reverse
         ),
         label = "breathing_scale"
     )
 
     val auraAlpha by infiniteTransition.animateFloat(
-        initialValue = 0.25f,
-        targetValue = 0.65f,
+        initialValue = 0.2f,
+        targetValue = 0.6f,
         animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 1800, easing = FastOutSlowInEasing),
+            animation = tween(durationMillis = 1600, easing = FastOutSlowInEasing),
             repeatMode = RepeatMode.Reverse
         ),
         label = "aura_alpha"
     )
 
-    // Entrance animations
     val contentScale by animateFloatAsState(
-        targetValue = if (animateContent) 1.0f else 0.88f,
+        targetValue = if (animateContent) 1.0f else 0.85f,
         animationSpec = spring(
             dampingRatio = Spring.DampingRatioMediumBouncy,
             stiffness = Spring.StiffnessLow
@@ -113,14 +111,8 @@ fun SplashIntroScreen(
 
     val contentAlpha by animateFloatAsState(
         targetValue = if (animateContent) 1f else 0f,
-        animationSpec = tween(durationMillis = 900, easing = EaseOutCubic),
+        animationSpec = tween(durationMillis = 800, easing = EaseOutCubic),
         label = "content_alpha"
-    )
-
-    val taglineAlpha by animateFloatAsState(
-        targetValue = if (animateContent) 0.75f else 0f,
-        animationSpec = tween(durationMillis = 1200, delayMillis = 400, easing = EaseOutCubic),
-        label = "tagline_alpha"
     )
 
     Box(
@@ -130,16 +122,15 @@ fun SplashIntroScreen(
                 interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() },
                 indication = null
             ) {
-                onIntroFinished()
+                onLoadingFinished()
             }
-            .background(Color(0xFF0A0A0C)) // Ultra-sleek Apple/Nothing dark matte canvas
+            .background(Color(0xFF0A0A0C))
             .drawBehind {
-                // Subtle ambient radial glow in screen center
                 drawCircle(
                     brush = Brush.radialGradient(
                         colors = listOf(
                             Color(0x22FFFFFF),
-                            Color(0x0AFFFFFF),
+                            Color(0x08FFFFFF),
                             Color.Transparent
                         ),
                         center = center,
@@ -149,7 +140,6 @@ fun SplashIntroScreen(
             },
         contentAlignment = Alignment.Center
     ) {
-        // Centered Content (Logo + Animation Ring + App Name)
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center,
@@ -160,7 +150,6 @@ fun SplashIntroScreen(
                     alpha = contentAlpha
                 )
         ) {
-            // Container with surrounding loading motion around official logo
             Box(
                 contentAlignment = Alignment.Center,
                 modifier = Modifier.size(160.dp)
@@ -186,7 +175,7 @@ fun SplashIntroScreen(
                         )
                 )
 
-                // Layer 2: Canvas with sleek rotating arcs and orbiting dot (No progress bar)
+                // Layer 2: Canvas with sleek rotating arcs and orbiting dot
                 Canvas(
                     modifier = Modifier.size(148.dp)
                 ) {
@@ -195,7 +184,6 @@ fun SplashIntroScreen(
                     val radius = diameter / 2f
                     val centerPx = Offset(size.width / 2f, size.height / 2f)
 
-                    // Background minimal track ring
                     drawCircle(
                         color = Color(0x1AFFFFFF),
                         radius = radius,
@@ -203,7 +191,6 @@ fun SplashIntroScreen(
                         style = Stroke(width = 1.dp.toPx())
                     )
 
-                    // Primary sweeping arc (Rotating clockwise)
                     rotate(rotationAngle, pivot = centerPx) {
                         drawArc(
                             brush = Brush.sweepGradient(
@@ -223,7 +210,6 @@ fun SplashIntroScreen(
                         )
                     }
 
-                    // Secondary subtle counter-rotating accent arc
                     rotate(counterRotationAngle, pivot = centerPx) {
                         drawArc(
                             brush = Brush.sweepGradient(
@@ -242,18 +228,15 @@ fun SplashIntroScreen(
                         )
                     }
 
-                    // Orbiting luminous dot traversing the perimeter smoothly
                     val angleRad = Math.toRadians(rotationAngle.toDouble())
                     val dotX = centerPx.x + radius * cos(angleRad).toFloat()
                     val dotY = centerPx.y + radius * sin(angleRad).toFloat()
 
-                    // Glowing dot halo
                     drawCircle(
                         color = Color(0x44FFFFFF),
                         radius = 4.dp.toPx(),
                         center = Offset(dotX, dotY)
                     )
-                    // Core dot
                     drawCircle(
                         color = Color.White,
                         radius = 2.dp.toPx(),
@@ -261,7 +244,7 @@ fun SplashIntroScreen(
                     )
                 }
 
-                // Layer 3: Official App Logo centered
+                // Layer 3: Logo centered
                 Box(
                     modifier = Modifier
                         .size(80.dp)
@@ -297,7 +280,6 @@ fun SplashIntroScreen(
 
             Spacer(modifier = Modifier.height(28.dp))
 
-            // App Name directly below logo
             Text(
                 text = "Campus Flow",
                 fontSize = 24.sp,
@@ -309,7 +291,6 @@ fun SplashIntroScreen(
 
             Spacer(modifier = Modifier.height(6.dp))
 
-            // Subtle gradient accent divider line under name
             Box(
                 modifier = Modifier
                     .width(48.dp)
@@ -326,35 +307,161 @@ fun SplashIntroScreen(
                     )
             )
         }
+    }
+}
 
-        // Subtly at the bottom: "from EZflexz"
-        Box(
-            modifier = Modifier
-                .align(Alignment.BottomCenter)
-                .padding(bottom = 36.dp)
-                .graphicsLayer(alpha = taglineAlpha)
-        ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.Center
+/**
+ * 2. First-Time Visitor Splash Screen: “from EZflexz”
+ * A minimal, text-based introductory brand moment specifically for first-time visitors,
+ * featuring a pure typographic composition with the overlapping “from EZflexz” branding.
+ */
+@Composable
+fun FromEzflexzScreen(
+    onFromEzflexzFinished: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    var animateContent by remember { mutableStateOf(false) }
+    val context = androidx.compose.ui.platform.LocalContext.current
+
+    LaunchedEffect(Unit) {
+        com.example.ui.components.PremiumFeedback.playChime(context, com.example.ui.components.ChimeType.INTRO)
+        com.example.ui.components.PremiumFeedback.triggerHaptic(context, 40)
+
+        animateContent = true
+        delay(1900)
+        onFromEzflexzFinished()
+    }
+
+    val contentScale by animateFloatAsState(
+        targetValue = if (animateContent) 1.0f else 0.90f,
+        animationSpec = spring(
+            dampingRatio = Spring.DampingRatioMediumBouncy,
+            stiffness = Spring.StiffnessLow
+        ),
+        label = "from_scale"
+    )
+
+    val contentAlpha by animateFloatAsState(
+        targetValue = if (animateContent) 1f else 0f,
+        animationSpec = tween(durationMillis = 850, easing = EaseOutCubic),
+        label = "from_alpha"
+    )
+
+    Box(
+        modifier = modifier
+            .fillMaxSize()
+            .clickable(
+                interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() },
+                indication = null
             ) {
-                Text(
-                    text = "from ",
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.Normal,
-                    color = Color(0x66FFFFFF),
-                    letterSpacing = 1.sp
+                onFromEzflexzFinished()
+            }
+            .background(Color(0xFF0A0A0C))
+            .drawBehind {
+                // Subtle ambient radial illumination behind the text
+                drawCircle(
+                    brush = Brush.radialGradient(
+                        colors = listOf(
+                            Color(0x22FFFFFF),
+                            Color(0x08FFFFFF),
+                            Color.Transparent
+                        ),
+                        center = center,
+                        radius = size.width * 0.75f
+                    )
                 )
-                Text(
-                    text = "EZflexz",
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    color = Color(0xB3FFFFFF),
-                    letterSpacing = 1.2.sp
+            },
+        contentAlignment = Alignment.Center
+    ) {
+        // Minimal Text-Based Brand Moment (No app logo icon, pure typographic lockup)
+        Box(
+            contentAlignment = Alignment.Center,
+            modifier = Modifier
+                .graphicsLayer(
+                    scaleX = contentScale,
+                    scaleY = contentScale,
+                    alpha = contentAlpha
+                )
+                .testTag("from_ezflexz_screen_content")
+        ) {
+            // Subtle large typographic backdrop watermark
+            Text(
+                text = "EZflexz",
+                fontSize = 76.sp,
+                fontWeight = FontWeight.Black,
+                color = Color(0x06FFFFFF),
+                letterSpacing = 6.sp,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.graphicsLayer(scaleY = 1.15f)
+            )
+
+            // Foreground Overlapping "from EZflexz" Composition
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.Center
+            ) {
+                Box(
+                    contentAlignment = Alignment.TopCenter
+                ) {
+                    // Overlapping "from" branding
+                    Text(
+                        text = "from",
+                        fontSize = 15.sp,
+                        fontWeight = FontWeight.Normal,
+                        color = Color(0xAAFFFFFF),
+                        letterSpacing = 2.5.sp,
+                        modifier = Modifier
+                            .offset(y = (-16).dp)
+                            .testTag("from_ezflexz_overlapping_from")
+                    )
+
+                    // Primary brand title "EZflexz"
+                    Text(
+                        text = "EZflexz",
+                        fontSize = 42.sp,
+                        fontWeight = FontWeight.ExtraBold,
+                        color = Color(0xFFF9F6F0),
+                        letterSpacing = 2.2.sp,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.testTag("from_ezflexz_overlapping_title")
+                    )
+                }
+
+                Spacer(modifier = Modifier.height(18.dp))
+
+                // Subtle minimalist accent line
+                Box(
+                    modifier = Modifier
+                        .width(48.dp)
+                        .height(2.dp)
+                        .clip(CircleShape)
+                        .background(
+                            Brush.horizontalGradient(
+                                colors = listOf(
+                                    Color.Transparent,
+                                    Color(0x88FFFFFF),
+                                    Color.Transparent
+                                )
+                            )
+                        )
                 )
             }
         }
     }
+}
+
+/**
+ * Backwards compatibility alias for SplashIntroScreen.
+ */
+@Composable
+fun SplashIntroScreen(
+    onIntroFinished: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    AppLoadingScreen(
+        onLoadingFinished = onIntroFinished,
+        modifier = modifier
+    )
 }
 
 data class OnboardingStep(
@@ -364,6 +471,10 @@ data class OnboardingStep(
     var isSelected: Boolean = false
 )
 
+/**
+ * 3. Existing Welcome Message (Onboarding Screen)
+ * Appears after "From EZflexz" screen in the first-launch sequence.
+ */
 @OptIn(ExperimentalAnimationApi::class)
 @Composable
 fun OnboardingScreen(
@@ -425,6 +536,7 @@ fun OnboardingScreen(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(56.dp)
+                    .testTag("onboarding_get_started_button")
             ) {
                 Text(
                     "Get Started",
@@ -440,3 +552,4 @@ fun OnboardingScreen(
 @Composable
 fun borderStroke(width: androidx.compose.ui.unit.Dp, color: Color) = 
     androidx.compose.foundation.BorderStroke(width, color)
+

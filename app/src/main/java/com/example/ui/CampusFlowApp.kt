@@ -56,16 +56,24 @@ fun CampusFlowApp(
         val launchState by viewModel.launchState.collectAsState()
         val user by viewModel.currentUser.collectAsState()
 
-        // Splash State
-        if (launchState == AppLaunchState.Splash) {
-            SplashIntroScreen(
-                onIntroFinished = { viewModel.finishSplash() }
+        // 1. App Loading Animation
+        if (launchState == AppLaunchState.Loading || launchState == AppLaunchState.Splash) {
+            AppLoadingScreen(
+                onLoadingFinished = { viewModel.finishLoading() }
             )
             return@CompositionLocalProvider
         }
 
-        // Onboarding State
-        if (launchState == AppLaunchState.Onboarding && user == null) {
+        // 2. “From EZflexz” Screen
+        if (launchState == AppLaunchState.FromEzflexz) {
+            FromEzflexzScreen(
+                onFromEzflexzFinished = { viewModel.finishFromEzflexz() }
+            )
+            return@CompositionLocalProvider
+        }
+
+        // 3. Existing Welcome Message
+        if ((launchState == AppLaunchState.Welcome || launchState == AppLaunchState.Onboarding) && user == null) {
             OnboardingScreen(
                 onOnboardingFinished = { viewModel.finishOnboarding() }
             )
@@ -186,6 +194,8 @@ fun CampusFlowApp(
                                     "attendance" -> " • Attendance"
                                     "planner" -> " • Notes & Tasks"
                                     "academic_privacy" -> " • Privacy Shield"
+                                    "study_groups" -> " • Study Groups"
+                                    "study_group_chat" -> " • Group Chat"
                                     else -> ""
                                 },
                                 fontWeight = FontWeight.Medium,
@@ -198,7 +208,7 @@ fun CampusFlowApp(
                     }
                 },
                 navigationIcon = {
-                    if (currentRoute in listOf("subscription", "mail", "store", "attendance", "planner", "academic_privacy")) {
+                    if (currentRoute in listOf("subscription", "mail", "store", "attendance", "planner", "academic_privacy", "study_groups") || currentRoute.startsWith("study_group_chat")) {
                         IconButton(onClick = { navController.popBackStack() }) {
                             Icon(
                                 imageVector = Icons.Default.ArrowBack,
@@ -209,6 +219,23 @@ fun CampusFlowApp(
                     }
                 },
                 actions = {
+                    IconButton(
+                        onClick = {
+                            if (currentRoute == "study_groups") {
+                                navController.popBackStack()
+                            } else {
+                                navController.navigate("study_groups")
+                            }
+                        },
+                        modifier = Modifier.testTag("top_app_bar_study_groups_button")
+                    ) {
+                        Icon(
+                            imageVector = if (currentRoute == "study_groups") Icons.Default.Groups else Icons.Outlined.Groups,
+                            contentDescription = "Study Groups",
+                            tint = ApplePrimary
+                        )
+                    }
+
                     IconButton(
                         onClick = {
                             if (currentRoute == "store") {
@@ -417,7 +444,28 @@ fun CampusFlowApp(
                     onNavigateToMail = { navController.navigate("mail") },
                     onNavigateToStore = { navController.navigate("store") },
                     onNavigateToSubscription = { navController.navigate("subscription") },
-                    onNavigateToAcademicPrivacy = { navController.navigate("academic_privacy") }
+                    onNavigateToAcademicPrivacy = { navController.navigate("academic_privacy") },
+                    onNavigateToStudyGroups = { navController.navigate("study_groups") }
+                )
+            }
+            composable("study_groups") {
+                com.example.ui.screens.StudyGroupFinderScreen(
+                    viewModel = viewModel,
+                    onNavigateToGroupChat = { groupId ->
+                        navController.navigate("study_group_chat/$groupId")
+                    },
+                    onNavigateBack = { navController.popBackStack() }
+                )
+            }
+            composable(
+                route = "study_group_chat/{groupId}",
+                arguments = listOf(androidx.navigation.navArgument("groupId") { type = androidx.navigation.NavType.StringType })
+            ) { backStackEntry ->
+                val groupId = backStackEntry.arguments?.getString("groupId") ?: ""
+                com.example.ui.screens.StudyGroupChatScreen(
+                    groupId = groupId,
+                    viewModel = viewModel,
+                    onNavigateBack = { navController.popBackStack() }
                 )
             }
             composable("academic_privacy") {

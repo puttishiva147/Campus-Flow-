@@ -63,6 +63,7 @@ fun DashboardScreen(
     onNavigateToStore: () -> Unit = {},
     onNavigateToSubscription: () -> Unit = {},
     onNavigateToAcademicPrivacy: () -> Unit = {},
+    onNavigateToStudyGroups: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val user by viewModel.currentUser.collectAsState()
@@ -2656,6 +2657,80 @@ fun DashboardScreen(
                         )
                         Text(
                             text = "Sync Google Inbox, read bulletins & reply",
+                            fontSize = 12.sp,
+                            color = AppleTextSecondary
+                        )
+                    }
+
+                    Icon(Icons.Default.ChevronRight, contentDescription = null, tint = AppleTextTertiary)
+                }
+            }
+        }
+
+        // Study Group Finder Card
+        item {
+            val studyGroupsList by viewModel.studyGroups.collectAsState()
+
+            Card(
+                colors = CardDefaults.cardColors(containerColor = AppleSurface),
+                shape = RoundedCornerShape(24.dp),
+                border = androidx.compose.foundation.BorderStroke(1.dp, AppleBorderGlass),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable { onNavigateToStudyGroups() }
+                    .testTag("dashboard_study_group_finder_card")
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(16.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(16.dp)
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(40.dp)
+                            .clip(CircleShape)
+                            .background(
+                                Brush.linearGradient(
+                                    listOf(Color(0xFF4F46E5), Color(0xFF06B6D4))
+                                )
+                            ),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Groups,
+                            contentDescription = null,
+                            tint = Color.White
+                        )
+                    }
+
+                    Column(modifier = Modifier.weight(1f)) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            Text(
+                                text = "Study Group Finder",
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 15.sp,
+                                color = AppleTextPrimary
+                            )
+                            Surface(
+                                color = Color(0xFF1E283A),
+                                shape = RoundedCornerShape(6.dp)
+                            ) {
+                                Text(
+                                    text = "AI Matched",
+                                    fontSize = 10.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = Color(0xFF60A5FA),
+                                    modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                                )
+                            }
+                        }
+                        Text(
+                            text = "${studyGroupsList.size} active groups • Subject circles & exam cramming",
                             fontSize = 12.sp,
                             color = AppleTextSecondary
                         )

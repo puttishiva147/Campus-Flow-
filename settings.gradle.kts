@@ -22,6 +22,6 @@ dependencyResolutionManagement {
   }
 }
 
-rootProject.name = "Campus Flow"
+rootProject.name = "EZflexz"
 
 include(":app")
