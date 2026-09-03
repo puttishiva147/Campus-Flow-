@@ -1,0 +1,20 @@
+{
+  "name": "campusflow-functions",
+  "version": "1.0.0",
+  "description": "CampusFlow Backend Cloud Functions for Storage Quota Enforcement & Admin Claims",
+  "main": "index.js",
+  "scripts": {
+    "serve": "firebase serve --only functions",
+    "shell": "firebase functions:shell",
+    "start": "npm run shell",
+    "deploy": "firebase deploy --only functions"
+  },
+  "dependencies": {
+    "firebase-admin": "^11.8.0",
+    "firebase-functions": "^4.3.1"
+  },
+  "engines": {
+    "node": "18"
+  },
+  "private": true
+}

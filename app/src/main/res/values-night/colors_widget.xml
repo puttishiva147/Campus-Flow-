@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Widget Dark Theme Colors -->
+    <color name="widget_bg">#1C1C1E</color>
+    <color name="widget_surface">#2C2C2E</color>
+    <color name="widget_surface_secondary">#3A3A3C</color>
+    <color name="widget_text_primary">#FFFFFF</color>
+    <color name="widget_text_secondary">#8E8E93</color>
+    <color name="widget_border">#3A3A3C</color>
+
+    <color name="widget_blue">#0A84FF</color>
+    <color name="widget_blue_light">#1C2A3A</color>
+    <color name="widget_green">#30D158</color>
+    <color name="widget_green_light">#1D3323</color>
+    <color name="widget_orange">#FF9F0A</color>
+    <color name="widget_orange_light">#382814</color>
+    <color name="widget_purple">#BF5AF2</color>
+    <color name="widget_purple_light">#2F1C38</color>
+    <color name="widget_red">#FF453A</color>
+    <color name="widget_red_light">#3B1C1A</color>
+</resources>
