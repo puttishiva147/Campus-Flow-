@@ -22,19 +22,14 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
 
-        val route = intent?.getStringExtra("navigate_to")
-        if (!route.isNullOrBlank()) {
-            viewModel.setTargetNavigationRoute(route)
-        }
+        handleIncomingIntent(intent)
 
         setContent {
             CampusFlowTheme {
-                Scaffold(modifier = Modifier.fillMaxSize()) { innerPadding ->
-                    CampusFlowApp(
-                        viewModel = viewModel,
-                        modifier = Modifier.fillMaxSize()
-                    )
-                }
+                CampusFlowApp(
+                    viewModel = viewModel,
+                    modifier = Modifier.fillMaxSize()
+                )
             }
         }
     }
@@ -42,9 +37,36 @@ class MainActivity : ComponentActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
-        val route = intent.getStringExtra("navigate_to")
+        handleIncomingIntent(intent)
+    }
+
+    private fun handleIncomingIntent(intent: Intent?) {
+        val route = intent?.getStringExtra("navigate_to")
         if (!route.isNullOrBlank()) {
             viewModel.setTargetNavigationRoute(route)
+            return
+        }
+
+        val data = intent?.data
+        if (data != null) {
+            val scheme = data.scheme
+            val host = data.host
+            val path = data.path ?: ""
+            // Deep link format: https://campusflow.app/join/group/:inviteToken
+            if (path.startsWith("/join/group/")) {
+                val token = path.removePrefix("/join/group/").trim()
+                if (token.isNotEmpty()) {
+                    viewModel.setPendingInviteToken(token)
+                    viewModel.setTargetNavigationRoute("join/group/$token")
+                }
+            } else if (scheme == "campusflow" && host == "join" && path.startsWith("/group/")) {
+                // Custom scheme format: campusflow://join/group/:inviteToken
+                val token = path.removePrefix("/group/").trim()
+                if (token.isNotEmpty()) {
+                    viewModel.setPendingInviteToken(token)
+                    viewModel.setTargetNavigationRoute("join/group/$token")
+                }
+            }
         }
     }
 }

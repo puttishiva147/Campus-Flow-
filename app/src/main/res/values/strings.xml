@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name">EZflexz</string>
-    <string name="widget_name">EZflexz Companion</string>
+    <string name="app_name">Campus Flow</string>
+    <string name="widget_name">Campus Flow Companion</string>
     <string name="widget_description">Live class schedule, attendance guard, exam reminders, and quick AI launcher on your home screen.</string>
 </resources>

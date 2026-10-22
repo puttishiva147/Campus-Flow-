@@ -3,10 +3,13 @@ package com.example.ui.screens
 import androidx.compose.animation.*
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
@@ -23,9 +26,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.data.Assignment
 import com.example.data.Exam
-import com.example.ui.components.EmptyStateCard
-import com.example.ui.components.LottieItemCelebrationBurst
-import com.example.ui.components.LottieTaskCompletionCheckbox
+import com.example.ui.components.*
 import com.example.ui.theme.*
 import com.example.ui.viewmodel.CampusFlowViewModel
 import java.text.SimpleDateFormat
@@ -54,6 +55,13 @@ fun ExamAssignmentScreen(
     var lottieSub by remember { mutableStateOf("") }
     var animatingAssignmentId by remember { mutableStateOf<Int?>(null) }
 
+    // Date defaults
+    val todayFormatted = remember { SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date()) }
+    val tomorrowFormatted = remember {
+        val c = Calendar.getInstance().apply { add(Calendar.DAY_OF_YEAR, 1) }
+        SimpleDateFormat("yyyy-MM-dd", Locale.US).format(c.time)
+    }
+
     // Form states
     var assignmentTitle by remember { mutableStateOf("") }
     var assignmentSubject by remember { mutableStateOf("") }
@@ -61,13 +69,22 @@ fun ExamAssignmentScreen(
     var assignmentDueDate by remember { mutableStateOf("") }
     var assignmentPriority by remember { mutableStateOf("Medium") }
     var assignmentReminderMode by remember { mutableStateOf("Notification") }
+    var assignmentType by remember { mutableStateOf("Homework") }
 
     var examSubject by remember { mutableStateOf("") }
     var examDate by remember { mutableStateOf("") }
-    var examTime by remember { mutableStateOf("") }
+    var examTime by remember { mutableStateOf("10:00") }
     var examVenue by remember { mutableStateOf("") }
     var examNotes by remember { mutableStateOf("") }
     var examReminderMode by remember { mutableStateOf("Alarm") }
+    var examType by remember { mutableStateOf("Midterm") }
+
+    // Edit states
+    var editingExam by remember { mutableStateOf<Exam?>(null) }
+    var showEditExamDialog by remember { mutableStateOf(false) }
+
+    var editingAssignment by remember { mutableStateOf<Assignment?>(null) }
+    var showEditAssignmentDialog by remember { mutableStateOf(false) }
 
     Box(
         modifier = modifier
@@ -154,7 +171,14 @@ fun ExamAssignmentScreen(
                                         )
 
                                         // Content details
-                                        Column(modifier = Modifier.weight(1f)) {
+                                        Column(
+                                            modifier = Modifier
+                                                .weight(1f)
+                                                .clickable {
+                                                    editingAssignment = item
+                                                    showEditAssignmentDialog = true
+                                                }
+                                        ) {
                                             Row(
                                                 verticalAlignment = Alignment.CenterVertically,
                                                 horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -262,9 +286,20 @@ fun ExamAssignmentScreen(
                                             }
                                         }
 
-                                        // Trash icon
-                                        IconButton(onClick = { viewModel.deleteAssignment(item) }) {
-                                            Icon(Icons.Default.DeleteOutline, contentDescription = "Delete", tint = ColorError)
+                                        // Action buttons: Edit & Delete
+                                        Row(verticalAlignment = Alignment.CenterVertically) {
+                                            IconButton(
+                                                onClick = {
+                                                    editingAssignment = item
+                                                    showEditAssignmentDialog = true
+                                                },
+                                                modifier = Modifier.testTag("edit_assignment_button")
+                                            ) {
+                                                Icon(Icons.Default.Edit, contentDescription = "Edit Assignment", tint = DarkPrimary)
+                                            }
+                                            IconButton(onClick = { viewModel.deleteAssignment(item) }) {
+                                                Icon(Icons.Default.DeleteOutline, contentDescription = "Delete", tint = ColorError)
+                                            }
                                         }
                                     }
 
@@ -357,7 +392,14 @@ fun ExamAssignmentScreen(
                                     }
 
                                     // Content details
-                                    Column(modifier = Modifier.weight(1f)) {
+                                    Column(
+                                        modifier = Modifier
+                                            .weight(1f)
+                                            .clickable {
+                                                editingExam = exam
+                                                showEditExamDialog = true
+                                            }
+                                    ) {
                                         Row(
                                             verticalAlignment = Alignment.CenterVertically,
                                             horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -415,9 +457,20 @@ fun ExamAssignmentScreen(
                                         }
                                     }
 
-                                    // Delete
-                                    IconButton(onClick = { viewModel.deleteExam(exam) }) {
-                                        Icon(Icons.Default.DeleteOutline, contentDescription = "Delete", tint = ColorError)
+                                    // Action buttons: Edit & Delete
+                                    Row(verticalAlignment = Alignment.CenterVertically) {
+                                        IconButton(
+                                            onClick = {
+                                                editingExam = exam
+                                                showEditExamDialog = true
+                                            },
+                                            modifier = Modifier.testTag("edit_exam_button")
+                                        ) {
+                                            Icon(Icons.Default.Edit, contentDescription = "Edit Exam", tint = DarkTertiary)
+                                        }
+                                        IconButton(onClick = { viewModel.deleteExam(exam) }) {
+                                            Icon(Icons.Default.DeleteOutline, contentDescription = "Delete", tint = ColorError)
+                                        }
                                     }
                                 }
                             }
@@ -428,152 +481,156 @@ fun ExamAssignmentScreen(
 
             // Add FAB & Calendar Export
             if (activeTab == 0) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 12.dp),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Button(
-                        onClick = { showAddDialog = true },
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = AppleSystemGray,
-                            contentColor = AppleTextPrimary
-                        ),
-                        shape = RoundedCornerShape(16.dp),
-                        border = androidx.compose.foundation.BorderStroke(1.dp, AppleBorderGlass),
-                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 8.dp),
+                if (assignmentsList.isNotEmpty()) {
+                    Row(
                         modifier = Modifier
-                            .weight(1f)
-                            .heightIn(min = 48.dp)
-                            .testTag("add_item_button")
+                            .fillMaxWidth()
+                            .padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 12.dp),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.Center
+                        Button(
+                            onClick = { showAddDialog = true },
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = AppleSystemGray,
+                                contentColor = AppleTextPrimary
+                            ),
+                            shape = RoundedCornerShape(16.dp),
+                            border = androidx.compose.foundation.BorderStroke(1.dp, AppleBorderGlass),
+                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 8.dp),
+                            modifier = Modifier
+                                .weight(1f)
+                                .heightIn(min = 48.dp)
+                                .testTag("add_item_button")
                         ) {
-                            Icon(Icons.Default.Add, contentDescription = null, tint = ApplePrimary, modifier = Modifier.size(18.dp))
-                            Spacer(modifier = Modifier.width(4.dp))
-                            Text(
-                                text = "Add Assignment",
-                                fontWeight = FontWeight.Bold,
-                                fontSize = 13.sp,
-                                maxLines = 2,
-                                softWrap = true,
-                                textAlign = TextAlign.Center
-                            )
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.Center
+                            ) {
+                                Icon(Icons.Default.Add, contentDescription = null, tint = ApplePrimary, modifier = Modifier.size(18.dp))
+                                Spacer(modifier = Modifier.width(4.dp))
+                                Text(
+                                    text = "Add Assignment",
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 13.sp,
+                                    maxLines = 2,
+                                    softWrap = true,
+                                    textAlign = TextAlign.Center
+                                )
+                            }
                         }
-                    }
 
-                    Button(
-                        onClick = {
-                            com.example.ui.components.PremiumFeedback.triggerHaptic(context, 15)
-                            com.example.receiver.AssignmentDeadlineReminderWorker.enqueueImmediateCheck(context)
-                            android.widget.Toast.makeText(
-                                context,
-                                "Synced assignment deadlines with enrolled courses!",
-                                android.widget.Toast.LENGTH_SHORT
-                            ).show()
-                        },
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = DarkPrimary,
-                            contentColor = Color(0xFF0C0C0E)
-                        ),
-                        shape = RoundedCornerShape(16.dp),
-                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 8.dp),
-                        modifier = Modifier
-                            .weight(1f)
-                            .heightIn(min = 48.dp)
-                            .testTag("sync_deadlines_button")
-                    ) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.Center
+                        Button(
+                            onClick = {
+                                com.example.ui.components.PremiumFeedback.triggerHaptic(context, 15)
+                                com.example.receiver.AssignmentDeadlineReminderWorker.enqueueImmediateCheck(context)
+                                android.widget.Toast.makeText(
+                                    context,
+                                    "Synced assignment deadlines with enrolled courses!",
+                                    android.widget.Toast.LENGTH_SHORT
+                                ).show()
+                            },
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = DarkPrimary,
+                                contentColor = Color(0xFF0C0C0E)
+                            ),
+                            shape = RoundedCornerShape(16.dp),
+                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 8.dp),
+                            modifier = Modifier
+                                .weight(1f)
+                                .heightIn(min = 48.dp)
+                                .testTag("sync_deadlines_button")
                         ) {
-                            Icon(Icons.Default.Sync, contentDescription = null, modifier = Modifier.size(18.dp))
-                            Spacer(modifier = Modifier.width(4.dp))
-                            Text(
-                                text = "Sync Deadlines",
-                                fontWeight = FontWeight.Bold,
-                                fontSize = 13.sp,
-                                maxLines = 2,
-                                softWrap = true,
-                                textAlign = TextAlign.Center
-                            )
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.Center
+                            ) {
+                                Icon(Icons.Default.Sync, contentDescription = null, modifier = Modifier.size(18.dp))
+                                Spacer(modifier = Modifier.width(4.dp))
+                                Text(
+                                    text = "Sync Deadlines",
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 13.sp,
+                                    maxLines = 2,
+                                    softWrap = true,
+                                    textAlign = TextAlign.Center
+                                )
+                            }
                         }
                     }
                 }
             } else {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 12.dp),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Button(
-                        onClick = { showAddDialog = true },
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = AppleSystemGray,
-                            contentColor = AppleTextPrimary
-                        ),
-                        shape = RoundedCornerShape(16.dp),
-                        border = androidx.compose.foundation.BorderStroke(1.dp, AppleBorderGlass),
-                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 8.dp),
+                if (examsList.isNotEmpty()) {
+                    Row(
                         modifier = Modifier
-                            .weight(1f)
-                            .heightIn(min = 48.dp)
-                            .testTag("add_item_button")
+                            .fillMaxWidth()
+                            .padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 12.dp),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.Center
+                        Button(
+                            onClick = { showAddDialog = true },
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = AppleSystemGray,
+                                contentColor = AppleTextPrimary
+                            ),
+                            shape = RoundedCornerShape(16.dp),
+                            border = androidx.compose.foundation.BorderStroke(1.dp, AppleBorderGlass),
+                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 8.dp),
+                            modifier = Modifier
+                                .weight(1f)
+                                .heightIn(min = 48.dp)
+                                .testTag("add_item_button")
                         ) {
-                            Icon(Icons.Default.Add, contentDescription = null, tint = ApplePrimary, modifier = Modifier.size(18.dp))
-                            Spacer(modifier = Modifier.width(4.dp))
-                            Text(
-                                text = "Add Exam",
-                                fontWeight = FontWeight.Bold,
-                                fontSize = 13.sp,
-                                maxLines = 2,
-                                softWrap = true,
-                                textAlign = TextAlign.Center
-                            )
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.Center
+                            ) {
+                                Icon(Icons.Default.Add, contentDescription = null, tint = ApplePrimary, modifier = Modifier.size(18.dp))
+                                Spacer(modifier = Modifier.width(4.dp))
+                                Text(
+                                    text = "Add Exam",
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 13.sp,
+                                    maxLines = 2,
+                                    softWrap = true,
+                                    textAlign = TextAlign.Center
+                                )
+                            }
                         }
-                    }
 
-                    Button(
-                        onClick = {
-                            com.example.ui.components.PremiumFeedback.triggerHaptic(context, 15)
-                            com.example.ui.components.PremiumFeedback.playChime(context, com.example.ui.components.ChimeType.SUCCESS)
-                            com.example.ui.components.CalendarExporter.exportToCalendar(context, timetableList, examsList)
-                        },
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = DarkPrimary,
-                            contentColor = Color(0xFF0C0C0E)
-                        ),
-                        shape = RoundedCornerShape(16.dp),
-                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 8.dp),
-                        modifier = Modifier
-                            .weight(1f)
-                            .heightIn(min = 48.dp)
-                            .testTag("export_calendar_exams_button")
-                    ) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.Center
+                        Button(
+                            onClick = {
+                                com.example.ui.components.PremiumFeedback.triggerHaptic(context, 15)
+                                com.example.ui.components.PremiumFeedback.playChime(context, com.example.ui.components.ChimeType.SUCCESS)
+                                com.example.ui.components.CalendarExporter.exportToCalendar(context, timetableList, examsList)
+                            },
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = DarkPrimary,
+                                contentColor = Color(0xFF0C0C0E)
+                            ),
+                            shape = RoundedCornerShape(16.dp),
+                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 8.dp),
+                            modifier = Modifier
+                                .weight(1f)
+                                .heightIn(min = 48.dp)
+                                .testTag("export_calendar_exams_button")
                         ) {
-                            Icon(Icons.Default.CalendarToday, contentDescription = null, modifier = Modifier.size(18.dp))
-                            Spacer(modifier = Modifier.width(4.dp))
-                            Text(
-                                text = "Export Cal",
-                                fontWeight = FontWeight.Bold,
-                                fontSize = 13.sp,
-                                maxLines = 2,
-                                softWrap = true,
-                                textAlign = TextAlign.Center
-                            )
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.Center
+                            ) {
+                                Icon(Icons.Default.CalendarToday, contentDescription = null, modifier = Modifier.size(18.dp))
+                                Spacer(modifier = Modifier.width(4.dp))
+                                Text(
+                                    text = "Export Cal",
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 13.sp,
+                                    maxLines = 2,
+                                    softWrap = true,
+                                    textAlign = TextAlign.Center
+                                )
+                            }
                         }
                     }
                 }
@@ -595,14 +652,17 @@ fun ExamAssignmentScreen(
                 },
                 text = {
                     Column(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .verticalScroll(rememberScrollState()),
+                        verticalArrangement = Arrangement.spacedBy(14.dp)
                     ) {
                         if (activeTab == 0) {
                             OutlinedTextField(
                                 value = assignmentTitle,
                                 onValueChange = { assignmentTitle = it },
                                 label = { Text("Assignment Title", color = DarkTextSecondary) },
+                                placeholder = { Text("e.g. Unit 3 Lab Report", color = DarkTextSecondary) },
                                 singleLine = true,
                                 modifier = Modifier.fillMaxWidth().testTag("form_title_input"),
                                 colors = OutlinedTextFieldDefaults.colors(
@@ -611,6 +671,14 @@ fun ExamAssignmentScreen(
                                     focusedTextColor = Color.White,
                                     unfocusedTextColor = Color.White
                                 )
+                            )
+
+                            // Quick Enrolled Course Chips
+                            OneTapSubjectChips(
+                                selectedSubject = assignmentSubject,
+                                onSubjectSelected = { assignmentSubject = it },
+                                courses = enrolledCourses,
+                                accentColor = DarkPrimary
                             )
 
                             OutlinedTextField(
@@ -627,45 +695,27 @@ fun ExamAssignmentScreen(
                                 )
                             )
 
-                            if (enrolledCourses.isNotEmpty()) {
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    Text("Enrolled Courses:", color = DarkTextSecondary, fontSize = 11.sp)
-                                    enrolledCourses.take(4).forEach { course ->
-                                        AssistChip(
-                                            onClick = { assignmentSubject = course },
-                                            label = { Text(course, fontSize = 10.sp) },
-                                            colors = AssistChipDefaults.assistChipColors(
-                                                containerColor = if (assignmentSubject.equals(course, ignoreCase = true)) DarkPrimary else AppleSystemGray,
-                                                labelColor = if (assignmentSubject.equals(course, ignoreCase = true)) Color(0xFF0C0C0E) else Color.White
-                                            )
-                                        )
-                                    }
-                                }
-                            }
+                            // 1-Tap Category Selector
+                            OneTapTypeSelector(
+                                selectedType = assignmentType,
+                                onTypeSelected = { assignmentType = it },
+                                types = listOf("Homework", "Lab Report", "Project", "Assignment", "Term Paper", "Presentation", "Code Review"),
+                                label = "Category / Type:",
+                                accentColor = DarkPrimary
+                            )
 
-                            OutlinedTextField(
-                                value = assignmentDueDate,
-                                onValueChange = { assignmentDueDate = it },
-                                label = { Text("Due Date (YYYY-MM-DD)", color = DarkTextSecondary) },
-                                placeholder = { Text("2026-07-25", color = DarkTextSecondary) },
-                                singleLine = true,
-                                modifier = Modifier.fillMaxWidth(),
-                                colors = OutlinedTextFieldDefaults.colors(
-                                    focusedBorderColor = DarkPrimary,
-                                    unfocusedBorderColor = GlassBorderDark,
-                                    focusedTextColor = Color.White,
-                                    unfocusedTextColor = Color.White
-                                )
+                            // 1-Tap Date Selector
+                            OneTapDateSelector(
+                                selectedDateString = if (assignmentDueDate.isBlank()) tomorrowFormatted else assignmentDueDate,
+                                onDateSelected = { assignmentDueDate = it },
+                                label = "Due Date (Tap or 1-Tap Presets):",
+                                accentColor = DarkPrimary
                             )
 
                             OutlinedTextField(
                                 value = assignmentDesc,
                                 onValueChange = { assignmentDesc = it },
-                                label = { Text("Short Details", color = DarkTextSecondary) },
+                                label = { Text("Details / Notes", color = DarkTextSecondary) },
                                 singleLine = true,
                                 modifier = Modifier.fillMaxWidth(),
                                 colors = OutlinedTextFieldDefaults.colors(
@@ -682,7 +732,7 @@ fun ExamAssignmentScreen(
                                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Text("Priority:", color = Color.White, fontSize = 13.sp)
+                                Text("Priority:", color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
                                 listOf("High", "Medium", "Low").forEach { level ->
                                     ElevatedFilterChip(
                                         selected = assignmentPriority == level,
@@ -722,10 +772,18 @@ fun ExamAssignmentScreen(
                             }
                         } else {
                             // Exam Form
+                            OneTapSubjectChips(
+                                selectedSubject = examSubject,
+                                onSubjectSelected = { examSubject = it },
+                                courses = enrolledCourses,
+                                accentColor = DarkTertiary
+                            )
+
                             OutlinedTextField(
                                 value = examSubject,
                                 onValueChange = { examSubject = it },
-                                label = { Text("Exam Subject/Title", color = DarkTextSecondary) },
+                                label = { Text("Exam Subject / Title", color = DarkTextSecondary) },
+                                placeholder = { Text("e.g. Distributed Systems", color = DarkTextSecondary) },
                                 singleLine = true,
                                 modifier = Modifier.fillMaxWidth().testTag("form_title_input"),
                                 colors = OutlinedTextFieldDefaults.colors(
@@ -736,41 +794,36 @@ fun ExamAssignmentScreen(
                                 )
                             )
 
-                            OutlinedTextField(
-                                value = examDate,
-                                onValueChange = { examDate = it },
-                                label = { Text("Date (YYYY-MM-DD)", color = DarkTextSecondary) },
-                                placeholder = { Text("2026-07-28", color = DarkTextSecondary) },
-                                singleLine = true,
-                                modifier = Modifier.fillMaxWidth(),
-                                colors = OutlinedTextFieldDefaults.colors(
-                                    focusedBorderColor = DarkTertiary,
-                                    unfocusedBorderColor = GlassBorderDark,
-                                    focusedTextColor = Color.White,
-                                    unfocusedTextColor = Color.White
-                                )
+                            // 1-Tap Exam Type Selector
+                            OneTapTypeSelector(
+                                selectedType = examType,
+                                onTypeSelected = { examType = it },
+                                types = listOf("Midterm", "Final Exam", "Quiz", "Viva / Oral", "Lab Exam", "Practical Exam", "Unit Test", "Presentation"),
+                                label = "Exam Type / Category:",
+                                accentColor = DarkTertiary
                             )
 
-                            OutlinedTextField(
-                                value = examTime,
-                                onValueChange = { examTime = it },
-                                label = { Text("Time (HH:MM)", color = DarkTextSecondary) },
-                                placeholder = { Text("10:00", color = DarkTextSecondary) },
-                                singleLine = true,
-                                modifier = Modifier.fillMaxWidth(),
-                                colors = OutlinedTextFieldDefaults.colors(
-                                    focusedBorderColor = DarkTertiary,
-                                    unfocusedBorderColor = GlassBorderDark,
-                                    focusedTextColor = Color.White,
-                                    unfocusedTextColor = Color.White
-                                )
+                            // 1-Tap Date Selector
+                            OneTapDateSelector(
+                                selectedDateString = if (examDate.isBlank()) todayFormatted else examDate,
+                                onDateSelected = { examDate = it },
+                                label = "Exam Date (Tap or 1-Tap Presets):",
+                                accentColor = DarkTertiary
+                            )
+
+                            // 1-Tap Time Selector
+                            OneTapTimeSelector(
+                                selectedTimeString = if (examTime.isBlank()) "10:00" else examTime,
+                                onTimeSelected = { examTime = it },
+                                label = "Exam Time (Tap or 1-Tap Presets):",
+                                accentColor = DarkTertiary
                             )
 
                             OutlinedTextField(
                                 value = examVenue,
                                 onValueChange = { examVenue = it },
                                 label = { Text("Venue / Room", color = DarkTextSecondary) },
-                                placeholder = { Text("Hall B", color = DarkTextSecondary) },
+                                placeholder = { Text("e.g. Hall B, Lab 201", color = DarkTextSecondary) },
                                 singleLine = true,
                                 modifier = Modifier.fillMaxWidth(),
                                 colors = OutlinedTextFieldDefaults.colors(
@@ -781,10 +834,27 @@ fun ExamAssignmentScreen(
                                 )
                             )
 
+                            // Quick venue chips
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                            ) {
+                                listOf("Exam Hall A", "Hall B", "Auditorium", "Lab 201", "Online").forEach { v ->
+                                    AssistChip(
+                                        onClick = { examVenue = v },
+                                        label = { Text(v, fontSize = 10.sp) },
+                                        colors = AssistChipDefaults.assistChipColors(
+                                            containerColor = AppleSystemGray,
+                                            labelColor = Color.White
+                                        )
+                                    )
+                                }
+                            }
+
                             OutlinedTextField(
                                 value = examNotes,
                                 onValueChange = { examNotes = it },
-                                label = { Text("Syllabus Notes", color = DarkTextSecondary) },
+                                label = { Text("Syllabus / Important Notes", color = DarkTextSecondary) },
                                 singleLine = true,
                                 modifier = Modifier.fillMaxWidth(),
                                 colors = OutlinedTextFieldDefaults.colors(
@@ -829,10 +899,10 @@ fun ExamAssignmentScreen(
                                 if (assignmentTitle.isNotBlank() && assignmentSubject.isNotBlank()) {
                                     viewModel.addAssignment(
                                         Assignment(
-                                            title = assignmentTitle,
-                                            subject = assignmentSubject,
-                                            description = assignmentDesc,
-                                            dueDateString = if (assignmentDueDate.isBlank()) "2026-07-30" else assignmentDueDate,
+                                            title = assignmentTitle.trim(),
+                                            subject = assignmentSubject.trim(),
+                                            description = if (assignmentDesc.isNotBlank()) "[$assignmentType] ${assignmentDesc.trim()}" else "[$assignmentType]",
+                                            dueDateString = if (assignmentDueDate.isBlank()) tomorrowFormatted else assignmentDueDate,
                                             priority = assignmentPriority,
                                             reminderMode = assignmentReminderMode
                                         )
@@ -850,18 +920,18 @@ fun ExamAssignmentScreen(
                                 if (examSubject.isNotBlank()) {
                                     viewModel.addExam(
                                         Exam(
-                                            subject = examSubject,
-                                            dateString = if (examDate.isBlank()) "2026-08-01" else examDate,
-                                            timeString = if (examTime.isBlank()) "09:30" else examTime,
-                                            venue = if (examVenue.isBlank()) "Hall A" else examVenue,
-                                            notes = examNotes,
+                                            subject = if (!examSubject.contains(examType, ignoreCase = true)) "[$examType] ${examSubject.trim()}" else examSubject.trim(),
+                                            dateString = if (examDate.isBlank()) todayFormatted else examDate,
+                                            timeString = if (examTime.isBlank()) "10:00" else examTime,
+                                            venue = if (examVenue.isBlank()) "Main Exam Hall" else examVenue.trim(),
+                                            notes = examNotes.trim(),
                                             reminderMode = examReminderMode
                                         )
                                     )
                                     // Reset form
                                     examSubject = ""
                                     examDate = ""
-                                    examTime = ""
+                                    examTime = "10:00"
                                     examVenue = ""
                                     examNotes = ""
                                     examReminderMode = "Alarm"
@@ -874,11 +944,374 @@ fun ExamAssignmentScreen(
                             contentColor = Color(0xFF0C0C0E)
                         )
                     ) {
-                        Text("Add")
+                        Text(if (activeTab == 0) "Add Assignment" else "Add Exam", fontWeight = FontWeight.Bold)
                     }
                 },
                 dismissButton = {
                     TextButton(onClick = { showAddDialog = false }) {
+                        Text("Cancel", color = DarkTextSecondary)
+                    }
+                }
+            )
+        }
+
+        // Edit Assignment Dialog
+        if (showEditAssignmentDialog && editingAssignment != null) {
+            val currentAssign = editingAssignment!!
+            var editTitle by remember(currentAssign) { mutableStateOf(currentAssign.title) }
+            var editSubject by remember(currentAssign) { mutableStateOf(currentAssign.subject) }
+            var editDueDate by remember(currentAssign) { mutableStateOf(currentAssign.dueDateString) }
+            var editDesc by remember(currentAssign) { mutableStateOf(currentAssign.description) }
+            var editPriority by remember(currentAssign) { mutableStateOf(currentAssign.priority) }
+            var editReminder by remember(currentAssign) { mutableStateOf(currentAssign.reminderMode) }
+            var editType by remember(currentAssign) {
+                mutableStateOf(
+                    when {
+                        currentAssign.description.contains("Lab Report", ignoreCase = true) -> "Lab Report"
+                        currentAssign.description.contains("Project", ignoreCase = true) -> "Project"
+                        currentAssign.description.contains("Quiz", ignoreCase = true) -> "Quiz"
+                        currentAssign.description.contains("Term Paper", ignoreCase = true) -> "Term Paper"
+                        currentAssign.description.contains("Presentation", ignoreCase = true) -> "Presentation"
+                        else -> "Homework"
+                    }
+                )
+            }
+
+            AlertDialog(
+                onDismissRequest = { showEditAssignmentDialog = false },
+                containerColor = DarkSurface,
+                title = {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Icon(Icons.Default.Edit, contentDescription = null, tint = DarkPrimary)
+                        Text("Edit Assignment", color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                    }
+                },
+                text = {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .verticalScroll(rememberScrollState()),
+                        verticalArrangement = Arrangement.spacedBy(14.dp)
+                    ) {
+                        OutlinedTextField(
+                            value = editTitle,
+                            onValueChange = { editTitle = it },
+                            label = { Text("Assignment Title", color = DarkTextSecondary) },
+                            singleLine = true,
+                            modifier = Modifier.fillMaxWidth().testTag("edit_form_title_input"),
+                            colors = OutlinedTextFieldDefaults.colors(
+                                focusedBorderColor = DarkPrimary,
+                                unfocusedBorderColor = GlassBorderDark,
+                                focusedTextColor = Color.White,
+                                unfocusedTextColor = Color.White
+                            )
+                        )
+
+                        OneTapSubjectChips(
+                            selectedSubject = editSubject,
+                            onSubjectSelected = { editSubject = it },
+                            courses = enrolledCourses,
+                            accentColor = DarkPrimary
+                        )
+
+                        OutlinedTextField(
+                            value = editSubject,
+                            onValueChange = { editSubject = it },
+                            label = { Text("Subject (e.g. DBMS, AI)", color = DarkTextSecondary) },
+                            singleLine = true,
+                            modifier = Modifier.fillMaxWidth(),
+                            colors = OutlinedTextFieldDefaults.colors(
+                                focusedBorderColor = DarkPrimary,
+                                unfocusedBorderColor = GlassBorderDark,
+                                focusedTextColor = Color.White,
+                                unfocusedTextColor = Color.White
+                            )
+                        )
+
+                        OneTapTypeSelector(
+                            selectedType = editType,
+                            onTypeSelected = { editType = it },
+                            types = listOf("Homework", "Lab Report", "Project", "Assignment", "Term Paper", "Presentation", "Code Review"),
+                            label = "Category / Type:",
+                            accentColor = DarkPrimary
+                        )
+
+                        OneTapDateSelector(
+                            selectedDateString = editDueDate,
+                            onDateSelected = { editDueDate = it },
+                            label = "Due Date (Tap or 1-Tap Presets):",
+                            accentColor = DarkPrimary
+                        )
+
+                        OutlinedTextField(
+                            value = editDesc,
+                            onValueChange = { editDesc = it },
+                            label = { Text("Details / Notes", color = DarkTextSecondary) },
+                            singleLine = true,
+                            modifier = Modifier.fillMaxWidth(),
+                            colors = OutlinedTextFieldDefaults.colors(
+                                focusedBorderColor = DarkPrimary,
+                                unfocusedBorderColor = GlassBorderDark,
+                                focusedTextColor = Color.White,
+                                unfocusedTextColor = Color.White
+                            )
+                        )
+
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text("Priority:", color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                            listOf("High", "Medium", "Low").forEach { level ->
+                                ElevatedFilterChip(
+                                    selected = editPriority == level,
+                                    onClick = { editPriority = level },
+                                    label = { Text(level, fontSize = 11.sp) },
+                                    colors = FilterChipDefaults.elevatedFilterChipColors(
+                                        selectedContainerColor = DarkPrimary,
+                                        selectedLabelColor = Color(0xFF0C0C0E)
+                                    )
+                                )
+                            }
+                        }
+
+                        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Text("Alert Type:", color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                ElevatedFilterChip(
+                                    selected = editReminder == "Notification",
+                                    onClick = { editReminder = "Notification" },
+                                    label = { Text("Push Notification", fontSize = 11.sp) },
+                                    colors = FilterChipDefaults.elevatedFilterChipColors(
+                                        selectedContainerColor = DarkPrimary,
+                                        selectedLabelColor = Color(0xFF0C0C0E)
+                                    )
+                                )
+                                ElevatedFilterChip(
+                                    selected = editReminder == "Alarm",
+                                    onClick = { editReminder = "Alarm" },
+                                    label = { Text("Loud Alarm", fontSize = 11.sp) },
+                                    colors = FilterChipDefaults.elevatedFilterChipColors(
+                                        selectedContainerColor = DarkPrimary,
+                                        selectedLabelColor = Color(0xFF0C0C0E)
+                                    )
+                                )
+                            }
+                        }
+                    }
+                },
+                confirmButton = {
+                    Button(
+                        enabled = editTitle.isNotBlank() && editSubject.isNotBlank(),
+                        onClick = {
+                            viewModel.updateAssignment(
+                                currentAssign.copy(
+                                    title = editTitle.trim(),
+                                    subject = editSubject.trim(),
+                                    dueDateString = if (editDueDate.isBlank()) tomorrowFormatted else editDueDate,
+                                    description = editDesc.trim(),
+                                    priority = editPriority,
+                                    reminderMode = editReminder
+                                )
+                            )
+                            showEditAssignmentDialog = false
+                            editingAssignment = null
+                        },
+                        colors = ButtonDefaults.buttonColors(containerColor = DarkPrimary, contentColor = Color(0xFF0C0C0E))
+                    ) {
+                        Text("Save Changes", fontWeight = FontWeight.Bold)
+                    }
+                },
+                dismissButton = {
+                    TextButton(onClick = {
+                        showEditAssignmentDialog = false
+                        editingAssignment = null
+                    }) {
+                        Text("Cancel", color = DarkTextSecondary)
+                    }
+                }
+            )
+        }
+
+        // Edit Exam Dialog
+        if (showEditExamDialog && editingExam != null) {
+            val currentExam = editingExam!!
+            var editSubject by remember(currentExam) { mutableStateOf(currentExam.subject) }
+            var editDate by remember(currentExam) { mutableStateOf(currentExam.dateString) }
+            var editTime by remember(currentExam) { mutableStateOf(currentExam.timeString) }
+            var editVenue by remember(currentExam) { mutableStateOf(currentExam.venue) }
+            var editNotes by remember(currentExam) { mutableStateOf(currentExam.notes) }
+            var editReminder by remember(currentExam) { mutableStateOf(currentExam.reminderMode) }
+            var editType by remember(currentExam) {
+                mutableStateOf(
+                    when {
+                        currentExam.subject.contains("Final", ignoreCase = true) -> "Final Exam"
+                        currentExam.subject.contains("Quiz", ignoreCase = true) -> "Quiz"
+                        currentExam.subject.contains("Viva", ignoreCase = true) -> "Viva / Oral"
+                        currentExam.subject.contains("Lab", ignoreCase = true) -> "Lab Exam"
+                        currentExam.subject.contains("Practical", ignoreCase = true) -> "Practical Exam"
+                        currentExam.subject.contains("Unit", ignoreCase = true) -> "Unit Test"
+                        else -> "Midterm"
+                    }
+                )
+            }
+
+            AlertDialog(
+                onDismissRequest = { showEditExamDialog = false },
+                containerColor = DarkSurface,
+                title = {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Icon(Icons.Default.Edit, contentDescription = null, tint = DarkTertiary)
+                        Text("Edit Exam Schedule", color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                    }
+                },
+                text = {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .verticalScroll(rememberScrollState()),
+                        verticalArrangement = Arrangement.spacedBy(14.dp)
+                    ) {
+                        OneTapSubjectChips(
+                            selectedSubject = editSubject,
+                            onSubjectSelected = { editSubject = it },
+                            courses = enrolledCourses,
+                            accentColor = DarkTertiary
+                        )
+
+                        OutlinedTextField(
+                            value = editSubject,
+                            onValueChange = { editSubject = it },
+                            label = { Text("Exam Subject / Title", color = DarkTextSecondary) },
+                            singleLine = true,
+                            modifier = Modifier.fillMaxWidth().testTag("edit_form_title_input"),
+                            colors = OutlinedTextFieldDefaults.colors(
+                                focusedBorderColor = DarkTertiary,
+                                unfocusedBorderColor = GlassBorderDark,
+                                focusedTextColor = Color.White,
+                                unfocusedTextColor = Color.White
+                            )
+                        )
+
+                        OneTapTypeSelector(
+                            selectedType = editType,
+                            onTypeSelected = { editType = it },
+                            types = listOf("Midterm", "Final Exam", "Quiz", "Viva / Oral", "Lab Exam", "Practical Exam", "Unit Test", "Presentation"),
+                            label = "Exam Type / Category:",
+                            accentColor = DarkTertiary
+                        )
+
+                        OneTapDateSelector(
+                            selectedDateString = editDate,
+                            onDateSelected = { editDate = it },
+                            label = "Exam Date (Tap or 1-Tap Presets):",
+                            accentColor = DarkTertiary
+                        )
+
+                        OneTapTimeSelector(
+                            selectedTimeString = editTime,
+                            onTimeSelected = { editTime = it },
+                            label = "Exam Time (Tap or 1-Tap Presets):",
+                            accentColor = DarkTertiary
+                        )
+
+                        OutlinedTextField(
+                            value = editVenue,
+                            onValueChange = { editVenue = it },
+                            label = { Text("Venue / Room", color = DarkTextSecondary) },
+                            singleLine = true,
+                            modifier = Modifier.fillMaxWidth(),
+                            colors = OutlinedTextFieldDefaults.colors(
+                                focusedBorderColor = DarkTertiary,
+                                unfocusedBorderColor = GlassBorderDark,
+                                focusedTextColor = Color.White,
+                                unfocusedTextColor = Color.White
+                            )
+                        )
+
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            listOf("Exam Hall A", "Hall B", "Auditorium", "Lab 201", "Online").forEach { v ->
+                                AssistChip(
+                                    onClick = { editVenue = v },
+                                    label = { Text(v, fontSize = 10.sp) },
+                                    colors = AssistChipDefaults.assistChipColors(
+                                        containerColor = AppleSystemGray,
+                                        labelColor = Color.White
+                                    )
+                                )
+                            }
+                        }
+
+                        OutlinedTextField(
+                            value = editNotes,
+                            onValueChange = { editNotes = it },
+                            label = { Text("Syllabus / Important Notes", color = DarkTextSecondary) },
+                            singleLine = true,
+                            modifier = Modifier.fillMaxWidth(),
+                            colors = OutlinedTextFieldDefaults.colors(
+                                focusedBorderColor = DarkTertiary,
+                                unfocusedBorderColor = GlassBorderDark,
+                                focusedTextColor = Color.White,
+                                unfocusedTextColor = Color.White
+                            )
+                        )
+
+                        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Text("Alert Type:", color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                ElevatedFilterChip(
+                                    selected = editReminder == "Notification",
+                                    onClick = { editReminder = "Notification" },
+                                    label = { Text("Push Notification", fontSize = 11.sp) },
+                                    colors = FilterChipDefaults.elevatedFilterChipColors(
+                                        selectedContainerColor = DarkTertiary,
+                                        selectedLabelColor = Color(0xFF0C0C0E)
+                                    )
+                                )
+                                ElevatedFilterChip(
+                                    selected = editReminder == "Alarm",
+                                    onClick = { editReminder = "Alarm" },
+                                    label = { Text("Loud Alarm", fontSize = 11.sp) },
+                                    colors = FilterChipDefaults.elevatedFilterChipColors(
+                                        selectedContainerColor = DarkTertiary,
+                                        selectedLabelColor = Color(0xFF0C0C0E)
+                                    )
+                                )
+                            }
+                        }
+                    }
+                },
+                confirmButton = {
+                    Button(
+                        enabled = editSubject.isNotBlank(),
+                        onClick = {
+                            viewModel.updateExam(
+                                currentExam.copy(
+                                    subject = editSubject.trim(),
+                                    dateString = if (editDate.isBlank()) todayFormatted else editDate,
+                                    timeString = if (editTime.isBlank()) "10:00" else editTime,
+                                    venue = if (editVenue.isBlank()) "Main Exam Hall" else editVenue.trim(),
+                                    notes = editNotes.trim(),
+                                    reminderMode = editReminder
+                                )
+                            )
+                            showEditExamDialog = false
+                            editingExam = null
+                        },
+                        colors = ButtonDefaults.buttonColors(containerColor = DarkTertiary, contentColor = Color(0xFF0C0C0E))
+                    ) {
+                        Text("Save Changes", fontWeight = FontWeight.Bold)
+                    }
+                },
+                dismissButton = {
+                    TextButton(onClick = {
+                        showEditExamDialog = false
+                        editingExam = null
+                    }) {
                         Text("Cancel", color = DarkTextSecondary)
                     }
                 }

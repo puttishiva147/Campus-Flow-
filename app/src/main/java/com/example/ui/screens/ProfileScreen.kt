@@ -1255,10 +1255,10 @@ fun ProfileScreen(
 
         // Admin Quick Publish Modal Dialog from Profile
         if (showAdminReleaseDialog && isUserAdmin) {
-            var quickVerName by remember { mutableStateOf("1.1.0") }
-            var quickVerCode by remember { mutableStateOf("2") }
+            var quickVerName by remember { mutableStateOf("1.2.0") }
+            var quickVerCode by remember { mutableStateOf("3") }
             var quickTitle by remember { mutableStateOf("CampusFlow Official Universal Update") }
-            var quickNotes by remember { mutableStateOf("• Real-time system performance optimizations\n• Instant calendar updates\n• Bug fixes") }
+            var quickNotes by remember { mutableStateOf("• One-tap quick date & time selectors\n• Full editing support for schedules, exams, and assignments\n• Performance optimizations") }
             var quickApkUrl by remember { mutableStateOf(viewModel.apkDownloadUrl.value) }
             var quickMandatory by remember { mutableStateOf(false) }
             var quickSendAlert by remember { mutableStateOf(true) }
@@ -1282,7 +1282,7 @@ fun ProfileScreen(
                         OutlinedTextField(
                             value = quickVerName,
                             onValueChange = { quickVerName = it },
-                            label = { Text("Version Name (e.g. 1.1.0)") },
+                            label = { Text("Version Name (e.g. 1.2.0)") },
                             singleLine = true,
                             modifier = Modifier.fillMaxWidth()
                         )

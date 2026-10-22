@@ -1583,6 +1583,16 @@ fun AcademicsTab(viewModel: CampusFlowViewModel) {
                                         value = noticeDate,
                                         onValueChange = { noticeDate = it },
                                         label = { Text("Date (YYYY-MM-DD)") },
+                                        trailingIcon = {
+                                            IconButton(onClick = {
+                                                val cal = java.util.Calendar.getInstance()
+                                                android.app.DatePickerDialog(context, { _, y, m, d ->
+                                                    noticeDate = String.format(java.util.Locale.US, "%04d-%02d-%02d", y, m + 1, d)
+                                                }, cal.get(java.util.Calendar.YEAR), cal.get(java.util.Calendar.MONTH), cal.get(java.util.Calendar.DAY_OF_MONTH)).show()
+                                            }) {
+                                                Icon(Icons.Default.CalendarToday, contentDescription = "Pick Date", tint = ApplePrimary)
+                                            }
+                                        },
                                         modifier = Modifier.weight(1f)
                                     )
                                     OutlinedTextField(
@@ -4385,7 +4395,7 @@ fun UniversalApkDistributionTab(viewModel: CampusFlowViewModel) {
     val apkDownloadUrl by viewModel.apkDownloadUrl.collectAsState()
     val websiteDownloadUrl by viewModel.websiteDownloadUrl.collectAsState()
 
-    var versionNameInput by remember { mutableStateOf(latestRelease?.versionName ?: "1.1.0") }
+    var versionNameInput by remember { mutableStateOf(latestRelease?.versionName ?: "1.2.0") }
     var versionCodeInput by remember { mutableStateOf((latestRelease?.versionCode ?: 1).plus(1).toString()) }
     var titleInput by remember { mutableStateOf(latestRelease?.title ?: "CampusFlow Major Feature & Polish Update") }
     var releaseNotesInput by remember {

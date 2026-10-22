@@ -38,6 +38,27 @@
 
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
+
+            <!-- Group Invite Deep Linking: https://campusflow.app/join/group/:inviteToken -->
+            <intent-filter android:autoVerify="false">
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data
+                    android:scheme="https"
+                    android:host="campusflow.app"
+                    android:pathPrefix="/join/group/" />
+            </intent-filter>
+            <!-- Custom scheme: campusflow://join/group/:inviteToken -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data
+                    android:scheme="campusflow"
+                    android:host="join"
+                    android:pathPrefix="/group/" />
+            </intent-filter>
         </activity>
 
         <!-- Disable automatic Firebase background sync to prevent FIS/FCM crashes when offline or updating config -->

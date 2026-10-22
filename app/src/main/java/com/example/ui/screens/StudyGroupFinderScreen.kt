@@ -28,7 +28,9 @@ import androidx.compose.ui.unit.sp
 import com.example.data.StudyGroup
 import com.example.data.StudyGroupMember
 import com.example.data.UserStudyPreference
+import com.example.ui.components.AddGroupMemberSheet
 import com.example.ui.components.EmptyStateCard
+import com.example.ui.components.GroupQrCodeDialog
 import com.example.ui.components.PremiumFeedback
 import com.example.ui.theme.*
 import com.example.ui.viewmodel.CampusFlowViewModel
@@ -58,6 +60,8 @@ fun StudyGroupFinderScreen(
     var showCreateDialog by remember { mutableStateOf(false) }
     var showPreferencesDialog by remember { mutableStateOf(false) }
     var activeGroupForAiSuggestions by remember { mutableStateOf<StudyGroup?>(null) }
+    var selectedGroupForQr by remember { mutableStateOf<StudyGroup?>(null) }
+    var selectedGroupForAddMember by remember { mutableStateOf<StudyGroup?>(null) }
 
     // Filtered study groups
     val filteredGroups = remember(studyGroups, searchQuery, selectedCategoryFilter, currentUserEmail) {
@@ -293,6 +297,12 @@ fun StudyGroupFinderScreen(
                             },
                             onShowAiSuggestions = {
                                 activeGroupForAiSuggestions = group
+                            },
+                            onShareInvite = {
+                                selectedGroupForQr = group
+                            },
+                            onAddMember = {
+                                selectedGroupForAddMember = group
                             }
                         )
                     }
@@ -761,6 +771,28 @@ fun StudyGroupFinderScreen(
             }
         }
     }
+
+    // QR Code Dialog
+    selectedGroupForQr?.let { group ->
+        GroupQrCodeDialog(
+            group = group,
+            onDismiss = { selectedGroupForQr = null }
+        )
+    }
+
+    // Add Member Sheet
+    selectedGroupForAddMember?.let { group ->
+        AddGroupMemberSheet(
+            group = group,
+            viewModel = viewModel,
+            onDismiss = { selectedGroupForAddMember = null },
+            onShowQrCode = {
+                val g = group
+                selectedGroupForAddMember = null
+                selectedGroupForQr = g
+            }
+        )
+    }
 }
 
 @Composable
@@ -769,7 +801,9 @@ fun StudyGroupCard(
     isMember: Boolean,
     onOpenChat: () -> Unit,
     onJoin: () -> Unit,
-    onShowAiSuggestions: () -> Unit
+    onShowAiSuggestions: () -> Unit,
+    onShareInvite: () -> Unit = {},
+    onAddMember: () -> Unit = {}
 ) {
     Surface(
         shape = RoundedCornerShape(20.dp),
@@ -799,12 +833,49 @@ fun StudyGroupCard(
                     )
                 }
 
-                Text(
-                    text = "${group.members.size}/${group.maxMembers} members",
-                    fontSize = 12.sp,
-                    color = AppleTextTertiary,
-                    fontWeight = FontWeight.Medium
-                )
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    // QR Code icon button
+                    IconButton(
+                        onClick = onShareInvite,
+                        modifier = Modifier
+                            .size(32.dp)
+                            .clip(CircleShape)
+                            .background(AppleSystemGray)
+                            .testTag("share_group_qr_${group.id}")
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.QrCode,
+                            contentDescription = "Share Invite QR",
+                            tint = ApplePrimary,
+                            modifier = Modifier.size(16.dp)
+                        )
+                    }
+
+                    if (isMember) {
+                        IconButton(
+                            onClick = onAddMember,
+                            modifier = Modifier
+                                .size(32.dp)
+                                .clip(CircleShape)
+                                .background(AppleSystemGray)
+                                .testTag("add_group_member_${group.id}")
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.PersonAdd,
+                                contentDescription = "Add Members",
+                                tint = ApplePrimary,
+                                modifier = Modifier.size(16.dp)
+                            )
+                        }
+                    }
+
+                    Text(
+                        text = "${group.members.size}/${group.maxMembers} members",
+                        fontSize = 12.sp,
+                        color = AppleTextTertiary,
+                        fontWeight = FontWeight.Medium
+                    )
+                }
             }
 
             Spacer(modifier = Modifier.height(8.dp))

@@ -8,22 +8,35 @@ import java.util.UUID
 data class StudyGroup(
     val id: String = UUID.randomUUID().toString(),
     val title: String,
-    val category: String, // "Subject" or "Exam Preparation"
-    val targetSubjectOrExam: String,
-    val description: String,
+    val category: String = "Subject", // "Subject" or "Exam Preparation"
+    val targetSubjectOrExam: String = "",
+    val description: String = "",
     val declaredInterests: List<String> = emptyList(),
     val academicPace: String = "Balanced Study Group", // "High Mastery / Honors", "Concept Fundamentals", "Balanced Study Group"
     val meetingFormat: String = "In-Person (Campus Library)", // "In-Person (Campus Library)", "Virtual (Meet/Discord)", "Hybrid"
     val meetingSchedule: String = "Tuesdays & Thursdays 4:00 PM",
-    val maxMembers: Int = 6,
+    val maxMembers: Int = 10,
+    val creatorId: String = "",
     val creatorEmail: String,
     val creatorName: String,
     val members: List<StudyGroupMember> = emptyList(),
-    val createdAt: Long = System.currentTimeMillis()
+    val createdAt: Long = System.currentTimeMillis(),
+    val inviteToken: String = "",
+    val image: String = "📚"
 ) {
-    fun isMember(email: String?): Boolean {
-        if (email.isNullOrBlank()) return false
-        return members.any { it.email.equals(email, ignoreCase = true) }
+    val memberCount: Int
+        get() = members.size.coerceAtLeast(1)
+
+    fun isMember(emailOrUid: String?): Boolean {
+        if (emailOrUid.isNullOrBlank()) return false
+        return members.any {
+            it.email.equals(emailOrUid, ignoreCase = true) ||
+            it.id.equals(emailOrUid, ignoreCase = true)
+        }
+    }
+
+    fun getInviteUrl(): String {
+        return "https://campusflow.app/join/group/$inviteToken"
     }
 }
 

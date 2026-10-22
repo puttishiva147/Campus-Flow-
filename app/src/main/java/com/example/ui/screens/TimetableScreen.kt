@@ -4,6 +4,7 @@ import androidx.compose.animation.*
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -28,16 +29,13 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.data.TimetableEntry
-import com.example.ui.components.EmptyStateCard
-import com.example.ui.components.TimetableFileInputComponent
-import com.example.ui.components.LottieFeedbackOverlay
-import com.example.ui.components.LottieFeedbackType
-import com.example.ui.components.LottieScanningIndicator
-import com.example.ui.components.LottieSuccessConfirmationDialog
+import com.example.ui.components.*
 import com.example.ui.theme.*
 import com.example.ui.util.rememberHapticHelper
 import com.example.ui.viewmodel.CampusFlowViewModel
+import com.example.ui.viewmodel.ParsedTimetableEntry
 import kotlinx.coroutines.launch
+import java.util.Calendar
 
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -51,6 +49,20 @@ import android.graphics.Canvas
 import android.graphics.Color as AndroidColor
 import android.graphics.Paint
 import java.io.ByteArrayOutputStream
+
+private fun getSystemDayOfWeek(): Int {
+    val cal = Calendar.getInstance()
+    return when (cal.get(Calendar.DAY_OF_WEEK)) {
+        Calendar.MONDAY -> 1
+        Calendar.TUESDAY -> 2
+        Calendar.WEDNESDAY -> 3
+        Calendar.THURSDAY -> 4
+        Calendar.FRIDAY -> 5
+        Calendar.SATURDAY -> 6
+        Calendar.SUNDAY -> 7
+        else -> 1
+    }
+}
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -66,8 +78,12 @@ fun TimetableScreen(
     val isAdmin = viewModel.isAdmin || currentUserRole?.equals("admin", ignoreCase = true) == true || currentUserRole?.equals("Admin", ignoreCase = true) == true || currentUserEmail?.lowercase() == "puttishiva147@gmail.com"
     val haptic = rememberHapticHelper()
 
-    var selectedDay by remember { mutableStateOf(1) } // 1 = Monday, ..., 7 = Sunday
+    val todayDayNumber = remember { getSystemDayOfWeek() }
+    var selectedDay by remember { mutableStateOf(getSystemDayOfWeek()) } // Automatically select today's weekday
     var showScanDialog by remember { mutableStateOf(false) }
+    var showSetupModeChoiceDialog by remember { mutableStateOf(false) }
+    var reviewEntriesList by remember { mutableStateOf<List<ParsedTimetableEntry>>(emptyList()) }
+    var showWeeklyReviewDialog by remember { mutableStateOf(false) }
     var showOnboardingGuide by remember { mutableStateOf(!viewModel.hasSeenTimetableOnboarding()) }
     var rawScannerText by remember { mutableStateOf("") }
     var scannerFeedbackMessage by remember { mutableStateOf("") }
@@ -154,7 +170,7 @@ fun TimetableScreen(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 12.dp),
+                    .padding(horizontal = 16.dp, vertical = 10.dp),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
@@ -168,41 +184,104 @@ fun TimetableScreen(
                         tint = DarkPrimary,
                         modifier = Modifier.size(24.dp)
                     )
-                    Text(
-                        text = "Class Timetable",
-                        fontSize = 20.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = Color.White
-                    )
+                    Column {
+                        Text(
+                            text = "Class Timetable",
+                            fontSize = 20.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = Color.White
+                        )
+                        if (selectedDay == todayDayNumber) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(4.dp)
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(6.dp)
+                                        .clip(CircleShape)
+                                        .background(ColorSuccess)
+                                )
+                                Text(
+                                    text = "Today's Schedule (${daysOfWeekNames[selectedDay - 1]})",
+                                    fontSize = 11.sp,
+                                    color = ColorSuccess,
+                                    fontWeight = FontWeight.Medium
+                                )
+                            }
+                        } else {
+                            Text(
+                                text = "${daysOfWeekNames[selectedDay - 1]}'s Schedule",
+                                fontSize = 11.sp,
+                                color = DarkTextSecondary
+                            )
+                        }
+                    }
                 }
 
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
+                    if (selectedDay != todayDayNumber) {
+                        Surface(
+                            onClick = {
+                                haptic.click()
+                                selectedDay = todayDayNumber
+                            },
+                            shape = RoundedCornerShape(10.dp),
+                            color = ColorSuccess.copy(alpha = 0.15f),
+                            border = androidx.compose.foundation.BorderStroke(1.dp, ColorSuccess.copy(alpha = 0.4f)),
+                            modifier = Modifier.testTag("jump_to_today_btn")
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(4.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.Today,
+                                    contentDescription = null,
+                                    tint = ColorSuccess,
+                                    modifier = Modifier.size(14.dp)
+                                )
+                                Text(
+                                    text = "Today",
+                                    fontSize = 11.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = ColorSuccess
+                                )
+                            }
+                        }
+                    }
+
+                    // Create / Setup Timetable Mode Button
+                    FilledTonalButton(
+                        onClick = {
+                            haptic.click()
+                            showSetupModeChoiceDialog = true
+                        },
+                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
+                        colors = ButtonDefaults.filledTonalButtonColors(
+                            containerColor = DarkPrimary.copy(alpha = 0.15f),
+                            contentColor = DarkPrimary
+                        ),
+                        shape = RoundedCornerShape(10.dp),
+                        modifier = Modifier.height(34.dp).testTag("setup_timetable_modes_btn")
+                    ) {
+                        Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(16.dp))
+                        Spacer(modifier = Modifier.width(4.dp))
+                        Text("Create Timetable", fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                    }
+
                     // Onboarding Guide Button
                     IconButton(
                         onClick = { showOnboardingGuide = true },
-                        modifier = Modifier.testTag("open_timetable_guide_btn")
+                        modifier = Modifier.size(34.dp).testTag("open_timetable_guide_btn")
                     ) {
                         Icon(
                             imageVector = Icons.Default.HelpOutline,
                             contentDescription = "Onboarding Guide",
-                            tint = DarkPrimary
-                        )
-                    }
-
-                    // Add Class Button
-                    IconButton(
-                        onClick = {
-                            editingEntry = null
-                            showManualDialog = true
-                        },
-                        modifier = Modifier.testTag("add_class_manual_header_btn")
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.Add,
-                            contentDescription = "Add Class Manually",
                             tint = DarkPrimary
                         )
                     }
@@ -218,14 +297,28 @@ fun TimetableScreen(
                 modifier = Modifier.fillMaxWidth().testTag("day_tabs")
             ) {
                 daysOfWeekNames.forEachIndexed { index, name ->
+                    val isToday = index + 1 == todayDayNumber
                     Tab(
                         selected = selectedDay == index + 1,
                         onClick = { selectedDay = index + 1 },
                         text = {
-                            Text(
-                                text = name.substring(0, 3), // e.g. "Mon"
-                                fontWeight = if (selectedDay == index + 1) FontWeight.Bold else FontWeight.Normal
-                            )
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(4.dp)
+                            ) {
+                                Text(
+                                    text = name.substring(0, 3), // e.g. "Mon"
+                                    fontWeight = if (selectedDay == index + 1) FontWeight.Bold else FontWeight.Normal
+                                )
+                                if (isToday) {
+                                    Box(
+                                        modifier = Modifier
+                                            .size(5.dp)
+                                            .clip(CircleShape)
+                                            .background(ColorSuccess)
+                                    )
+                                }
+                            }
                         },
                         selectedContentColor = DarkPrimary,
                         unselectedContentColor = DarkTextSecondary
@@ -233,8 +326,221 @@ fun TimetableScreen(
                 }
             }
 
-            // Lectures List
-            if (currentDayClasses.isEmpty()) {
+            // Lectures List / Setup Flow
+            if (timetableList.isEmpty()) {
+                // Whole Timetable Empty: Prominently Show Two Setup Modes
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxWidth()
+                        .padding(16.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Card(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(20.dp),
+                        colors = CardDefaults.cardColors(containerColor = AppleCardBg),
+                        border = androidx.compose.foundation.BorderStroke(1.dp, AppleBorderGlass)
+                    ) {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(20.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(16.dp)
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .size(52.dp)
+                                    .clip(CircleShape)
+                                    .background(DarkPrimary.copy(alpha = 0.15f)),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.CalendarMonth,
+                                    contentDescription = null,
+                                    tint = DarkPrimary,
+                                    modifier = Modifier.size(28.dp)
+                                )
+                            }
+
+                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                Text(
+                                    text = "Create Timetable",
+                                    fontSize = 20.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = Color.White
+                                )
+                                Spacer(modifier = Modifier.height(4.dp))
+                                Text(
+                                    text = "Choose how you want to set up your timetable:",
+                                    fontSize = 13.sp,
+                                    color = DarkTextSecondary,
+                                    textAlign = TextAlign.Center
+                                )
+                            }
+
+                            // OPTION 1 — WHOLE WEEK ONCE
+                            Card(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clickable {
+                                        haptic.click()
+                                        showScanDialog = true
+                                    }
+                                    .testTag("whole_week_setup_card"),
+                                shape = RoundedCornerShape(16.dp),
+                                colors = CardDefaults.cardColors(containerColor = AppleSurface),
+                                border = androidx.compose.foundation.BorderStroke(1.5.dp, DarkPrimary.copy(alpha = 0.6f))
+                            ) {
+                                Column(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(16.dp),
+                                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                                ) {
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.SpaceBetween
+                                    ) {
+                                        Text(
+                                            text = "📅 Whole Week — One Time",
+                                            fontSize = 15.sp,
+                                            fontWeight = FontWeight.Bold,
+                                            color = Color.White
+                                        )
+                                        Surface(
+                                            shape = RoundedCornerShape(8.dp),
+                                            color = DarkPrimary.copy(alpha = 0.2f)
+                                        ) {
+                                            Text(
+                                                text = "AI Powered",
+                                                fontSize = 10.sp,
+                                                fontWeight = FontWeight.Bold,
+                                                color = DarkPrimary,
+                                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                                            )
+                                        }
+                                    }
+
+                                    Text(
+                                        text = "Scan/import your complete timetable and automatically create all days.",
+                                        fontSize = 12.sp,
+                                        color = DarkTextSecondary
+                                    )
+
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                    ) {
+                                        listOf("Mon-Sun in 1 pass", "Maps time slots", "Review before saving").forEach { tag ->
+                                            Surface(
+                                                shape = RoundedCornerShape(6.dp),
+                                                color = Color(0x1AFFFFFF)
+                                            ) {
+                                                Text(
+                                                    text = "✓ $tag",
+                                                    fontSize = 10.sp,
+                                                    color = DarkTextSecondary,
+                                                    modifier = Modifier.padding(horizontal = 5.dp, vertical = 2.dp)
+                                                )
+                                            }
+                                        }
+                                    }
+
+                                    Button(
+                                        onClick = {
+                                            haptic.click()
+                                            showScanDialog = true
+                                        },
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .padding(top = 4.dp),
+                                        colors = ButtonDefaults.buttonColors(containerColor = DarkPrimary, contentColor = Color(0xFF0C0C0E)),
+                                        shape = RoundedCornerShape(10.dp)
+                                    ) {
+                                        Icon(Icons.Default.AutoAwesome, contentDescription = null, modifier = Modifier.size(16.dp))
+                                        Spacer(modifier = Modifier.width(6.dp))
+                                        Text("Scan / Import Whole Week", fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                                    }
+                                }
+                            }
+
+                            // OPTION 2 — EVERY DAY MANUALLY
+                            Card(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clickable {
+                                        haptic.click()
+                                        editingEntry = null
+                                        showManualDialog = true
+                                    }
+                                    .testTag("manual_setup_card"),
+                                shape = RoundedCornerShape(16.dp),
+                                colors = CardDefaults.cardColors(containerColor = AppleSurface),
+                                border = androidx.compose.foundation.BorderStroke(1.dp, AppleBorderLight)
+                            ) {
+                                Column(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(16.dp),
+                                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                                ) {
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.SpaceBetween
+                                    ) {
+                                        Text(
+                                            text = "📝 Add Days Manually",
+                                            fontSize = 15.sp,
+                                            fontWeight = FontWeight.Bold,
+                                            color = Color.White
+                                        )
+                                        Surface(
+                                            shape = RoundedCornerShape(8.dp),
+                                            color = Color(0x26FFFFFF)
+                                        ) {
+                                            Text(
+                                                text = "Manual Mode",
+                                                fontSize = 10.sp,
+                                                fontWeight = FontWeight.Bold,
+                                                color = Color.White,
+                                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                                            )
+                                        }
+                                    }
+
+                                    Text(
+                                        text = "Create or edit individual days yourself. Add classes day-by-day without configuring every day.",
+                                        fontSize = 12.sp,
+                                        color = DarkTextSecondary
+                                    )
+
+                                    OutlinedButton(
+                                        onClick = {
+                                            haptic.click()
+                                            editingEntry = null
+                                            showManualDialog = true
+                                        },
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .padding(top = 4.dp),
+                                        colors = ButtonDefaults.outlinedButtonColors(contentColor = Color.White),
+                                        border = androidx.compose.foundation.BorderStroke(1.dp, Color(0x44FFFFFF)),
+                                        shape = RoundedCornerShape(10.dp)
+                                    ) {
+                                        Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(16.dp))
+                                        Spacer(modifier = Modifier.width(6.dp))
+                                        Text("Add Classes Manually", fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            } else if (currentDayClasses.isEmpty()) {
                 Box(
                     modifier = Modifier
                         .weight(1f)
@@ -248,13 +554,13 @@ fun TimetableScreen(
                         icon = Icons.Default.EventBusy,
                         title = if (communicationStyle == com.example.util.CommunicationStyle.HERO) "Free day unlocked for $dayName! 😎" else "No Lectures Scheduled for $dayName",
                         description = if (communicationStyle == com.example.util.CommunicationStyle.HERO) "No classes today on $dayName. Enjoy the vibe!" else "Your timetable for $dayName is completely clear. You can manually log your classes or extract them automatically with AI.",
-                        primaryCtaText = "Add Class Manually",
+                        primaryCtaText = "Add Class to $dayName",
                         primaryCtaIcon = Icons.Default.Add,
                         onPrimaryCtaClick = {
                             editingEntry = null
                             showManualDialog = true
                         },
-                        secondaryCtaText = "Scan Schedule with AI",
+                        secondaryCtaText = "Scan Whole Week with AI",
                         secondaryCtaIcon = Icons.Default.AutoAwesome,
                         onSecondaryCtaClick = {
                             showScanDialog = true
@@ -279,7 +585,15 @@ fun TimetableScreen(
                             border = if (lecture.type == "Practical") CardDefaults.outlinedCardBorder().copy(
                                 brush = Brush.linearGradient(listOf(DarkSecondary, Color.Transparent))
                             ) else null,
-                            modifier = Modifier.fillMaxWidth()
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(16.dp))
+                                .clickable {
+                                    haptic.click()
+                                    editingEntry = lecture
+                                    showManualDialog = true
+                                }
+                                .testTag("timetable_entry_card")
                         ) {
                             Row(
                                 modifier = Modifier
@@ -670,19 +984,18 @@ fun TimetableScreen(
                             TimetableFileInputComponent(
                                 isLoading = isScannerLoading,
                                 onParseImageRequested = { mimeType, base64Data, onResult ->
-                                    viewModel.parseTimetableImageToJson(mimeType, base64Data, onResult)
-                                },
-                                onImportRequested = { parsedEntries, onComplete ->
-                                    viewModel.importParsedEntries(parsedEntries) { success, msg ->
-                                        onComplete(success, msg)
-                                        if (success) {
-                                            scope.launch {
-                                                kotlinx.coroutines.delay(1200)
-                                                showScanDialog = false
-                                                showNotificationRequestDialog = true
-                                            }
+                                    viewModel.parseTimetableImageToJson(mimeType, base64Data) { success, msg, jsonResult, entries ->
+                                        onResult(success, msg, jsonResult, entries)
+                                        if (success && entries.isNotEmpty()) {
+                                            reviewEntriesList = entries
+                                            showWeeklyReviewDialog = true
                                         }
                                     }
+                                },
+                                onImportRequested = { parsedEntries, onComplete ->
+                                    reviewEntriesList = parsedEntries
+                                    showWeeklyReviewDialog = true
+                                    onComplete(true, "Opening Weekly Review...")
                                 }
                             )
                         }
@@ -743,6 +1056,7 @@ fun TimetableScreen(
                                         scope.launch {
                                             kotlinx.coroutines.delay(1200)
                                             showScanDialog = false
+                                            selectedDay = getSystemDayOfWeek()
                                             showNotificationRequestDialog = true
                                         }
                                     } else {
@@ -775,20 +1089,135 @@ fun TimetableScreen(
             )
         }
 
-        // Floating Action Button for manual entry creation
-        FloatingActionButton(
-            onClick = {
-                editingEntry = null
-                showManualDialog = true
-            },
-            containerColor = DarkPrimary,
-            contentColor = Color.Black,
-            modifier = Modifier
-                .align(Alignment.BottomEnd)
-                .padding(end = 16.dp, bottom = 160.dp)
-                .testTag("add_lecture_fab")
-        ) {
-            Icon(Icons.Default.Add, contentDescription = "Add Lecture Manually")
+        // Weekly Timetable Review Screen / Dialog
+        if (showWeeklyReviewDialog && reviewEntriesList.isNotEmpty()) {
+            WeeklyTimetableReviewDialog(
+                initialEntries = reviewEntriesList,
+                onDismiss = { showWeeklyReviewDialog = false },
+                onSaveConfirmed = { reviewed, clearExisting ->
+                    viewModel.saveWeeklyTimetable(reviewed, clearExisting) { success, msg ->
+                        if (success) {
+                            selectedDay = getSystemDayOfWeek() // Automatically show today's schedule!
+                            showWeeklyReviewDialog = false
+                            showScanDialog = false
+                            showNotificationRequestDialog = true
+                        }
+                    }
+                },
+                onRescanRequested = {
+                    showWeeklyReviewDialog = false
+                    showScanDialog = true
+                }
+            )
+        }
+
+        // Setup Modes Choice Dialog (Modal for Create Timetable)
+        if (showSetupModeChoiceDialog) {
+            AlertDialog(
+                onDismissRequest = { showSetupModeChoiceDialog = false },
+                title = {
+                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Text("Create Timetable", fontWeight = FontWeight.Bold, color = Color.White, fontSize = 20.sp)
+                        Text("Choose how you want to set up your timetable:", color = DarkTextSecondary, fontSize = 13.sp)
+                    }
+                },
+                text = {
+                    Column(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        // OPTION 1 — WHOLE WEEK ONCE
+                        Card(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable {
+                                    haptic.click()
+                                    showSetupModeChoiceDialog = false
+                                    showScanDialog = true
+                                }
+                                .testTag("modal_whole_week_option"),
+                            colors = CardDefaults.cardColors(containerColor = AppleCardBg),
+                            shape = RoundedCornerShape(14.dp),
+                            border = androidx.compose.foundation.BorderStroke(1.5.dp, DarkPrimary.copy(alpha = 0.5f))
+                        ) {
+                            Column(
+                                modifier = Modifier.padding(14.dp),
+                                verticalArrangement = Arrangement.spacedBy(6.dp)
+                            ) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.SpaceBetween
+                                ) {
+                                    Text("📅 Whole Week — One Time", fontWeight = FontWeight.Bold, color = Color.White, fontSize = 15.sp)
+                                    Surface(color = DarkPrimary.copy(alpha = 0.2f), shape = RoundedCornerShape(6.dp)) {
+                                        Text("AI Powered", color = DarkPrimary, fontSize = 10.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp))
+                                    }
+                                }
+                                Text("Scan/import your complete timetable and automatically create all days.", color = DarkTextSecondary, fontSize = 12.sp)
+                            }
+                        }
+
+                        // OPTION 2 — EVERY DAY MANUALLY
+                        Card(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable {
+                                    haptic.click()
+                                    showSetupModeChoiceDialog = false
+                                    editingEntry = null
+                                    showManualDialog = true
+                                }
+                                .testTag("modal_manual_day_option"),
+                            colors = CardDefaults.cardColors(containerColor = AppleCardBg),
+                            shape = RoundedCornerShape(14.dp),
+                            border = androidx.compose.foundation.BorderStroke(1.dp, AppleBorderLight)
+                        ) {
+                            Column(
+                                modifier = Modifier.padding(14.dp),
+                                verticalArrangement = Arrangement.spacedBy(6.dp)
+                            ) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.SpaceBetween
+                                ) {
+                                    Text("📝 Add Days Manually", fontWeight = FontWeight.Bold, color = Color.White, fontSize = 15.sp)
+                                    Surface(color = Color(0x26FFFFFF), shape = RoundedCornerShape(6.dp)) {
+                                        Text("Manual", color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp))
+                                    }
+                                }
+                                Text("Create or edit individual days yourself. Add classes for any day independently.", color = DarkTextSecondary, fontSize = 12.sp)
+                            }
+                        }
+                    }
+                },
+                confirmButton = {},
+                dismissButton = {
+                    TextButton(onClick = { showSetupModeChoiceDialog = false }) {
+                        Text("Cancel", color = DarkTextSecondary)
+                    }
+                },
+                containerColor = AppleSurface
+            )
+        }
+
+        // Floating Action Button for manual entry creation (visible when classes exist; when empty, the card CTA provides the add action)
+        if (currentDayClasses.isNotEmpty()) {
+            FloatingActionButton(
+                onClick = {
+                    editingEntry = null
+                    showManualDialog = true
+                },
+                containerColor = DarkPrimary,
+                contentColor = Color.Black,
+                modifier = Modifier
+                    .align(Alignment.BottomEnd)
+                    .padding(end = 16.dp, bottom = 160.dp)
+                    .testTag("add_lecture_fab")
+            ) {
+                Icon(Icons.Default.Add, contentDescription = "Add Lecture Manually")
+            }
         }
 
         // Manual Add/Edit Dialog
@@ -814,8 +1243,19 @@ fun TimetableScreen(
                         modifier = Modifier
                             .fillMaxWidth()
                             .verticalScroll(rememberScrollState()),
-                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                        verticalArrangement = Arrangement.spacedBy(14.dp)
                     ) {
+                        // Quick Enrolled Subject Chips
+                        val existingSubjects = remember(timetableList) {
+                            timetableList.map { it.subject.trim() }.filter { it.isNotBlank() }.distinct()
+                        }
+                        OneTapSubjectChips(
+                            selectedSubject = subjectText,
+                            onSubjectSelected = { subjectText = it },
+                            courses = existingSubjects,
+                            accentColor = DarkPrimary
+                        )
+
                         OutlinedTextField(
                             value = subjectText,
                             onValueChange = { subjectText = it },
@@ -830,46 +1270,81 @@ fun TimetableScreen(
                             )
                         )
 
-                        // Day of week selector
-                        var dayDropdownExpanded by remember { mutableStateOf(false) }
-                        Box(modifier = Modifier.fillMaxWidth()) {
-                            OutlinedTextField(
-                                value = daysOfWeekNames[dayOfWeekSelect - 1],
-                                onValueChange = {},
-                                readOnly = true,
-                                label = { Text("Day of Week", color = DarkTextSecondary) },
-                                trailingIcon = {
-                                    IconButton(onClick = { dayDropdownExpanded = true }) {
-                                        Icon(Icons.Default.ArrowDropDown, contentDescription = null, tint = Color.White)
-                                    }
-                                },
-                                modifier = Modifier.fillMaxWidth().clickable { dayDropdownExpanded = true },
-                                colors = OutlinedTextFieldDefaults.colors(
-                                    focusedBorderColor = DarkPrimary,
-                                    unfocusedBorderColor = GlassBorderDark,
-                                    focusedTextColor = Color.White,
-                                    unfocusedTextColor = Color.White
-                                )
-                            )
-                            DropdownMenu(
-                                expanded = dayDropdownExpanded,
-                                onDismissRequest = { dayDropdownExpanded = false },
-                                modifier = Modifier.background(DarkSurface)
+                        // 1-Tap Day of week chips
+                        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Text("Day of Week (1-Tap):", color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .horizontalScroll(rememberScrollState()),
+                                horizontalArrangement = Arrangement.spacedBy(6.dp)
                             ) {
                                 daysOfWeekNames.forEachIndexed { idx, name ->
-                                    DropdownMenuItem(
-                                        text = { Text(name, color = Color.White) },
-                                        onClick = {
-                                            dayOfWeekSelect = idx + 1
-                                            dayDropdownExpanded = false
-                                        }
+                                    val dayNum = idx + 1
+                                    val isSelected = dayOfWeekSelect == dayNum
+                                    FilterChip(
+                                        selected = isSelected,
+                                        onClick = { dayOfWeekSelect = dayNum },
+                                        label = { Text(name.take(3), fontSize = 11.sp, fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal) },
+                                        colors = FilterChipDefaults.filterChipColors(
+                                            selectedContainerColor = DarkPrimary,
+                                            selectedLabelColor = Color(0xFF0C0C0E),
+                                            containerColor = AppleSystemGray,
+                                            labelColor = Color.White
+                                        ),
+                                        border = FilterChipDefaults.filterChipBorder(
+                                            borderColor = if (isSelected) DarkPrimary else AppleBorderLight,
+                                            selectedBorderColor = DarkPrimary,
+                                            enabled = true,
+                                            selected = isSelected
+                                        )
                                     )
                                 }
                             }
                         }
 
-                        // Time Selection Pickers (No manual typing!)
+                        // Time Selection Pickers & 1-Tap Presets
                         Text("Class Timing", color = Color.White, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
+
+                        // 1-Tap Quick Period Presets
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .horizontalScroll(rememberScrollState()),
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            val timePresets = listOf(
+                                "08:00 - 09:00" to (8 to 9),
+                                "09:00 - 10:00" to (9 to 10),
+                                "10:15 - 11:15" to (10 to 11),
+                                "11:15 - 12:15" to (11 to 12),
+                                "01:00 - 02:00" to (13 to 14),
+                                "02:00 - 03:00" to (14 to 15),
+                                "03:00 - 04:00" to (15 to 16),
+                                "04:00 - 05:00" to (16 to 17)
+                            )
+                            timePresets.forEach { (chipLabel, hours) ->
+                                val (sH, eH) = hours
+                                val isSelected = startHour == sH && endHour == eH
+                                AssistChip(
+                                    onClick = {
+                                        startHour = sH
+                                        startMinute = if (sH == 10 || sH == 11) 15 else 0
+                                        endHour = eH
+                                        endMinute = if (sH == 10 || sH == 11) 15 else 0
+                                    },
+                                    label = { Text(chipLabel, fontSize = 11.sp, fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal) },
+                                    colors = AssistChipDefaults.assistChipColors(
+                                        containerColor = if (isSelected) DarkPrimary else AppleSystemGray,
+                                        labelColor = if (isSelected) Color(0xFF0C0C0E) else Color.White
+                                    ),
+                                    border = AssistChipDefaults.assistChipBorder(
+                                        borderColor = if (isSelected) DarkPrimary else AppleBorderLight,
+                                        enabled = true
+                                    )
+                                )
+                            }
+                        }
 
                         Row(
                             modifier = Modifier.fillMaxWidth(),
@@ -993,10 +1468,20 @@ fun TimetableScreen(
                             }
                         }
 
+                        // 1-Tap Class Type Selector
+                        OneTapTypeSelector(
+                            selectedType = typeSelect,
+                            onTypeSelected = { typeSelect = it },
+                            types = listOf("Lecture", "Practical", "Lab", "Tutorial", "Seminar", "Workshop", "Break", "Self Study", "Project Work", "Viva", "Revision"),
+                            label = "Class Type / Category (1-Tap):",
+                            accentColor = DarkPrimary,
+                            allowCustom = true
+                        )
+
                         OutlinedTextField(
                             value = classroomText,
                             onValueChange = { classroomText = it },
-                            label = { Text("Classroom (e.g. Room 402)", color = DarkTextSecondary) },
+                            label = { Text("Classroom (e.g. Room 402, Lab 2)", color = DarkTextSecondary) },
                             singleLine = true,
                             modifier = Modifier.fillMaxWidth(),
                             colors = OutlinedTextFieldDefaults.colors(
@@ -1006,11 +1491,30 @@ fun TimetableScreen(
                                 unfocusedTextColor = Color.White
                             )
                         )
+
+                        // Quick Room chips
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .horizontalScroll(rememberScrollState()),
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            listOf("Room 101", "Room 202", "Hall A", "Lab 1", "Lab 2", "Seminar Hall", "Online").forEach { r ->
+                                AssistChip(
+                                    onClick = { classroomText = r },
+                                    label = { Text(r, fontSize = 10.sp) },
+                                    colors = AssistChipDefaults.assistChipColors(
+                                        containerColor = AppleSystemGray,
+                                        labelColor = Color.White
+                                    )
+                                )
+                            }
+                        }
 
                         OutlinedTextField(
                             value = teacherText,
                             onValueChange = { teacherText = it },
-                            label = { Text("Teacher Name", color = DarkTextSecondary) },
+                            label = { Text("Teacher / Professor Name", color = DarkTextSecondary) },
                             singleLine = true,
                             modifier = Modifier.fillMaxWidth(),
                             colors = OutlinedTextFieldDefaults.colors(
@@ -1020,45 +1524,6 @@ fun TimetableScreen(
                                 unfocusedTextColor = Color.White
                             )
                         )
-
-                        // Type Selector
-                        val types = listOf("Lecture", "Practical", "Break", "Seminar")
-                        var typeDropdownExpanded by remember { mutableStateOf(false) }
-                        Box(modifier = Modifier.fillMaxWidth()) {
-                            OutlinedTextField(
-                                value = typeSelect,
-                                onValueChange = {},
-                                readOnly = true,
-                                label = { Text("Class Type", color = DarkTextSecondary) },
-                                trailingIcon = {
-                                    IconButton(onClick = { typeDropdownExpanded = true }) {
-                                        Icon(Icons.Default.ArrowDropDown, contentDescription = null, tint = Color.White)
-                                    }
-                                },
-                                modifier = Modifier.fillMaxWidth().clickable { typeDropdownExpanded = true },
-                                colors = OutlinedTextFieldDefaults.colors(
-                                    focusedBorderColor = DarkPrimary,
-                                    unfocusedBorderColor = GlassBorderDark,
-                                    focusedTextColor = Color.White,
-                                    unfocusedTextColor = Color.White
-                                )
-                            )
-                            DropdownMenu(
-                                expanded = typeDropdownExpanded,
-                                onDismissRequest = { typeDropdownExpanded = false },
-                                modifier = Modifier.background(DarkSurface)
-                            ) {
-                                types.forEach { name ->
-                                    DropdownMenuItem(
-                                        text = { Text(name, color = Color.White) },
-                                        onClick = {
-                                            typeSelect = name
-                                            typeDropdownExpanded = false
-                                        }
-                                    )
-                                }
-                            }
-                        }
                     }
                 },
                 confirmButton = {

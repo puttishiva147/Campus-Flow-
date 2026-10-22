@@ -10,6 +10,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.*
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
@@ -36,8 +37,7 @@ import androidx.compose.ui.unit.sp
 import androidx.core.content.FileProvider
 import com.example.BuildConfig
 import com.example.data.*
-import com.example.ui.components.EmptyStateCard
-import com.example.ui.components.PaywallBottomSheet
+import com.example.ui.components.*
 import com.example.ui.theme.*
 import com.example.ui.viewmodel.CampusFlowViewModel
 import kotlinx.coroutines.Dispatchers
@@ -1048,20 +1048,38 @@ fun NotesPlannerScreen(
                         OutlinedTextField(
                             value = holidayName,
                             onValueChange = { holidayName = it },
-                            label = { Text("Holiday Name (e.g. Thanksgiving)", color = DarkTextSecondary) },
+                            label = { Text("Holiday Name (e.g. Semester Break)", color = DarkTextSecondary) },
                             singleLine = true,
                             colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = DarkTertiary, unfocusedBorderColor = GlassBorderDark, focusedTextColor = Color.White, unfocusedTextColor = Color.White),
                             modifier = Modifier.fillMaxWidth().testTag("form_title_input")
                         )
 
-                        OutlinedTextField(
-                            value = holidayDate,
-                            onValueChange = { holidayDate = it },
-                            label = { Text("Date (YYYY-MM-DD)", color = DarkTextSecondary) },
-                            placeholder = { Text("2026-11-26", color = DarkTextSecondary) },
-                            singleLine = true,
-                            colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = DarkTertiary, unfocusedBorderColor = GlassBorderDark, focusedTextColor = Color.White, unfocusedTextColor = Color.White),
-                            modifier = Modifier.fillMaxWidth()
+                        // Quick holiday name chips
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .horizontalScroll(rememberScrollState()),
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            listOf("Semester Break", "Midterm Break", "College Fest", "Sports Day", "National Holiday", "Study Leave").forEach { h ->
+                                AssistChip(
+                                    onClick = { holidayName = h },
+                                    label = { Text(h, fontSize = 10.sp) },
+                                    colors = AssistChipDefaults.assistChipColors(
+                                        containerColor = AppleSystemGray,
+                                        labelColor = Color.White
+                                    )
+                                )
+                            }
+                        }
+
+                        // 1-Tap Date Selector
+                        val todayStr = remember { java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US).format(java.util.Date()) }
+                        OneTapDateSelector(
+                            selectedDateString = if (holidayDate.isBlank()) todayStr else holidayDate,
+                            onDateSelected = { holidayDate = it },
+                            label = "Holiday Date (Tap or 1-Tap Presets):",
+                            accentColor = DarkTertiary
                         )
                     }
                 },

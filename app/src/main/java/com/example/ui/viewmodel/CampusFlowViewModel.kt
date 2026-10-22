@@ -50,8 +50,39 @@ data class ParsedTimetableEntry(
     val endTime: String? = null,
     val classroom: String? = null,
     val teacher: String? = null,
-    val type: String? = null
-)
+    val type: String? = null,
+    val day: String? = null,
+    val needsReview: Boolean = false
+) {
+    fun getEffectiveDayOfWeek(): Int {
+        if (dayOfWeek is Number) return (dayOfWeek as Number).toInt().coerceIn(1, 7)
+        if (dayOfWeek is String) {
+            val s = (dayOfWeek as String).trim().lowercase()
+            when {
+                s.startsWith("mon") || s == "1" -> return 1
+                s.startsWith("tue") || s == "2" -> return 2
+                s.startsWith("wed") || s == "3" -> return 3
+                s.startsWith("thu") || s == "4" -> return 4
+                s.startsWith("fri") || s == "5" -> return 5
+                s.startsWith("sat") || s == "6" -> return 6
+                s.startsWith("sun") || s == "7" -> return 7
+            }
+        }
+        if (!day.isNullOrBlank()) {
+            val s = day.trim().lowercase()
+            when {
+                s.startsWith("mon") -> return 1
+                s.startsWith("tue") -> return 2
+                s.startsWith("wed") -> return 3
+                s.startsWith("thu") -> return 4
+                s.startsWith("fri") -> return 5
+                s.startsWith("sat") -> return 6
+                s.startsWith("sun") -> return 7
+            }
+        }
+        return 1
+    }
+}
 
 data class ChatMessage(
     val id: String = UUID.randomUUID().toString(),
@@ -1921,6 +1952,8 @@ class CampusFlowViewModel(application: Application) : AndroidViewModel(applicati
         try { com.example.receiver.AssignmentDeadlineReminderWorker.enqueueImmediateCheck(getApplication()) } catch (_: Exception) {}
     }
 
+    fun updateTimetableEntry(entry: TimetableEntry) = addTimetableEntry(entry)
+
     fun deleteTimetableEntry(entry: TimetableEntry) = viewModelScope.launch {
         repository.dao.deleteTimetable(entry)
         notifyWidgetUpdate()
@@ -1941,6 +1974,8 @@ class CampusFlowViewModel(application: Application) : AndroidViewModel(applicati
         try { com.example.receiver.ReminderSyncWorker.triggerImmediateSync(getApplication()) } catch (_: Exception) {}
     }
 
+    fun updateExam(exam: Exam) = addExam(exam)
+
     fun deleteExam(exam: Exam) = viewModelScope.launch {
         repository.dao.deleteExam(exam)
         notifyWidgetUpdate()
@@ -1952,6 +1987,8 @@ class CampusFlowViewModel(application: Application) : AndroidViewModel(applicati
         notifyWidgetUpdate()
         try { com.example.receiver.AssignmentDeadlineReminderWorker.enqueueImmediateCheck(getApplication()) } catch (_: Exception) {}
     }
+
+    fun updateAssignment(assignment: Assignment) = addAssignment(assignment)
 
     fun toggleAssignmentCompleted(assignment: Assignment) = viewModelScope.launch {
         repository.dao.insertAssignment(assignment.copy(isCompleted = !assignment.isCompleted))
@@ -2500,18 +2537,54 @@ class CampusFlowViewModel(application: Application) : AndroidViewModel(applicati
                 // 1. Try Gemini Multimodal Vision API via Cloud Function
                 try {
                     val prompt = """
-                        You are an expert OCR and schedule extraction AI. Extract all timetable lectures/classes from this image of a timetable and format them as a valid JSON array.
-                        Ensure you extract the ENTIRE timetable across all days (Mon-Sun) and all time slots.
-                        Each item in the JSON array must be an object with these exact keys:
-                        - "subject" (String)
-                        - "dayOfWeek" (Integer, 1=Mon, 2=Tue, 3=Wed, 4=Thu, 5=Fri, 6=Sat, 7=Sun)
-                        - "startTime" (String, Format HH:mm e.g. "09:00" or "14:15")
-                        - "endTime" (String, Format HH:mm e.g. "09:50" or "15:45")
-                        - "classroom" (String, e.g. "Room 302" or "Lab 3")
-                        - "teacher" (String, e.g. "Dr. Turing")
-                        - "type" (String, must be either "Lecture", "Practical", or "Break")
+                        You are an expert OCR, document analyzer, and college timetable extraction AI. Analyze the uploaded timetable image or document.
 
-                        Reply ONLY with the raw JSON array. Do not include markdown code block syntax. Just the JSON array.
+                        CRITICAL INSTRUCTIONS FOR TIMETABLE STRUCTURE:
+                        1. Column and Row Structure:
+                           - Carefully examine headers first.
+                           - Understand that columns usually represent days (Monday through Sunday) and rows represent time slots, but support transposed layouts (rows as days, columns as time slots) as well.
+                           - Never randomly assign a subject to a day. Never shift a subject into the wrong time slot.
+                           - Preserve the original timetable's row/column relationship accurately.
+                        2. Days:
+                           - Automatically detect all days present: Monday, Tuesday, Wednesday, Thursday, Friday, Saturday, Sunday.
+                           - Do NOT require scanning days separately. Process the entire weekly timetable in one pass.
+                        3. Time Slots:
+                           - Extract exact start and end times in 24-hour HH:mm format (e.g. "07:40", "08:30", "09:40", "10:30", "13:00").
+                           - Support both 12-hour AM/PM and 24-hour formats. If only start time or slot duration is specified, calculate the end time accurately.
+                        4. Class Types & Labels:
+                           - Identify lectures, practicals, labs, breaks, and free periods.
+                           - Keep practical/lab sessions identifiable as "Practical" (e.g. "Python PR", "DSA Module 1", "Statistics PR", "Lab 2").
+                           - Keep breaks and free periods if part of the timetable (type "Break" or "Free Period").
+                        5. Merged Cells:
+                           - Correctly detect merged cells (e.g. 2-hour practicals/labs spanning multiple periods, or lunch breaks).
+                        6. OCR Quality:
+                           - Normalize obvious OCR typos while preserving original subject meaning.
+                           - Ignore decorative text, logos, headers, watermarks.
+                           - If an entry is ambiguous or uncertain, mark "needsReview": true. Do not guess or invent missing classes.
+
+                        OUTPUT FORMAT:
+                        Respond ONLY with a valid JSON object where each day key maps to an array of class objects:
+                        {
+                          "Monday": [
+                            {
+                              "startTime": "07:40",
+                              "endTime": "08:30",
+                              "subject": "Digital Systems",
+                              "type": "Lecture",
+                              "classroom": "Room 201",
+                              "teacher": "Dr. Rao",
+                              "needsReview": false
+                            }
+                          ],
+                          "Tuesday": [ ... ],
+                          "Wednesday": [ ... ],
+                          "Thursday": [ ... ],
+                          "Friday": [ ... ],
+                          "Saturday": [ ... ],
+                          "Sunday": [ ... ]
+                        }
+
+                        Do not include markdown code block syntax. Reply ONLY with the raw JSON object.
                     """.trimIndent()
 
                     val inlineDataMap = mapOf(
@@ -2525,11 +2598,8 @@ class CampusFlowViewModel(application: Application) : AndroidViewModel(applicati
                     )
 
                     if (!rawJson.isNullOrBlank()) {
-                        val cleanJson = cleanJsonString(rawJson)
-                        val listType = Types.newParameterizedType(List::class.java, ParsedTimetableEntry::class.java)
-                        val adapter = moshi.adapter<List<ParsedTimetableEntry>>(listType)
-                        extractedEntries = adapter.fromJson(cleanJson) ?: emptyList()
-                        rawOutputText = cleanJson
+                        rawOutputText = rawJson
+                        extractedEntries = parseTimetableJsonString(rawJson)
                     }
                 } catch (e: Exception) {
                     Log.w("CampusFlowVM", "Gemini Vision OCR failed via Cloud Function, falling back to offline ML Kit OCR", e)
@@ -2571,6 +2641,129 @@ class CampusFlowViewModel(application: Application) : AndroidViewModel(applicati
                 onResult(false, "OCR Error: ${e.localizedMessage ?: "Failed to process image"}", "", emptyList())
             } finally {
                 _isScannerLoading.value = false
+            }
+        }
+    }
+
+    private fun parseTimetableJsonString(rawJson: String): List<ParsedTimetableEntry> {
+        val cleanJson = cleanJsonString(rawJson)
+        val entries = mutableListOf<ParsedTimetableEntry>()
+        try {
+            val jsonObject = org.json.JSONObject(cleanJson)
+            val dayNames = listOf("Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday")
+
+            val rootObj = when {
+                jsonObject.has("timetable") && jsonObject.optJSONObject("timetable") != null -> jsonObject.getJSONObject("timetable")
+                jsonObject.has("schedule") && jsonObject.optJSONObject("schedule") != null -> jsonObject.getJSONObject("schedule")
+                jsonObject.has("days") && jsonObject.optJSONObject("days") != null -> jsonObject.getJSONObject("days")
+                else -> jsonObject
+            }
+
+            for (dayIdx in dayNames.indices) {
+                val dayName = dayNames[dayIdx]
+                val dayNum = dayIdx + 1
+                val dayKey = rootObj.keys().asSequence().find {
+                    it.equals(dayName, ignoreCase = true) || it.startsWith(dayName.substring(0, 3), ignoreCase = true)
+                }
+                if (dayKey != null) {
+                    val array = rootObj.optJSONArray(dayKey)
+                    if (array != null) {
+                        for (i in 0 until array.length()) {
+                            val item = array.optJSONObject(i) ?: continue
+                            val subj = item.optString("subject", "").trim()
+                            if (subj.isNotBlank()) {
+                                entries.add(
+                                    ParsedTimetableEntry(
+                                        subject = subj,
+                                        dayOfWeek = dayNum,
+                                        startTime = item.optString("startTime", "09:00"),
+                                        endTime = item.optString("endTime", "09:50"),
+                                        classroom = item.optString("classroom", ""),
+                                        teacher = item.optString("teacher", ""),
+                                        type = item.optString("type", "Lecture"),
+                                        day = dayName,
+                                        needsReview = item.optBoolean("needsReview", false)
+                                    )
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        } catch (e: Exception) {
+            // Fallback: try parsing as JSONArray
+            try {
+                val listType = Types.newParameterizedType(List::class.java, ParsedTimetableEntry::class.java)
+                val adapter = moshi.adapter<List<ParsedTimetableEntry>>(listType)
+                val list = adapter.fromJson(cleanJson)
+                if (!list.isNullOrEmpty()) {
+                    entries.addAll(list)
+                }
+            } catch (e2: Exception) {
+                Log.e("CampusFlowVM", "Failed parsing JSON timetable response", e2)
+            }
+        }
+        return entries
+    }
+
+    fun saveWeeklyTimetable(
+        entries: List<ParsedTimetableEntry>,
+        clearExisting: Boolean = true,
+        onComplete: (Boolean, String) -> Unit
+    ) {
+        if (entries.isEmpty()) {
+            onComplete(false, "No classes to save!")
+            return
+        }
+
+        viewModelScope.launch {
+            try {
+                val dbEntries = entries.mapNotNull {
+                    val subjectName = it.subject?.trim().orEmpty()
+                    if (subjectName.isBlank()) null
+                    else {
+                        TimetableEntry(
+                            subject = subjectName,
+                            dayOfWeek = it.getEffectiveDayOfWeek(),
+                            startTime = it.startTime ?: "09:00",
+                            endTime = it.endTime ?: "09:50",
+                            classroom = it.classroom.orEmpty(),
+                            teacher = it.teacher.orEmpty(),
+                            type = it.type ?: "Lecture"
+                        )
+                    }
+                }
+
+                if (dbEntries.isNotEmpty()) {
+                    if (clearExisting) {
+                        repository.dao.clearTimetable()
+                    }
+                    repository.dao.insertTimetableEntries(dbEntries)
+
+                    val uniqueSubjects = dbEntries.map { it.subject }.distinct()
+                    val existingAttendance = repository.dao.getAttendanceList()
+                    val existingSubjectNames = existingAttendance.map { it.subject }
+                    val newAttendanceList = uniqueSubjects
+                        .filter {
+                            val lower = it.lowercase()
+                            it !in existingSubjectNames &&
+                                lower != "lunch break" && lower != "break" &&
+                                lower != "free period" && lower != "recess"
+                        }
+                        .map { SubjectAttendance(subject = it, totalLectures = 0, attended = 0, missed = 0) }
+
+                    if (newAttendanceList.isNotEmpty()) {
+                        repository.dao.insertAttendanceList(newAttendanceList)
+                    }
+
+                    triggerPostUploadPaywall()
+                    onComplete(true, "Successfully saved complete weekly timetable with ${dbEntries.size} classes!")
+                } else {
+                    onComplete(false, "No valid classes found to save.")
+                }
+            } catch (e: Exception) {
+                Log.e("CampusFlowVM", "Failed to save weekly timetable", e)
+                onComplete(false, "Error saving timetable: ${e.localizedMessage}")
             }
         }
     }
@@ -4037,8 +4230,8 @@ class CampusFlowViewModel(application: Application) : AndroidViewModel(applicati
     // --- UNIVERSAL APK & APP UPDATE ENGINE ----
     // ==========================================
 
-    val currentAppVersionName: String = "1.0.0"
-    val currentAppVersionCode: Int = 1
+    val currentAppVersionName: String = "1.2.0"
+    val currentAppVersionCode: Int = 3
 
     private val _latestAppRelease = MutableStateFlow<AppReleaseUpdate?>(
         run {
@@ -6463,6 +6656,31 @@ class CampusFlowViewModel(application: Application) : AndroidViewModel(applicati
         }
     }
 
+    private val _pendingInviteToken = MutableStateFlow<String?>(null)
+    val pendingInviteToken: StateFlow<String?> = _pendingInviteToken.asStateFlow()
+
+    fun setPendingInviteToken(token: String?) {
+        _pendingInviteToken.value = token
+    }
+
+    fun consumePendingInviteToken(): String? {
+        val t = _pendingInviteToken.value
+        _pendingInviteToken.value = null
+        return t
+    }
+
+    fun resolveGroupInvite(token: String, onResult: (Result<com.example.data.StudyGroup>) -> Unit) {
+        viewModelScope.launch {
+            val res = studyGroupRepository.resolveInviteToken(token)
+            onResult(res)
+        }
+    }
+
+    suspend fun searchCampusUsers(query: String): List<com.example.data.CampusUserSummary> {
+        val currentUid = auth?.currentUser?.uid ?: currentUser.value ?: ""
+        return studyGroupRepository.searchCampusUsers(query, currentUid)
+    }
+
     fun getGroupMessages(groupId: String): StateFlow<List<com.example.data.StudyGroupChatMessage>> {
         return studyGroupRepository.getGroupMessagesFlow(groupId)
     }
@@ -6689,8 +6907,8 @@ data class BroadcastItem(
 
 data class AppReleaseUpdate(
     val id: String = "latest",
-    val versionCode: Int = 1,
-    val versionName: String = "1.0.0",
+    val versionCode: Int = 3,
+    val versionName: String = "1.2.0",
     val title: String = "CampusFlow Update",
     val releaseNotes: String = "",
     val apkUrl: String = "",

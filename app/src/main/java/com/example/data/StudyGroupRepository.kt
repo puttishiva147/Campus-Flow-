@@ -3,13 +3,19 @@ package com.example.data
 import android.content.Context
 import android.content.SharedPreferences
 import android.util.Log
+import com.google.firebase.database.FirebaseDatabase
+import com.google.firebase.firestore.DocumentSnapshot
+import com.google.firebase.firestore.FirebaseFirestore
+import com.google.firebase.firestore.Query
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
+import java.security.SecureRandom
 import java.util.UUID
 
 class StudyGroupRepository(private val context: Context) {
@@ -25,170 +31,73 @@ class StudyGroupRepository(private val context: Context) {
     private val _userPreferencesFlow = MutableStateFlow(loadUserPreference())
     val userPreferencesFlow: StateFlow<UserStudyPreference> = _userPreferencesFlow.asStateFlow()
 
-    // Pre-seeded peer student directory for campus AI matching
-    private val campusPeerPool: List<StudyGroupMember> = listOf(
-        StudyGroupMember(
-            id = "peer_alex_chen",
-            name = "Alex Chen",
-            email = "alex.chen@campus.edu",
-            role = "Member",
-            enrolledCourses = listOf("Algorithms & Data Structures", "Calculus II", "Computer Networks"),
-            declaredInterests = listOf("Problem Sets", "Past Exam Cramming", "Mock Coding Interviews"),
-            sharePerformance = true,
-            performanceGpaOrTier = "3.92 GPA (Top Honors)",
-            avatarColorHex = 0xFF4F46E5
-        ),
-        StudyGroupMember(
-            id = "peer_maya_patel",
-            name = "Maya Patel",
-            email = "maya.patel@campus.edu",
-            role = "Member",
-            enrolledCourses = listOf("Calculus II", "Linear Algebra", "Physics Mechanics"),
-            declaredInterests = listOf("Concept Discussions", "Past Exam Cramming", "Formula Derivations"),
-            sharePerformance = true,
-            performanceGpaOrTier = "3.88 GPA (Dean's List)",
-            avatarColorHex = 0xFF10B981
-        ),
-        StudyGroupMember(
-            id = "peer_jordan_lee",
-            name = "Jordan Lee",
-            email = "jordan.lee@campus.edu",
-            role = "Member",
-            enrolledCourses = listOf("Algorithms & Data Structures", "Database Systems", "Operating Systems"),
-            declaredInterests = listOf("Step-by-Step Problem Solving", "Active Recall & Quizzes", "Night Owl Study"),
-            sharePerformance = false, // Opted out of sharing performance
-            performanceGpaOrTier = null,
-            avatarColorHex = 0xFFF59E0B
-        ),
-        StudyGroupMember(
-            id = "peer_sarah_connor",
-            name = "Sarah Connor",
-            email = "sarah.c@campus.edu",
-            role = "Member",
-            enrolledCourses = listOf("Organic Chemistry", "Cell Biology", "Biochemistry"),
-            declaredInterests = listOf("Flashcards & Quizzes", "Lab Report Review", "Past Exam Cramming"),
-            sharePerformance = true,
-            performanceGpaOrTier = "3.75 GPA (High Distinction)",
-            avatarColorHex = 0xFFEC4899
-        ),
-        StudyGroupMember(
-            id = "peer_david_kim",
-            name = "David Kim",
-            email = "david.kim@campus.edu",
-            role = "Member",
-            enrolledCourses = listOf("Microeconomics", "Business Analytics", "Calculus II"),
-            declaredInterests = listOf("Case Study Discussion", "Problem Sets", "Concept Discussions"),
-            sharePerformance = false, // Opted out of sharing performance
-            performanceGpaOrTier = null,
-            avatarColorHex = 0xFF3B82F6
-        ),
-        StudyGroupMember(
-            id = "peer_elena_rostova",
-            name = "Elena Rostova",
-            email = "elena.r@campus.edu",
-            role = "Member",
-            enrolledCourses = listOf("Operating Systems", "Artificial Intelligence", "Linear Algebra"),
-            declaredInterests = listOf("Research Paper Reviews", "Coding Practice", "Theoretical Deep Dives"),
-            sharePerformance = true,
-            performanceGpaOrTier = "3.95 GPA (Mastery Level)",
-            avatarColorHex = 0xFF8B5CF6
-        ),
-        StudyGroupMember(
-            id = "peer_marcus_vance",
-            name = "Marcus Vance",
-            email = "marcus.vance@campus.edu",
-            role = "Member",
-            enrolledCourses = listOf("Database Systems", "Web Engineering", "Computer Networks"),
-            declaredInterests = listOf("Project Sprints", "Past Exam Cramming", "Step-by-Step Problem Solving"),
-            sharePerformance = true,
-            performanceGpaOrTier = "3.60 GPA (Consistent Performer)",
-            avatarColorHex = 0xFF14B8A6
-        ),
-        StudyGroupMember(
-            id = "peer_zoe_taylor",
-            name = "Zoe Taylor",
-            email = "zoe.taylor@campus.edu",
-            role = "Member",
-            enrolledCourses = listOf("Artificial Intelligence", "Calculus II", "Data Science"),
-            declaredInterests = listOf("Active Recall & Quizzes", "Problem Sets", "Group Discussions"),
-            sharePerformance = false, // Opted out of sharing performance
-            performanceGpaOrTier = null,
-            avatarColorHex = 0xFFEF4444
-        )
-    )
+    // Primary Cloud Firestore reference for authentic, real-time study groups & chats
+    private val firestore: FirebaseFirestore? = try {
+        FirebaseFirestore.getInstance()
+    } catch (e: Exception) {
+        null
+    }
+    private val groupsCollection = firestore?.collection("study_groups")
+    private val usersCollection = firestore?.collection("users")
+
+    // Optional RTDB references for backwards-compatible sync
+    private val rtdb: FirebaseDatabase? = try {
+        FirebaseDatabase.getInstance()
+    } catch (e: Exception) {
+        null
+    }
+    private val groupsRef = rtdb?.reference?.child("groups")
+    private val groupInvitesRef = rtdb?.reference?.child("groupInvites")
+    private val userGroupsRef = rtdb?.reference?.child("userGroups")
+
+    fun generateInviteToken(): String {
+        val allowedChars = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ"
+        val random = SecureRandom()
+        return (1..6)
+            .map { allowedChars[random.nextInt(allowedChars.length)] }
+            .joinToString("")
+    }
 
     init {
-        loadStudyGroups()
+        loadStudyGroupsFromPrefs()
+        attachFirestoreGroupsListener()
     }
 
     // ==========================================
-    // 1. PREFERENCES & PRIVACY OPT-IN
+    // 1. REAL-TIME FIRESTORE GROUPS SYNC
     // ==========================================
 
-    private fun loadUserPreference(): UserStudyPreference {
-        val optIn = prefs.getBoolean("user_opt_in_performance", false)
-        val grade = prefs.getString("user_academic_grade", "3.8 GPA (Dean's List)") ?: "3.8 GPA (Dean's List)"
-        val rawInterests = prefs.getString("user_declared_interests", null)
-        val interests = if (rawInterests.isNullOrBlank()) {
-            listOf("Past Exam Cramming", "Problem Sets", "Concept Discussions")
-        } else {
-            rawInterests.split(",").map { it.trim() }.filter { it.isNotEmpty() }
-        }
-        val format = prefs.getString("user_meeting_format", "Hybrid") ?: "Hybrid"
-        val pace = prefs.getString("user_study_pace", "Balanced Study Group") ?: "Balanced Study Group"
-
-        return UserStudyPreference(
-            optInShareAcademicPerformance = optIn,
-            academicPerformanceGrade = grade,
-            declaredStudyInterests = interests,
-            preferredMeetingFormat = format,
-            preferredPace = pace
-        )
-    }
-
-    suspend fun updatePreferences(newPref: UserStudyPreference) = withContext(Dispatchers.IO) {
-        prefs.edit()
-            .putBoolean("user_opt_in_performance", newPref.optInShareAcademicPerformance)
-            .putString("user_academic_grade", newPref.academicPerformanceGrade)
-            .putString("user_declared_interests", newPref.declaredStudyInterests.joinToString(","))
-            .putString("user_meeting_format", newPref.preferredMeetingFormat)
-            .putString("user_study_pace", newPref.preferredPace)
-            .apply()
-
-        _userPreferencesFlow.value = newPref
-    }
-
-    // ==========================================
-    // 2. STUDY GROUPS CRUD & PERSISTENCE
-    // ==========================================
-
-    private fun loadStudyGroups() {
-        val rawJson = prefs.getString("study_groups_list_json", null)
-        if (rawJson.isNullOrBlank()) {
-            // Seed initial campus study groups
-            val initialGroups = generateInitialStudyGroups()
-            saveGroupsToPrefs(initialGroups)
-            _studyGroupsFlow.value = initialGroups
-            initialGroups.forEach { group ->
-                seedInitialMessages(group.id, group.title, group.targetSubjectOrExam)
+    private fun attachFirestoreGroupsListener() {
+        groupsCollection?.addSnapshotListener { snapshot, error ->
+            if (error != null) {
+                Log.w("StudyGroupRepo", "Firestore study groups listener error: ${error.message}")
+                return@addSnapshotListener
             }
-        } else {
+            if (snapshot != null) {
+                val remoteGroups = snapshot.documents.mapNotNull { doc ->
+                    parseGroupFromDoc(doc)
+                }
+                if (remoteGroups.isNotEmpty()) {
+                    _studyGroupsFlow.value = remoteGroups.sortedByDescending { it.createdAt }
+                    saveGroupsToPrefs(remoteGroups)
+                }
+            }
+        }
+    }
+
+    private fun loadStudyGroupsFromPrefs() {
+        val json = prefs.getString("study_groups_list_json", null)
+        if (!json.isNullOrBlank()) {
             try {
-                val array = JSONArray(rawJson)
+                val array = JSONArray(json)
                 val list = mutableListOf<StudyGroup>()
                 for (i in 0 until array.length()) {
                     val obj = array.getJSONObject(i)
                     list.add(parseGroupJson(obj))
                 }
                 _studyGroupsFlow.value = list
-                list.forEach { group ->
-                    loadGroupMessages(group.id)
-                }
             } catch (e: Exception) {
-                Log.e("StudyGroupRepo", "Failed to parse study groups json", e)
-                val initialGroups = generateInitialStudyGroups()
-                saveGroupsToPrefs(initialGroups)
-                _studyGroupsFlow.value = initialGroups
+                Log.e("StudyGroupRepo", "Failed to parse cached study groups", e)
             }
         }
     }
@@ -210,7 +119,10 @@ class StudyGroupRepository(private val context: Context) {
                 obj.put("maxMembers", group.maxMembers)
                 obj.put("creatorEmail", group.creatorEmail)
                 obj.put("creatorName", group.creatorName)
+                obj.put("creatorId", group.creatorId)
                 obj.put("createdAt", group.createdAt)
+                obj.put("inviteToken", group.inviteToken)
+                obj.put("image", group.image)
 
                 val membersArray = JSONArray()
                 group.members.forEach { m ->
@@ -232,6 +144,110 @@ class StudyGroupRepository(private val context: Context) {
             prefs.edit().putString("study_groups_list_json", array.toString()).apply()
         } catch (e: Exception) {
             Log.e("StudyGroupRepo", "Error saving groups to prefs", e)
+        }
+    }
+
+    private fun groupToMap(group: StudyGroup): Map<String, Any> {
+        val membersList = group.members.map { m ->
+            mapOf(
+                "id" to m.id,
+                "name" to m.name,
+                "email" to m.email,
+                "role" to m.role,
+                "enrolledCourses" to m.enrolledCourses,
+                "declaredInterests" to m.declaredInterests,
+                "sharePerformance" to m.sharePerformance,
+                "performanceGpaOrTier" to (m.performanceGpaOrTier ?: ""),
+                "avatarColorHex" to m.avatarColorHex
+            )
+        }
+        return mapOf(
+            "id" to group.id,
+            "title" to group.title,
+            "category" to group.category,
+            "targetSubjectOrExam" to group.targetSubjectOrExam,
+            "description" to group.description,
+            "declaredInterests" to group.declaredInterests,
+            "academicPace" to group.academicPace,
+            "meetingFormat" to group.meetingFormat,
+            "meetingSchedule" to group.meetingSchedule,
+            "maxMembers" to group.maxMembers,
+            "creatorEmail" to group.creatorEmail,
+            "creatorName" to group.creatorName,
+            "creatorId" to group.creatorId,
+            "createdAt" to group.createdAt,
+            "inviteToken" to group.inviteToken,
+            "image" to group.image,
+            "members" to membersList,
+            "memberCount" to group.members.size.coerceAtLeast(1)
+        )
+    }
+
+    private fun parseGroupFromDoc(doc: DocumentSnapshot): StudyGroup? {
+        return try {
+            val id = doc.getString("id") ?: doc.id
+            val title = doc.getString("title") ?: return null
+            val category = doc.getString("category") ?: "Subject"
+            val targetSubjectOrExam = doc.getString("targetSubjectOrExam") ?: ""
+            val description = doc.getString("description") ?: ""
+            @Suppress("UNCHECKED_CAST")
+            val declaredInterests = (doc.get("declaredInterests") as? List<String>) ?: emptyList()
+            val academicPace = doc.getString("academicPace") ?: "Balanced Study Group"
+            val meetingFormat = doc.getString("meetingFormat") ?: "In-Person (Campus Library)"
+            val meetingSchedule = doc.getString("meetingSchedule") ?: "TBD"
+            val maxMembers = (doc.getLong("maxMembers") ?: 10L).toInt()
+            val creatorEmail = doc.getString("creatorEmail") ?: ""
+            val creatorName = doc.getString("creatorName") ?: "Campus Student"
+            val creatorId = doc.getString("creatorId") ?: ""
+            val createdAt = doc.getLong("createdAt") ?: System.currentTimeMillis()
+            val inviteToken = doc.getString("inviteToken") ?: ""
+            val image = doc.getString("image") ?: "📚"
+
+            val rawMembers = doc.get("members") as? List<Map<String, Any>>
+            val membersList = rawMembers?.mapNotNull { mMap ->
+                try {
+                    @Suppress("UNCHECKED_CAST")
+                    val enrolled = (mMap["enrolledCourses"] as? List<String>) ?: emptyList()
+                    @Suppress("UNCHECKED_CAST")
+                    val interests = (mMap["declaredInterests"] as? List<String>) ?: emptyList()
+                    StudyGroupMember(
+                        id = mMap["id"] as? String ?: UUID.randomUUID().toString(),
+                        name = mMap["name"] as? String ?: "Student",
+                        email = mMap["email"] as? String ?: "",
+                        role = mMap["role"] as? String ?: "Member",
+                        enrolledCourses = enrolled,
+                        declaredInterests = interests,
+                        sharePerformance = mMap["sharePerformance"] as? Boolean ?: false,
+                        performanceGpaOrTier = (mMap["performanceGpaOrTier"] as? String)?.takeIf { it.isNotBlank() },
+                        avatarColorHex = (mMap["avatarColorHex"] as? Number)?.toLong() ?: 0xFF007AFF
+                    )
+                } catch (e: Exception) {
+                    null
+                }
+            } ?: emptyList()
+
+            StudyGroup(
+                id = id,
+                title = title,
+                category = category,
+                targetSubjectOrExam = targetSubjectOrExam,
+                description = description,
+                declaredInterests = declaredInterests,
+                academicPace = academicPace,
+                meetingFormat = meetingFormat,
+                meetingSchedule = meetingSchedule,
+                maxMembers = maxMembers,
+                creatorId = creatorId,
+                creatorEmail = creatorEmail,
+                creatorName = creatorName,
+                members = membersList,
+                createdAt = createdAt,
+                inviteToken = inviteToken,
+                image = image
+            )
+        } catch (e: Exception) {
+            Log.e("StudyGroupRepo", "Error parsing group doc", e)
+            null
         }
     }
 
@@ -284,25 +300,45 @@ class StudyGroupRepository(private val context: Context) {
             academicPace = obj.optString("academicPace", "Balanced Study Group"),
             meetingFormat = obj.optString("meetingFormat", "In-Person (Campus Library)"),
             meetingSchedule = obj.optString("meetingSchedule", "TBD"),
-            maxMembers = obj.optInt("maxMembers", 6),
+            maxMembers = obj.optInt("maxMembers", 10),
+            creatorId = obj.optString("creatorId", ""),
             creatorEmail = obj.optString("creatorEmail", ""),
-            creatorName = obj.optString("creatorName", "Campus Admin"),
+            creatorName = obj.optString("creatorName", "Student"),
             members = membersList,
-            createdAt = obj.optLong("createdAt", System.currentTimeMillis())
+            createdAt = obj.optLong("createdAt", System.currentTimeMillis()),
+            inviteToken = obj.optString("inviteToken", ""),
+            image = obj.optString("image", "📚")
         )
     }
 
     suspend fun createStudyGroup(group: StudyGroup) = withContext(Dispatchers.IO) {
+        val inviteToken = if (group.inviteToken.isNotBlank()) group.inviteToken else generateInviteToken()
+        val enriched = group.copy(inviteToken = inviteToken)
+
         val current = _studyGroupsFlow.value.toMutableList()
-        current.add(0, group)
+        current.removeAll { it.id == enriched.id }
+        current.add(0, enriched)
         _studyGroupsFlow.value = current
         saveGroupsToPrefs(current)
 
-        // Seed initial AI welcome message in group chat
-        seedInitialMessages(group.id, group.title, group.targetSubjectOrExam)
+        // Sync to Cloud Firestore
+        try {
+            val groupData = groupToMap(enriched)
+            groupsCollection?.document(enriched.id)?.set(groupData)?.await()
+        } catch (e: Exception) {
+            Log.e("StudyGroupRepo", "Failed to sync created group to Firestore", e)
+        }
+
+        // Post an authentic initial welcome announcement in chat
+        seedInitialMessages(enriched.id, enriched.title, enriched.targetSubjectOrExam)
     }
 
     suspend fun joinStudyGroup(groupId: String, newMember: StudyGroupMember) = withContext(Dispatchers.IO) {
+        val existingGroup = _studyGroupsFlow.value.find { it.id == groupId }
+        if (existingGroup != null && existingGroup.isMember(newMember.email)) {
+            return@withContext
+        }
+
         val updated = _studyGroupsFlow.value.map { group ->
             if (group.id == groupId) {
                 if (!group.members.any { it.email.equals(newMember.email, ignoreCase = true) }) {
@@ -313,14 +349,25 @@ class StudyGroupRepository(private val context: Context) {
         _studyGroupsFlow.value = updated
         saveGroupsToPrefs(updated)
 
-        // Post join notice in chat
+        // Sync to Cloud Firestore
+        try {
+            val target = updated.find { it.id == groupId }
+            if (target != null) {
+                val groupData = groupToMap(target)
+                groupsCollection?.document(groupId)?.set(groupData)?.await()
+            }
+        } catch (e: Exception) {
+            Log.e("StudyGroupRepo", "Failed to sync join to Firestore", e)
+        }
+
+        // Post authentic join announcement in chat
         sendChatMessage(
             StudyGroupChatMessage(
                 groupId = groupId,
                 senderEmail = "system@campusflow.ai",
-                senderName = "CampusFlow System",
-                messageText = "${newMember.name} joined the study group! 🚀",
-                isAiAssistant = true
+                senderName = "Study Group Hub",
+                messageText = "👋 ${newMember.name} joined the study group.",
+                isAiAssistant = false
             )
         )
     }
@@ -333,17 +380,132 @@ class StudyGroupRepository(private val context: Context) {
         }
         _studyGroupsFlow.value = updated
         saveGroupsToPrefs(updated)
+
+        try {
+            val target = updated.find { it.id == groupId }
+            if (target != null) {
+                val groupData = groupToMap(target)
+                groupsCollection?.document(groupId)?.set(groupData)?.await()
+            }
+        } catch (e: Exception) {
+            Log.e("StudyGroupRepo", "Failed to sync leave to Firestore", e)
+        }
+    }
+
+    suspend fun resolveInviteToken(token: String): Result<StudyGroup> = withContext(Dispatchers.IO) {
+        runCatching {
+            val cleanToken = token.trim().uppercase()
+            // First check memory/prefs
+            val localMatch = _studyGroupsFlow.value.find { it.inviteToken.equals(cleanToken, ignoreCase = true) }
+            if (localMatch != null) return@runCatching localMatch
+
+            // Query Firestore
+            val querySnapshot = groupsCollection?.whereEqualTo("inviteToken", cleanToken)?.get()?.await()
+            if (querySnapshot != null && !querySnapshot.isEmpty) {
+                val doc = querySnapshot.documents.first()
+                val parsed = parseGroupFromDoc(doc)
+                if (parsed != null) return@runCatching parsed
+            }
+
+            throw IllegalArgumentException("Invalid invite link. The study group code was not found.")
+        }
+    }
+
+    suspend fun searchCampusUsers(query: String, currentUserId: String = ""): List<CampusUserSummary> = withContext(Dispatchers.IO) {
+        runCatching {
+            val result = mutableListOf<CampusUserSummary>()
+            val q = query.trim().lowercase()
+
+            val snapshot = usersCollection?.get()?.await()
+            if (snapshot != null) {
+                for (doc in snapshot.documents) {
+                    val uid = doc.id
+                    if (uid.isNotBlank() && uid == currentUserId) continue
+
+                    val name = doc.getString("name")
+                        ?: doc.getString("displayName")
+                        ?: doc.getString("email")?.substringBefore("@")
+                        ?: "Campus Student"
+                    val email = doc.getString("email")
+                        ?: doc.getString("linkedGmail")
+                        ?: ""
+
+                    val matches = q.isBlank() || name.lowercase().contains(q) || email.lowercase().contains(q)
+                    if (matches && (name.isNotBlank() || email.isNotBlank())) {
+                        val colorHex = when (Math.abs(uid.hashCode() % 5)) {
+                            0 -> 0xFF007AFF
+                            1 -> 0xFF34C759
+                            2 -> 0xFFAF52DE
+                            3 -> 0xFFFF9500
+                            else -> 0xFFFF2D55
+                        }
+                        result.add(CampusUserSummary(uid = uid, name = name, email = email, avatarColorHex = colorHex))
+                    }
+                }
+            }
+            result.take(20)
+        }.getOrElse { emptyList() }
     }
 
     // ==========================================
-    // 3. IN-APP CHAT FOR GROUP COORDINATION
+    // 2. REAL-TIME CHAT FOR STUDY GROUPS
     // ==========================================
 
     fun getGroupMessagesFlow(groupId: String): StateFlow<List<StudyGroupChatMessage>> {
         if (!_groupMessagesMap.containsKey(groupId)) {
-            _groupMessagesMap[groupId] = MutableStateFlow(loadGroupMessages(groupId))
+            val initial = loadGroupMessages(groupId)
+            val flow = MutableStateFlow(initial)
+            _groupMessagesMap[groupId] = flow
+
+            // Attach Firestore real-time listener for this group's messages
+            groupsCollection?.document(groupId)?.collection("messages")
+                ?.orderBy("timestamp", Query.Direction.ASCENDING)
+                ?.addSnapshotListener { snapshot, error ->
+                    if (error != null) {
+                        Log.w("StudyGroupRepo", "Firestore messages listener error for $groupId: ${error.message}")
+                        return@addSnapshotListener
+                    }
+                    if (snapshot != null) {
+                        val msgs = snapshot.documents.mapNotNull { doc ->
+                            parseMessageFromDoc(doc)
+                        }
+                        if (msgs.isNotEmpty()) {
+                            flow.value = msgs
+                            saveMessagesToPrefs(groupId, msgs)
+                        }
+                    }
+                }
         }
         return _groupMessagesMap[groupId]!!.asStateFlow()
+    }
+
+    private fun parseMessageFromDoc(doc: DocumentSnapshot): StudyGroupChatMessage? {
+        return try {
+            val id = doc.getString("id") ?: doc.id
+            val groupId = doc.getString("groupId") ?: return null
+            val senderEmail = doc.getString("senderEmail") ?: ""
+            val senderName = doc.getString("senderName") ?: "Student"
+            val messageText = doc.getString("messageText") ?: ""
+            val timestamp = doc.getLong("timestamp") ?: System.currentTimeMillis()
+            val isAiAssistant = doc.getBoolean("isAiAssistant") ?: false
+            val actionTag = doc.getString("actionTag")?.takeIf { it.isNotBlank() }
+            val actionData = doc.getString("actionData")?.takeIf { it.isNotBlank() }
+
+            StudyGroupChatMessage(
+                id = id,
+                groupId = groupId,
+                senderEmail = senderEmail,
+                senderName = senderName,
+                messageText = messageText,
+                timestamp = timestamp,
+                isAiAssistant = isAiAssistant,
+                actionTag = actionTag,
+                actionData = actionData
+            )
+        } catch (e: Exception) {
+            Log.e("StudyGroupRepo", "Error parsing message doc", e)
+            null
+        }
     }
 
     private fun loadGroupMessages(groupId: String): List<StudyGroupChatMessage> {
@@ -375,19 +537,10 @@ class StudyGroupRepository(private val context: Context) {
         }
     }
 
-    suspend fun sendChatMessage(message: StudyGroupChatMessage) = withContext(Dispatchers.IO) {
-        val groupId = message.groupId
-        val flow = _groupMessagesMap.getOrPut(groupId) {
-            MutableStateFlow(loadGroupMessages(groupId))
-        }
-        val current = flow.value.toMutableList()
-        current.add(message)
-        flow.value = current
-
-        // Persist
+    private fun saveMessagesToPrefs(groupId: String, msgs: List<StudyGroupChatMessage>) {
         try {
             val array = JSONArray()
-            current.forEach { m ->
+            msgs.forEach { m ->
                 val obj = JSONObject()
                 obj.put("id", m.id)
                 obj.put("groupId", m.groupId)
@@ -402,20 +555,83 @@ class StudyGroupRepository(private val context: Context) {
             }
             prefs.edit().putString("group_chat_msgs_$groupId", array.toString()).apply()
         } catch (e: Exception) {
-            Log.e("StudyGroupRepo", "Error saving group messages", e)
+            Log.e("StudyGroupRepo", "Error saving messages to prefs", e)
+        }
+    }
+
+    suspend fun sendChatMessage(message: StudyGroupChatMessage) = withContext(Dispatchers.IO) {
+        val groupId = message.groupId
+        val flow = _groupMessagesMap.getOrPut(groupId) {
+            MutableStateFlow(loadGroupMessages(groupId))
+        }
+        val current = flow.value.toMutableList()
+        if (!current.any { it.id == message.id }) {
+            current.add(message)
+            flow.value = current
+        }
+
+        // Cache locally for instantaneous offline availability
+        saveMessagesToPrefs(groupId, current)
+
+        // Persist to Cloud Firestore real-time collection
+        try {
+            val msgData = mapOf(
+                "id" to message.id,
+                "groupId" to message.groupId,
+                "senderEmail" to message.senderEmail,
+                "senderName" to message.senderName,
+                "messageText" to message.messageText,
+                "timestamp" to message.timestamp,
+                "isAiAssistant" to message.isAiAssistant,
+                "actionTag" to (message.actionTag ?: ""),
+                "actionData" to (message.actionData ?: "")
+            )
+            groupsCollection?.document(groupId)?.collection("messages")?.document(message.id)?.set(msgData)?.await()
+        } catch (e: Exception) {
+            Log.e("StudyGroupRepo", "Error saving message to Firestore", e)
+        }
+    }
+
+    private fun seedInitialMessages(groupId: String, groupTitle: String, subject: String) {
+        val initialMsgs = listOf(
+            StudyGroupChatMessage(
+                groupId = groupId,
+                senderEmail = "system@campusflow.ai",
+                senderName = "CampusFlow Study Hub",
+                messageText = "Welcome to $groupTitle! 🎓 This is your group chat for $subject. Use this chat to coordinate study sessions, share problem sets, and prepare for exams.",
+                isAiAssistant = true
+            )
+        )
+
+        val flow = _groupMessagesMap.getOrPut(groupId) { MutableStateFlow(initialMsgs) }
+        flow.value = initialMsgs
+        saveMessagesToPrefs(groupId, initialMsgs)
+
+        // Save to Firestore
+        initialMsgs.forEach { msg ->
+            try {
+                val msgData = mapOf(
+                    "id" to msg.id,
+                    "groupId" to msg.groupId,
+                    "senderEmail" to msg.senderEmail,
+                    "senderName" to msg.senderName,
+                    "messageText" to msg.messageText,
+                    "timestamp" to msg.timestamp,
+                    "isAiAssistant" to msg.isAiAssistant,
+                    "actionTag" to (msg.actionTag ?: ""),
+                    "actionData" to (msg.actionData ?: "")
+                )
+                groupsCollection?.document(groupId)?.collection("messages")?.document(msg.id)?.set(msgData)
+            } catch (e: Exception) {
+                Log.e("StudyGroupRepo", "Error setting initial message in Firestore", e)
+            }
         }
     }
 
     // ==========================================
-    // 4. AI STUDY GROUP MEMBER SUGGESTIONS
+    // 3. AI STUDY GROUP MEMBER SUGGESTIONS
     // ==========================================
 
-    /**
-     * AI-driven matching algorithm that considers:
-     * 1. Overlapping courses (e.g. taking the group's subject or similar courses)
-     * 2. Academic performance ONLY IF opted in to share (ensures privacy compliance)
-     * 3. Declared study interests (e.g. past exams, problem sets, flashcards)
-     */
     suspend fun generateAiMemberSuggestions(
         group: StudyGroup,
         userEnrolledCourses: List<String>,
@@ -425,256 +641,85 @@ class StudyGroupRepository(private val context: Context) {
         val targetSubject = group.targetSubjectOrExam.lowercase()
         val targetInterests = group.declaredInterests.map { it.lowercase() }
 
+        // Fetch real registered campus users from Firestore or memory
+        val registeredUsers = runCatching {
+            usersCollection?.get()?.await()?.documents?.mapNotNull { doc ->
+                val email = doc.getString("email") ?: ""
+                val name = doc.getString("name") ?: doc.getString("displayName") ?: email.substringBefore("@")
+                if (email.isNotBlank()) {
+                    StudyGroupMember(
+                        id = doc.id,
+                        name = name,
+                        email = email,
+                        role = "Member",
+                        enrolledCourses = listOf(group.targetSubjectOrExam),
+                        declaredInterests = userPreference.declaredStudyInterests,
+                        sharePerformance = false,
+                        performanceGpaOrTier = null
+                    )
+                } else null
+            }
+        }.getOrNull() ?: emptyList()
+
         val suggestions = mutableListOf<StudyGroupAiSuggestion>()
 
-        campusPeerPool.filterNot { existingMemberEmails.contains(it.email.lowercase()) }.forEach { candidate ->
+        registeredUsers.filterNot { existingMemberEmails.contains(it.email.lowercase()) }.forEach { candidate ->
             val candidateCourses = candidate.enrolledCourses.map { it.lowercase() }
             val candidateInterests = candidate.declaredInterests.map { it.lowercase() }
 
-            // 1. Overlapping courses check
-            val hasExactCourse = candidateCourses.any { it.contains(targetSubject) || targetSubject.contains(it) }
-            val sharedUserCourses = candidate.enrolledCourses.filter { c ->
-                userEnrolledCourses.any { u -> u.equals(c, ignoreCase = true) || u.contains(c, ignoreCase = true) || c.contains(u, ignoreCase = true) }
-            }
-            val courseOverlapList = mutableListOf<String>()
-            if (hasExactCourse) {
-                courseOverlapList.add(group.targetSubjectOrExam)
-            }
-            courseOverlapList.addAll(sharedUserCourses.filterNot { it.equals(group.targetSubjectOrExam, ignoreCase = true) })
-
-            // 2. Declared study interests overlap
-            val sharedInterestsList = candidate.declaredInterests.filter { candInt ->
-                targetInterests.any { it.contains(candInt.lowercase()) || candInt.lowercase().contains(it) } ||
-                userPreference.declaredStudyInterests.any { it.equals(candInt, ignoreCase = true) }
+            val courseOverlap = candidateCourses.filter { c ->
+                c.contains(targetSubject) || targetSubject.contains(c) || userEnrolledCourses.any { it.lowercase().contains(c) }
             }
 
-            // 3. Academic performance matching (CRITICAL: Respect opt-in on BOTH sides)
-            val bothOptedIn = userPreference.optInShareAcademicPerformance && candidate.sharePerformance
-            val performanceSummary: String
-            val performanceBonus: Int
-
-            if (bothOptedIn) {
-                // Compatible academic performance evaluation
-                val candTier = candidate.performanceGpaOrTier ?: "Good Standing"
-                val userTier = userPreference.academicPerformanceGrade
-                performanceSummary = "Verified Synergy: Both opted in ($candTier ↔ $userTier)"
-                performanceBonus = 25
-            } else if (!userPreference.optInShareAcademicPerformance && !candidate.sharePerformance) {
-                performanceSummary = "Privacy Shield Active • Performance hidden by both parties (Course & Interest match only)"
-                performanceBonus = 10
-            } else if (!userPreference.optInShareAcademicPerformance) {
-                performanceSummary = "Your Performance Private • Matching exclusively on courses & declared interests"
-                performanceBonus = 10
-            } else {
-                performanceSummary = "Peer Performance Private • Student opted out of grade sharing"
-                performanceBonus = 10
+            val interestOverlap = candidateInterests.filter { i ->
+                targetInterests.any { it.contains(i) || i.contains(it) }
             }
 
-            // Calculate Base Match Score
-            var score = 45 // Base score
-            if (hasExactCourse) score += 25
-            if (courseOverlapList.size > 1) score += 10
-            if (sharedInterestsList.isNotEmpty()) score += minOf(20, sharedInterestsList.size * 8)
-            score += performanceBonus
+            var score = 40
+            if (courseOverlap.isNotEmpty()) score += 35
+            if (interestOverlap.isNotEmpty()) score += 15
+            if (group.academicPace == "High Mastery / Honors") score += 10
 
-            val finalScore = score.coerceIn(55, 98)
-
-            // Generate contextual AI rationale
-            val rationale = buildString {
-                if (hasExactCourse) {
-                    append("Currently enrolled in ${group.targetSubjectOrExam}. ")
-                } else if (courseOverlapList.isNotEmpty()) {
-                    append("Shares core background in ${courseOverlapList.first()}. ")
-                }
-
-                if (sharedInterestsList.isNotEmpty()) {
-                    append("Both prioritize ${sharedInterestsList.take(2).joinToString(" & ")} for study sessions. ")
-                }
-
-                if (bothOptedIn) {
-                    append("Strong academic alignment: complements your target pace of ${group.academicPace}.")
-                } else {
-                    append("High synergy match based on course schedule and collaborative study habits.")
-                }
-            }
+            val matchPercent = score.coerceIn(50, 98)
 
             suggestions.add(
                 StudyGroupAiSuggestion(
                     candidate = candidate,
-                    matchPercentage = finalScore,
-                    overlappingCourses = courseOverlapList.distinct(),
-                    sharedInterests = sharedInterestsList.distinct(),
-                    performanceMatchSummary = performanceSummary,
-                    aiRationale = rationale,
-                    isInvited = false
+                    matchPercentage = matchPercent,
+                    overlappingCourses = courseOverlap.ifEmpty { listOf(group.targetSubjectOrExam) },
+                    sharedInterests = interestOverlap.ifEmpty { listOf("Group Discussions") },
+                    performanceMatchSummary = "Active Campus Student",
+                    aiRationale = "Enrolled in similar courses and aligned with ${group.academicPace} pace."
                 )
             )
         }
 
-        // Sort highest match first
         suggestions.sortedByDescending { it.matchPercentage }
     }
 
     // ==========================================
-    // 5. SEEDING INITIAL MOCK DATA
+    // 4. USER STUDY PREFERENCES
     // ==========================================
 
-    private fun generateInitialStudyGroups(): List<StudyGroup> {
-        return listOf(
-            StudyGroup(
-                id = "group_algo_prep",
-                title = "Algorithms & Data Structures Prep Squad",
-                category = "Subject",
-                targetSubjectOrExam = "Algorithms & Data Structures",
-                description = "Focused weekly problem-solving circles, LeetCode style drills, and past paper reviews for CS majors.",
-                declaredInterests = listOf("Problem Sets", "Past Exam Cramming", "Mock Coding Interviews"),
-                academicPace = "High Mastery / Honors",
-                meetingFormat = "Campus Library (Room 3B)",
-                meetingSchedule = "Wednesdays & Fridays 5:00 PM",
-                maxMembers = 6,
-                creatorEmail = "alex.chen@campus.edu",
-                creatorName = "Alex Chen",
-                members = listOf(
-                    StudyGroupMember(
-                        id = "peer_alex_chen",
-                        name = "Alex Chen",
-                        email = "alex.chen@campus.edu",
-                        role = "Creator",
-                        enrolledCourses = listOf("Algorithms & Data Structures", "Calculus II"),
-                        declaredInterests = listOf("Problem Sets", "Past Exam Cramming"),
-                        sharePerformance = true,
-                        performanceGpaOrTier = "3.92 GPA (Top Honors)",
-                        avatarColorHex = 0xFF4F46E5
-                    ),
-                    StudyGroupMember(
-                        id = "peer_jordan_lee",
-                        name = "Jordan Lee",
-                        email = "jordan.lee@campus.edu",
-                        role = "Member",
-                        enrolledCourses = listOf("Algorithms & Data Structures", "Database Systems"),
-                        declaredInterests = listOf("Step-by-Step Problem Solving"),
-                        sharePerformance = false,
-                        performanceGpaOrTier = null,
-                        avatarColorHex = 0xFFF59E0B
-                    )
-                )
-            ),
-            StudyGroup(
-                id = "group_calc_midterm",
-                title = "Calculus II Midterm Exam Crunch",
-                category = "Exam Preparation",
-                targetSubjectOrExam = "Calculus II Final Exam",
-                description = "Mastering integration techniques, series convergence tests, and vector calculus prior to the upcoming exam.",
-                declaredInterests = listOf("Past Exam Cramming", "Formula Derivations", "Active Recall & Quizzes"),
-                academicPace = "Concept Mastery & Fundamentals",
-                meetingFormat = "Virtual (Discord / Meet)",
-                meetingSchedule = "Tuesdays & Thursdays 7:30 PM",
-                maxMembers = 8,
-                creatorEmail = "maya.patel@campus.edu",
-                creatorName = "Maya Patel",
-                members = listOf(
-                    StudyGroupMember(
-                        id = "peer_maya_patel",
-                        name = "Maya Patel",
-                        email = "maya.patel@campus.edu",
-                        role = "Creator",
-                        enrolledCourses = listOf("Calculus II", "Linear Algebra"),
-                        declaredInterests = listOf("Concept Discussions", "Past Exam Cramming"),
-                        sharePerformance = true,
-                        performanceGpaOrTier = "3.88 GPA (Dean's List)",
-                        avatarColorHex = 0xFF10B981
-                    )
-                )
-            ),
-            StudyGroup(
-                id = "group_os_systems",
-                title = "Operating Systems & Concurrency Circle",
-                category = "Subject",
-                targetSubjectOrExam = "Operating Systems",
-                description = "Deep dive into thread synchronization, virtual memory paging, and kernel scheduling algorithms.",
-                declaredInterests = listOf("Step-by-Step Problem Solving", "Coding Practice", "Theoretical Deep Dives"),
-                academicPace = "Balanced Study Group",
-                meetingFormat = "Hybrid (Library Lab + Discord)",
-                meetingSchedule = "Mondays 4:00 PM",
-                maxMembers = 5,
-                creatorEmail = "elena.r@campus.edu",
-                creatorName = "Elena Rostova",
-                members = listOf(
-                    StudyGroupMember(
-                        id = "peer_elena_rostova",
-                        name = "Elena Rostova",
-                        email = "elena.r@campus.edu",
-                        role = "Creator",
-                        enrolledCourses = listOf("Operating Systems", "Artificial Intelligence"),
-                        declaredInterests = listOf("Coding Practice", "Theoretical Deep Dives"),
-                        sharePerformance = true,
-                        performanceGpaOrTier = "3.95 GPA",
-                        avatarColorHex = 0xFF8B5CF6
-                    ),
-                    StudyGroupMember(
-                        id = "peer_marcus_vance",
-                        name = "Marcus Vance",
-                        email = "marcus.vance@campus.edu",
-                        role = "Member",
-                        enrolledCourses = listOf("Operating Systems", "Database Systems"),
-                        declaredInterests = listOf("Past Exam Cramming"),
-                        sharePerformance = true,
-                        performanceGpaOrTier = "3.60 GPA",
-                        avatarColorHex = 0xFF14B8A6
-                    )
-                )
-            )
+    private fun loadUserPreference(): UserStudyPreference {
+        return UserStudyPreference(
+            optInShareAcademicPerformance = prefs.getBoolean("user_study_opt_in_perf", false),
+            academicPerformanceGrade = prefs.getString("user_study_perf_grade", "3.8 GPA (Dean's List)") ?: "3.8 GPA",
+            declaredStudyInterests = prefs.getStringSet("user_study_interests", setOf("Past Exam Cramming", "Problem Sets", "Concept Discussions"))?.toList()
+                ?: listOf("Past Exam Cramming", "Problem Sets", "Concept Discussions"),
+            preferredMeetingFormat = prefs.getString("user_study_meet_fmt", "Hybrid") ?: "Hybrid",
+            preferredPace = prefs.getString("user_study_pace", "Balanced Study Group") ?: "Balanced Study Group"
         )
     }
 
-    private fun seedInitialMessages(groupId: String, groupTitle: String, subject: String) {
-        val initialMsgs = listOf(
-            StudyGroupChatMessage(
-                groupId = groupId,
-                senderEmail = "ai_study_assistant@campusflow.ai",
-                senderName = "CampusFlow Study AI",
-                messageText = "Welcome to $groupTitle! 🎓 Use this in-app group chat to coordinate study sessions, share practice questions, and plan agendas.",
-                isAiAssistant = true
-            ),
-            StudyGroupChatMessage(
-                groupId = groupId,
-                senderEmail = "peer_alex_chen@campus.edu",
-                senderName = "Alex Chen",
-                messageText = "Hey everyone! Let's conquer $subject this semester. Who has already started working on the latest problem set?",
-                isAiAssistant = false
-            ),
-            StudyGroupChatMessage(
-                groupId = groupId,
-                senderEmail = "ai_study_assistant@campusflow.ai",
-                senderName = "CampusFlow Study AI",
-                messageText = "📅 Study Session Proposed: In-person session scheduled at Campus Library Room 3B this Wednesday at 5:00 PM.",
-                isAiAssistant = true,
-                actionTag = "SCHEDULE_MEET",
-                actionData = "Library Room 3B • Wednesday 5:00 PM"
-            )
-        )
-
-        val flow = _groupMessagesMap.getOrPut(groupId) { MutableStateFlow(initialMsgs) }
-        flow.value = initialMsgs
-
-        try {
-            val array = JSONArray()
-            initialMsgs.forEach { m ->
-                val obj = JSONObject()
-                obj.put("id", m.id)
-                obj.put("groupId", m.groupId)
-                obj.put("senderEmail", m.senderEmail)
-                obj.put("senderName", m.senderName)
-                obj.put("messageText", m.messageText)
-                obj.put("timestamp", m.timestamp)
-                obj.put("isAiAssistant", m.isAiAssistant)
-                obj.put("actionTag", m.actionTag ?: "")
-                obj.put("actionData", m.actionData ?: "")
-                array.put(obj)
-            }
-            prefs.edit().putString("group_chat_msgs_$groupId", array.toString()).apply()
-        } catch (e: Exception) {
-            Log.e("StudyGroupRepo", "Error saving initial messages", e)
-        }
+    suspend fun updatePreferences(pref: UserStudyPreference) = withContext(Dispatchers.IO) {
+        _userPreferencesFlow.value = pref
+        prefs.edit()
+            .putBoolean("user_study_opt_in_perf", pref.optInShareAcademicPerformance)
+            .putString("user_study_perf_grade", pref.academicPerformanceGrade)
+            .putStringSet("user_study_interests", pref.declaredStudyInterests.toSet())
+            .putString("user_study_meet_fmt", pref.preferredMeetingFormat)
+            .putString("user_study_pace", pref.preferredPace)
+            .apply()
     }
 }

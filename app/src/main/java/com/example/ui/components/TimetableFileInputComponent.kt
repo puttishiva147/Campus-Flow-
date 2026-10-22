@@ -959,7 +959,9 @@ private fun bitmapToBase64(bitmap: Bitmap): String? {
 }
 
 private fun generateSampleTimetableBitmap(): Bitmap {
-    val bitmap = Bitmap.createBitmap(600, 400, Bitmap.Config.ARGB_8888)
+    val width = 900
+    val height = 560
+    val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
     val canvas = android.graphics.Canvas(bitmap)
     val paint = android.graphics.Paint().apply {
         isAntiAlias = true
@@ -967,39 +969,86 @@ private fun generateSampleTimetableBitmap(): Bitmap {
 
     // Background
     paint.color = android.graphics.Color.rgb(15, 23, 42)
-    canvas.drawRect(0f, 0f, 600f, 400f, paint)
+    canvas.drawRect(0f, 0f, width.toFloat(), height.toFloat(), paint)
 
     // Header Title
     paint.color = android.graphics.Color.WHITE
-    paint.textSize = 24f
+    paint.textSize = 22f
     paint.isFakeBoldText = true
-    canvas.drawText("CAMPUSFLOW UNIVERSITY TIMETABLE", 40f, 50f, paint)
+    canvas.drawText("CAMPUSFLOW ENGINEERING COLLEGE — WEEKLY CLASS TIMETABLE", 30f, 40f, paint)
 
-    // Timetable Grid
-    paint.textSize = 14f
-    paint.isFakeBoldText = false
-    val days = listOf("MON", "TUE", "WED", "THU", "FRI")
-    var y = 100f
+    val colWidths = floatArrayOf(130f, 150f, 150f, 150f, 150f, 150f)
+    val colHeaders = listOf("TIME", "MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY")
 
-    days.forEachIndexed { idx, day ->
-        paint.color = android.graphics.Color.rgb(51, 65, 85)
-        canvas.drawRect(30f, y, 570f, y + 45f, paint)
+    // Draw Column Headers
+    var curX = 30f
+    val headerY = 65f
+    val headerH = 35f
 
-        paint.color = android.graphics.Color.CYAN
-        paint.isFakeBoldText = true
-        canvas.drawText(day, 45f, y + 28f, paint)
+    paint.color = android.graphics.Color.rgb(30, 41, 59)
+    canvas.drawRect(30f, headerY, 30f + 880f, headerY + headerH, paint)
 
-        paint.color = android.graphics.Color.WHITE
-        paint.isFakeBoldText = false
-        val classText = when (idx) {
-            0 -> "09:00 - 10:30 Data Structures (Room 101, Prof. Turing)"
-            1 -> "11:00 - 12:30 Machine Learning (Lab 3, Dr. Hinton)"
-            2 -> "14:00 - 15:30 Database Systems (Room 204, Prof. Codd)"
-            3 -> "09:00 - 10:30 Software Engineering (Room 102, Dr. Brooks)"
-            else -> "13:00 - 14:30 Computer Networks (Lab 1, Prof. Cerf)"
+    paint.color = android.graphics.Color.CYAN
+    paint.textSize = 13f
+    paint.isFakeBoldText = true
+
+    for (i in colHeaders.indices) {
+        canvas.drawText(colHeaders[i], curX + 10f, headerY + 22f, paint)
+        curX += colWidths[i]
+    }
+
+    val rows = listOf(
+        listOf("07:40 - 08:30", "Digital Systems", "IKS", "Communication", "Digital Systems", "Python PR"),
+        listOf("08:30 - 09:20", "Communication", "Environment", "Commerce", "Operating Systems", "Python PR"),
+        listOf("09:20 - 09:40", "Break", "Break", "Break", "Break", "Break"),
+        listOf("09:40 - 10:30", "Free Period", "Free Period", "Database", "Web Development", "Mathematics"),
+        listOf("10:30 - 11:20", "Python PR", "DSA Module 1", "Statistics PR", "Database Lab", "Statistics PR"),
+        listOf("11:20 - 12:10", "Python PR", "DSA Module 1", "Statistics PR", "Database Lab", "Free Period"),
+        listOf("12:10 - 13:00", "Lunch Break", "Lunch Break", "Lunch Break", "Lunch Break", "Lunch Break"),
+        listOf("13:00 - 14:00", "Computer Networks", "Cloud Computing", "AI Ethics", "Soft Skills", "Sports")
+    )
+
+    var curY = headerY + headerH + 5f
+    val rowH = 46f
+
+    rows.forEachIndexed { rIdx, rowData ->
+        val isBreak = rowData[1].contains("Break", ignoreCase = true)
+        val rowBg = if (isBreak) {
+            android.graphics.Color.rgb(39, 39, 42)
+        } else if (rIdx % 2 == 0) {
+            android.graphics.Color.rgb(24, 24, 27)
+        } else {
+            android.graphics.Color.rgb(18, 18, 20)
         }
-        canvas.drawText(classText, 110f, y + 28f, paint)
-        y += 55f
+
+        paint.color = rowBg
+        canvas.drawRect(30f, curY, 30f + 880f, curY + rowH, paint)
+
+        // Draw border
+        paint.color = android.graphics.Color.rgb(51, 65, 85)
+        paint.style = android.graphics.Paint.Style.STROKE
+        paint.strokeWidth = 1f
+        canvas.drawRect(30f, curY, 30f + 880f, curY + rowH, paint)
+        paint.style = android.graphics.Paint.Style.FILL
+
+        var cellX = 30f
+        for (cIdx in rowData.indices) {
+            val cellText = rowData[cIdx]
+            paint.isFakeBoldText = cIdx == 0 || isBreak
+            paint.textSize = if (cIdx == 0) 11f else 11.5f
+            paint.color = when {
+                cIdx == 0 -> android.graphics.Color.rgb(203, 213, 225)
+                isBreak -> android.graphics.Color.rgb(251, 191, 36)
+                cellText.contains("PR") || cellText.contains("Lab") -> android.graphics.Color.rgb(167, 139, 250)
+                cellText.contains("Free") -> android.graphics.Color.rgb(52, 211, 153)
+                else -> android.graphics.Color.WHITE
+            }
+            val textToDraw = if (cellText.length > 18) cellText.substring(0, 16) + ".." else cellText
+            canvas.drawText(textToDraw, cellX + 8f, curY + 28f, paint)
+            cellX += colWidths[cIdx]
+        }
+
+        curY += rowH + 2f
     }
 
     return bitmap

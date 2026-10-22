@@ -33,23 +33,34 @@ object TimetableValidationHelper {
 
         for (raw in rawEntries) {
             val subjectClean = cleanSubject(raw.subject)
-            val dayOfWeekClean = sanitizeDayOfWeek(raw.dayOfWeek)
+            val dayOfWeekClean = sanitizeDayOfWeek(raw.dayOfWeek ?: raw.day)
             val (startTimeClean, endTimeClean) = sanitizeTimes(raw.startTime, raw.endTime)
             val classroomClean = raw.classroom?.trim()?.take(40).orEmpty()
             val teacherClean = raw.teacher?.trim()?.take(50).orEmpty()
-            val typeClean = sanitizeType(raw.type)
+            val typeClean = sanitizeType(raw.type ?: raw.subject)
+
+            var entryConfidence = true
 
             // Evaluate field quality
-            if (subjectClean.isNotBlank() && subjectClean.length >= 2) validFieldCount += 2
+            if (subjectClean.isNotBlank() && subjectClean.length >= 2 && !subjectClean.equals("Class", ignoreCase = true)) {
+                validFieldCount += 2
+            } else {
+                entryConfidence = false
+            }
             totalFieldCount += 2
 
             if (dayOfWeekClean in 1..7) validFieldCount += 2
+            else entryConfidence = false
             totalFieldCount += 2
 
             if (startTimeClean.matches(Regex("\\d{2}:\\d{2}")) && endTimeClean.matches(Regex("\\d{2}:\\d{2}"))) {
                 validFieldCount += 2
+            } else {
+                entryConfidence = false
             }
             totalFieldCount += 2
+
+            val isNeedsReview = raw.needsReview || !entryConfidence
 
             if (subjectClean.isNotBlank()) {
                 cleanedList.add(
@@ -60,7 +71,9 @@ object TimetableValidationHelper {
                         endTime = endTimeClean,
                         classroom = classroomClean,
                         teacher = teacherClean,
-                        type = typeClean
+                        type = typeClean,
+                        day = getDayName(dayOfWeekClean),
+                        needsReview = isNeedsReview
                     )
                 )
             }
@@ -69,7 +82,7 @@ object TimetableValidationHelper {
         // Deduplicate
         val deduplicated = cleanedList.distinctBy {
             "${it.dayOfWeek}_${it.startTime}_${it.subject?.lowercase(Locale.ROOT)}"
-        }.sortedWith(compareBy({ it.dayOfWeek as? Int ?: 1 }, { it.startTime.orEmpty() }))
+        }.sortedWith(compareBy({ it.getEffectiveDayOfWeek() }, { it.startTime.orEmpty() }))
 
         val confidenceScore = if (totalFieldCount > 0) validFieldCount.toFloat() / totalFieldCount.toFloat() else 0.0f
 
@@ -78,26 +91,37 @@ object TimetableValidationHelper {
                 isValid = false,
                 confidenceScore = 0.0f,
                 cleanEntries = emptyList(),
-                feedbackMessage = "Entries were detected, but subject names or timings were incomplete or unreadable. Please recapture or adjust image crop.",
+                feedbackMessage = "Entries were detected, but subject names or timings were unreadable. Please recapture or adjust image crop.",
                 requiresRecapturing = true
             )
         }
 
-        val requiresRecapture = confidenceScore < 0.45f
-
         val message = when {
-            requiresRecapture -> "Low OCR scan confidence (${(confidenceScore * 100).toInt()}%). Some timetable text may be blurry or tilted. Please recapture photo or adjust cropping."
-            confidenceScore < 0.75f -> "Successfully extracted ${deduplicated.size} class entries with partial confidence. Please review the parsed table before importing."
-            else -> "High-confidence OCR scan! Verified ${deduplicated.size} class slots across schedule."
+            confidenceScore < 0.50f -> "Extracted ${deduplicated.size} class entries. Some items marked with 'Needs Review' for your verification."
+            confidenceScore < 0.80f -> "Successfully extracted ${deduplicated.size} class entries. Please review before saving."
+            else -> "High-confidence extraction! Verified ${deduplicated.size} class slots across schedule."
         }
 
         return ValidationResult(
-            isValid = !requiresRecapture,
+            isValid = true,
             confidenceScore = confidenceScore,
             cleanEntries = deduplicated,
             feedbackMessage = message,
-            requiresRecapturing = requiresRecapture
+            requiresRecapturing = false
         )
+    }
+
+    fun getDayName(dayOfWeek: Int): String {
+        return when (dayOfWeek) {
+            1 -> "Monday"
+            2 -> "Tuesday"
+            3 -> "Wednesday"
+            4 -> "Thursday"
+            5 -> "Friday"
+            6 -> "Saturday"
+            7 -> "Sunday"
+            else -> "Monday"
+        }
     }
 
     private fun cleanSubject(raw: String?): String {
@@ -174,8 +198,10 @@ object TimetableValidationHelper {
     private fun sanitizeType(type: String?): String {
         val lower = type.orEmpty().lowercase(Locale.ROOT)
         return when {
-            lower.contains("practical") || lower.contains("lab") -> "Practical"
-            lower.contains("break") || lower.contains("lunch") -> "Break"
+            lower.contains("practical") || lower.contains("lab") || lower.contains(" pr") || lower == "pr" || lower.endsWith("pr") -> "Practical"
+            lower.contains("break") || lower.contains("lunch") || lower.contains("recess") || lower.contains("tea") -> "Break"
+            lower.contains("free") -> "Free Period"
+            lower.contains("seminar") || lower.contains("tutorial") -> "Tutorial"
             else -> "Lecture"
         }
     }

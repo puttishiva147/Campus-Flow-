@@ -273,17 +273,6 @@ fun CampusFlowApp(
                             )
                         }
                     }
-
-                    IconButton(
-                        onClick = { viewModel.logout() },
-                        modifier = Modifier.testTag("logout_button")
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.ExitToApp,
-                            contentDescription = "Log Out",
-                            tint = ColorError
-                        )
-                    }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
                     containerColor = AppleBackground,
@@ -301,33 +290,27 @@ fun CampusFlowApp(
                 enter = slideInVertically(initialOffsetY = { it }) + fadeIn(animationSpec = tween(300)),
                 exit = slideOutVertically(targetOffsetY = { it }) + fadeOut(animationSpec = tween(300))
             ) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .windowInsetsPadding(WindowInsets.navigationBars)
-                        .padding(horizontal = 12.dp, vertical = 6.dp),
-                    contentAlignment = Alignment.Center
+                Surface(
+                    shape = androidx.compose.ui.graphics.RectangleShape,
+                    color = AppleGlassBg,
+                    shadowElevation = 8.dp,
+                    modifier = Modifier.fillMaxWidth()
                 ) {
-                    Surface(
-                        shape = CircleShape,
-                        color = AppleGlassBg,
-                        border = androidx.compose.foundation.BorderStroke(1.dp, AppleBorderGlass),
-                        shadowElevation = 12.dp,
+                    Column(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(58.dp)
-                            .shadow(
-                                elevation = 16.dp,
-                                shape = CircleShape,
-                                spotColor = Color(0x66000000),
-                                ambientColor = Color(0x33000000)
-                            )
+                            .windowInsetsPadding(WindowInsets.navigationBars)
                     ) {
+                        HorizontalDivider(
+                            thickness = 1.dp,
+                            color = AppleBorderGlass
+                        )
                         Row(
                             modifier = Modifier
-                                .fillMaxSize()
+                                .fillMaxWidth()
+                                .height(72.dp)
                                 .testTag("bottom_nav_bar")
-                                .padding(horizontal = 4.dp),
+                                .padding(horizontal = 8.dp, vertical = 6.dp),
                             horizontalArrangement = Arrangement.SpaceEvenly,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
@@ -342,7 +325,7 @@ fun CampusFlowApp(
                             navItems.forEach { (route, label, icons) ->
                                 val selected = currentRoute == route
                                 val pillBg by animateColorAsState(
-                                    targetValue = if (selected) AppleSystemGray else Color.Transparent,
+                                    targetValue = if (selected) ApplePrimary.copy(alpha = 0.14f) else Color.Transparent,
                                     animationSpec = tween(durationMillis = 200, easing = FastOutSlowInEasing),
                                     label = "nav_pill_$route"
                                 )
@@ -352,7 +335,7 @@ fun CampusFlowApp(
                                     label = "nav_icon_color_$route"
                                 )
                                 val iconScale by animateFloatAsState(
-                                    targetValue = if (selected) 1.12f else 1.0f,
+                                    targetValue = if (selected) 1.08f else 1.0f,
                                     animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessLow),
                                     label = "nav_scale_$route"
                                 )
@@ -361,7 +344,7 @@ fun CampusFlowApp(
                                     modifier = Modifier
                                         .weight(1f)
                                         .fillMaxHeight()
-                                        .clip(CircleShape)
+                                        .clip(RoundedCornerShape(16.dp))
                                         .clickable(
                                             interactionSource = remember { MutableInteractionSource() },
                                             indication = null
@@ -385,8 +368,9 @@ fun CampusFlowApp(
                                     ) {
                                         Box(
                                             modifier = Modifier
-                                                .size(30.dp)
-                                                .clip(CircleShape)
+                                                .width(52.dp)
+                                                .height(32.dp)
+                                                .clip(RoundedCornerShape(16.dp))
                                                 .background(pillBg),
                                             contentAlignment = Alignment.Center
                                         ) {
@@ -395,17 +379,16 @@ fun CampusFlowApp(
                                                 contentDescription = label,
                                                 tint = iconColor,
                                                 modifier = Modifier
-                                                    .size(18.dp)
+                                                    .size(22.dp)
                                                     .scale(iconScale)
                                             )
                                         }
-                                        Spacer(modifier = Modifier.height(1.dp))
+                                        Spacer(modifier = Modifier.height(4.dp))
                                         Text(
                                             text = label,
-                                            fontSize = 9.5.sp,
-                                            fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                                            fontSize = 11.5.sp,
+                                            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
                                             color = if (selected) ApplePrimary else AppleTextTertiary,
-                                            letterSpacing = (-0.3).sp,
                                             maxLines = 1,
                                             softWrap = false,
                                             overflow = TextOverflow.Ellipsis,
@@ -466,6 +449,33 @@ fun CampusFlowApp(
                     groupId = groupId,
                     viewModel = viewModel,
                     onNavigateBack = { navController.popBackStack() }
+                )
+            }
+            composable(
+                route = "join/group/{inviteToken}",
+                arguments = listOf(androidx.navigation.navArgument("inviteToken") { type = androidx.navigation.NavType.StringType }),
+                deepLinks = listOf(
+                    androidx.navigation.navDeepLink { uriPattern = "https://campusflow.app/join/group/{inviteToken}" },
+                    androidx.navigation.navDeepLink { uriPattern = "campusflow://join/group/{inviteToken}" }
+                )
+            ) { backStackEntry ->
+                val inviteToken = backStackEntry.arguments?.getString("inviteToken") ?: ""
+                com.example.ui.screens.JoinGroupScreen(
+                    inviteToken = inviteToken,
+                    viewModel = viewModel,
+                    onNavigateToGroupChat = { groupId ->
+                        navController.navigate("study_group_chat/$groupId") {
+                            popUpTo("dashboard") { inclusive = false }
+                        }
+                    },
+                    onNavigateBack = {
+                        if (!navController.popBackStack()) {
+                            navController.navigate("dashboard")
+                        }
+                    },
+                    onRequireAuth = {
+                        navController.navigate("profile")
+                    }
                 )
             }
             composable("academic_privacy") {

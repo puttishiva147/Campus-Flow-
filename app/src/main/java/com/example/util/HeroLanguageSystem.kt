@@ -177,9 +177,6 @@ object HeroLanguageSystem {
         if (trimmed.equals("Retry", ignoreCase = true) || trimmed.equals("Try Again", ignoreCase = true)) {
             return "Try Again ⚡"
         }
-        if (trimmed.startsWith("Add ", ignoreCase = true) || trimmed.startsWith("Create ", ignoreCase = true)) {
-            return "$text ➕"
-        }
 
         return text
     }

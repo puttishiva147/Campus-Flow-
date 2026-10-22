@@ -144,7 +144,8 @@ object OfflineMlKitOcrEngine {
     }
 
     /**
-     * Spatial Grid parsing using bounding boxes of text blocks/lines in ML Kit OCR output.
+     * Spatial Grid parsing using 2D matrix alignment (Day Columns x Time Slot Rows)
+     * of bounding boxes of text blocks/lines in ML Kit OCR output.
      */
     private fun parseSpatialGridTable(visionText: Text): List<ParsedTimetableEntry> {
         val entries = mutableListOf<ParsedTimetableEntry>()
@@ -154,13 +155,130 @@ object OfflineMlKitOcrEngine {
         for (block in visionText.textBlocks) {
             for (line in block.lines) {
                 val box = line.boundingBox ?: continue
-                allLines.add(TextLineItem(text = line.text.trim(), top = box.top, left = box.left, bottom = box.bottom, right = box.right))
+                val txt = line.text.trim()
+                if (txt.isNotBlank()) {
+                    allLines.add(TextLineItem(text = txt, top = box.top, left = box.left, bottom = box.bottom, right = box.right))
+                }
             }
         }
 
         if (allLines.isEmpty()) return emptyList()
 
-        // Group lines by vertical proximity (rows)
+        // 1. Detect Day Column Headers
+        val dayHeaders = mutableListOf<DayColumnHeader>()
+        val timeRegex = Regex("(\\d{1,2}[:.]\\d{2}\\s*(?:AM|PM)?)(?:\\s*[-–~to]+\\s*(\\d{1,2}[:.]\\d{2}\\s*(?:AM|PM)?))?", RegexOption.IGNORE_CASE)
+
+        for (line in allLines) {
+            val detectedDay = detectDayOfWeek(line.text)
+            if (detectedDay != null && !timeRegex.containsMatchIn(line.text)) {
+                // Ensure not duplicate
+                val existing = dayHeaders.find { it.day == detectedDay }
+                if (existing == null) {
+                    dayHeaders.add(
+                        DayColumnHeader(
+                            day = detectedDay,
+                            left = line.left,
+                            right = line.right,
+                            centerX = (line.left + line.right) / 2,
+                            top = line.top,
+                            bottom = line.bottom
+                        )
+                    )
+                }
+            }
+        }
+
+        // Sort day headers horizontally
+        dayHeaders.sortBy { it.centerX }
+
+        // 2. Detect Time Slot Rows
+        val timeSlotRows = mutableListOf<TimeSlotRow>()
+        for (line in allLines) {
+            val match = timeRegex.find(line.text)
+            if (match != null && detectDayOfWeek(line.text) == null) {
+                val start = formatTimeString(match.groupValues[1])
+                val end = if (match.groupValues[2].isNotBlank()) {
+                    formatTimeString(match.groupValues[2])
+                } else {
+                    // Default to +50 minutes if only start time is written in timetable row header
+                    calculateEndTime(start, 50)
+                }
+                val centerY = (line.top + line.bottom) / 2
+                // Avoid near duplicates on same Y level
+                val existing = timeSlotRows.find { abs(it.centerY - centerY) < 20 }
+                if (existing == null) {
+                    timeSlotRows.add(
+                        TimeSlotRow(
+                            startTime = start,
+                            endTime = end,
+                            top = line.top,
+                            bottom = line.bottom,
+                            centerY = centerY
+                        )
+                    )
+                }
+            }
+        }
+
+        // Sort time rows vertically
+        timeSlotRows.sortBy { it.centerY }
+
+        // 3. If we detected at least 2 days and at least 2 time slots, perform 2D Grid Assignment
+        if (dayHeaders.size >= 2 && timeSlotRows.size >= 2) {
+            // Find cell items
+            val cellItems = mutableMapOf<Pair<Int, Int>, MutableList<TextLineItem>>() // (day, timeRowIndex) -> items
+
+            for (line in allLines) {
+                // Skip if this line is itself one of the day or time headers
+                val isDayHeader = dayHeaders.any { it.day == detectDayOfWeek(line.text) && abs(it.top - line.top) < 20 }
+                val isTimeHeader = timeSlotRows.any { abs(it.centerY - (line.top + line.bottom) / 2) < 15 && it.startTime == formatTimeString(line.text) }
+                if (isDayHeader || isTimeHeader) continue
+
+                val itemCenterX = (line.left + line.right) / 2
+                val itemCenterY = (line.top + line.bottom) / 2
+
+                // Find closest day column horizontally
+                val closestDay = dayHeaders.minByOrNull { abs(it.centerX - itemCenterX) }
+                // Find closest time row vertically
+                val closestTimeIndex = timeSlotRows.indices.minByOrNull { abs(timeSlotRows[it].centerY - itemCenterY) }
+
+                if (closestDay != null && closestTimeIndex != null) {
+                    // Check if within reasonable proximity
+                    val key = Pair(closestDay.day, closestTimeIndex)
+                    cellItems.getOrPut(key) { mutableListOf() }.add(line)
+                }
+            }
+
+            for ((key, items) in cellItems) {
+                val day = key.first
+                val timeRow = timeSlotRows[key.second]
+                val combinedText = items.joinToString(" ") { it.text }.trim()
+
+                if (combinedText.isNotBlank() && combinedText.length >= 2) {
+                    val (subject, classroom, teacher, type) = extractClassMetaData(combinedText)
+                    val isNeedsReview = subject.length < 3 || subject.all { it.isDigit() }
+                    entries.add(
+                        ParsedTimetableEntry(
+                            subject = subject,
+                            dayOfWeek = day,
+                            startTime = timeRow.startTime,
+                            endTime = timeRow.endTime,
+                            classroom = classroom,
+                            teacher = teacher,
+                            type = type,
+                            day = detectDayName(day),
+                            needsReview = isNeedsReview
+                        )
+                    )
+                }
+            }
+
+            if (entries.isNotEmpty()) {
+                return entries
+            }
+        }
+
+        // Fallback: Group lines by vertical proximity (rows)
         allLines.sortBy { it.top }
         val rows = mutableListOf<MutableList<TextLineItem>>()
         var currentGroup = mutableListOf<TextLineItem>()
@@ -185,8 +303,6 @@ object OfflineMlKitOcrEngine {
         }
 
         var currentDayOfWeek = 1
-        val timeRegex = Regex("(\\d{1,2}[:.]\\d{2}\\s*(?:AM|PM)?)\\s*[-–~to]+\\s*(\\d{1,2}[:.]\\d{2}\\s*(?:AM|PM)?)", RegexOption.IGNORE_CASE)
-
         for (row in rows) {
             val rowText = row.joinToString(" ") { it.text }
 
@@ -200,7 +316,11 @@ object OfflineMlKitOcrEngine {
             val timeMatch = timeRegex.find(rowText)
             if (timeMatch != null) {
                 val startTime = formatTimeString(timeMatch.groupValues[1])
-                val endTime = formatTimeString(timeMatch.groupValues[2])
+                val endTime = if (timeMatch.groupValues[2].isNotBlank()) {
+                    formatTimeString(timeMatch.groupValues[2])
+                } else {
+                    calculateEndTime(startTime, 50)
+                }
 
                 val remainingText = rowText.replace(timeMatch.value, "")
                     .replace(Regex("(?i)monday|tuesday|wednesday|thursday|friday|saturday|sunday|mon|tue|wed|thu|fri|sat|sun"), "")
@@ -217,7 +337,9 @@ object OfflineMlKitOcrEngine {
                             endTime = endTime,
                             classroom = classroom,
                             teacher = teacher,
-                            type = type
+                            type = type,
+                            day = detectDayName(currentDayOfWeek),
+                            needsReview = false
                         )
                     )
                 }
@@ -225,6 +347,48 @@ object OfflineMlKitOcrEngine {
         }
 
         return entries
+    }
+
+    private data class DayColumnHeader(
+        val day: Int,
+        val left: Int,
+        val right: Int,
+        val centerX: Int,
+        val top: Int,
+        val bottom: Int
+    )
+
+    private data class TimeSlotRow(
+        val startTime: String,
+        val endTime: String,
+        val top: Int,
+        val bottom: Int,
+        val centerY: Int
+    )
+
+    private fun detectDayName(dayOfWeek: Int): String {
+        return when (dayOfWeek) {
+            1 -> "Monday"
+            2 -> "Tuesday"
+            3 -> "Wednesday"
+            4 -> "Thursday"
+            5 -> "Friday"
+            6 -> "Saturday"
+            7 -> "Sunday"
+            else -> "Monday"
+        }
+    }
+
+    private fun calculateEndTime(startTime: String, durationMinutes: Int): String {
+        return try {
+            val parts = startTime.split(":")
+            val h = parts[0].toInt()
+            val m = parts[1].toInt()
+            val total = (h * 60 + m + durationMinutes) % (24 * 60)
+            String.format(Locale.ROOT, "%02d:%02d", total / 60, total % 60)
+        } catch (e: Exception) {
+            "10:00"
+        }
     }
 
     /**

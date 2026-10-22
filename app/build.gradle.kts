@@ -17,8 +17,8 @@ android {
     applicationId = "com.ezflexz.campusflow"
     minSdk = 24
     targetSdk = 36
-    versionCode = 1
-    versionName = "1.0.0"
+    versionCode = 3
+    versionName = "1.2.0"
 
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
   }
@@ -115,6 +115,7 @@ dependencies {
   implementation(libs.firebase.functions)
   implementation(libs.firebase.storage)
   implementation(libs.firebase.messaging)
+  implementation(libs.zxing.core)
 
   // Firebase Auth with Google Sign-In requires all of the following to be uncommented together.
   // If you are using Firebase Auth with other providers (e.g. Email/Password), you may only need

@@ -30,6 +30,8 @@ import androidx.compose.ui.unit.sp
 import com.example.data.StudyGroup
 import com.example.data.StudyGroupChatMessage
 import com.example.data.StudyGroupMember
+import com.example.ui.components.AddGroupMemberSheet
+import com.example.ui.components.GroupQrCodeDialog
 import com.example.ui.components.PremiumFeedback
 import com.example.ui.theme.*
 import com.example.ui.viewmodel.CampusFlowViewModel
@@ -62,6 +64,8 @@ fun StudyGroupChatScreen(
     var showGoalDialog by remember { mutableStateOf(false) }
     var showAiHelperDialog by remember { mutableStateOf(false) }
     var showAiSuggestionsSheet by remember { mutableStateOf(false) }
+    var showQrDialog by remember { mutableStateOf(false) }
+    var showAddMemberSheet by remember { mutableStateOf(false) }
 
     // Scroll to bottom when messages update
     LaunchedEffect(groupMessages.size) {
@@ -130,6 +134,16 @@ fun StudyGroupChatScreen(
                     }
                 },
                 actions = {
+                    IconButton(
+                        onClick = { showQrDialog = true },
+                        modifier = Modifier.testTag("chat_top_bar_qr_invite")
+                    ) {
+                        Icon(
+                            Icons.Default.QrCode,
+                            contentDescription = "Share Invite QR",
+                            tint = ApplePrimary
+                        )
+                    }
                     IconButton(
                         onClick = { showAiSuggestionsSheet = true },
                         modifier = Modifier.testTag("chat_top_bar_ai_suggestions")
@@ -565,6 +579,39 @@ fun StudyGroupChatScreen(
                     }
                 }
 
+                Spacer(modifier = Modifier.height(8.dp))
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    OutlinedButton(
+                        onClick = {
+                            showMembersSheet = false
+                            showQrDialog = true
+                        },
+                        modifier = Modifier.weight(1f),
+                        shape = RoundedCornerShape(12.dp)
+                    ) {
+                        Icon(Icons.Default.QrCode, contentDescription = null, modifier = Modifier.size(14.dp))
+                        Spacer(modifier = Modifier.width(4.dp))
+                        Text("Invite QR", fontSize = 12.sp)
+                    }
+                    Button(
+                        onClick = {
+                            showMembersSheet = false
+                            showAddMemberSheet = true
+                        },
+                        modifier = Modifier.weight(1f),
+                        shape = RoundedCornerShape(12.dp),
+                        colors = ButtonDefaults.buttonColors(containerColor = ApplePrimary)
+                    ) {
+                        Icon(Icons.Default.PersonAdd, contentDescription = null, tint = Color(0xFF16161C), modifier = Modifier.size(14.dp))
+                        Spacer(modifier = Modifier.width(4.dp))
+                        Text("Add Student", color = Color(0xFF16161C), fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                    }
+                }
+
                 Spacer(modifier = Modifier.height(12.dp))
 
                 LazyColumn(
@@ -774,6 +821,27 @@ fun StudyGroupChatScreen(
                 Spacer(modifier = Modifier.height(20.dp))
             }
         }
+    }
+
+    // QR Code Dialog
+    if (showQrDialog) {
+        GroupQrCodeDialog(
+            group = group,
+            onDismiss = { showQrDialog = false }
+        )
+    }
+
+    // Add Member Sheet
+    if (showAddMemberSheet) {
+        AddGroupMemberSheet(
+            group = group,
+            viewModel = viewModel,
+            onDismiss = { showAddMemberSheet = false },
+            onShowQrCode = {
+                showAddMemberSheet = false
+                showQrDialog = true
+            }
+        )
     }
 }
 
