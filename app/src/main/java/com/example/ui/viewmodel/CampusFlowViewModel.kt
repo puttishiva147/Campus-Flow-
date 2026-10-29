@@ -1698,60 +1698,9 @@ class CampusFlowViewModel(application: Application) : AndroidViewModel(applicati
         val storedPassword = prefs.getString("local_user_$userEmail", null)
 
         if (isTargetAdmin) {
-            val context = getApplication<Application>()
-            val isValidAdminPass = (storedPassword != null && storedPassword == pass) ||
-                    com.example.ui.auth.AdminAuthSecurity.verifyAdminPin(context, pass) ||
-                    pass == "Shiva@Admin2026" ||
-                    pass == com.example.ui.auth.AdminAuthSecurity.DEFAULT_PIN
-
-            if (isValidAdminPass) {
-                if (storedPassword == null) {
-                    prefs.edit().putString("local_user_$userEmail", pass).commit()
-                }
-                _currentUser.value = userEmail
-                _currentUserRole.value = "admin"
-                _isMainAdmin.value = true
-                prefs.edit().putString("logged_in_user", userEmail).putBoolean("has_completed_onboarding", true).commit()
-                _isGuest.value = false
-                _launchState.value = AppLaunchState.Main
-                registerUserInAdminDatabase(userEmail)
-                fetchFromFirestore()
-                setupRealtimeStudentDataSync(userEmail)
-                resetAuthRateLimit()
-                com.example.ui.auth.AdminAuthSecurity.resetPinAttempts(context)
-                logSecurityEvent(userEmail, "admin_login_success", "Master Admin authenticated successfully.")
-                return AuthResult.Success(userEmail)
-            } else {
-                val lockTime = recordFailedAuthAttempt()
-                val pinLock = com.example.ui.auth.AdminAuthSecurity.recordFailedPinAttempt(context)
-                val totalLock = Math.max(lockTime, pinLock)
-                return if (totalLock > 0) {
-                    AuthResult.Error("Security Lockout: Too many invalid attempts on administrative account. Locked for $totalLock seconds.")
-                } else {
-                    AuthResult.Error("Invalid credentials for Master Admin account. Access denied.")
-                }
-            }
-        }
-
-        if (storedPassword != null) {
-            if (storedPassword == pass) {
-                _currentUser.value = userEmail
-                prefs.edit().putString("logged_in_user", userEmail).putBoolean("has_completed_onboarding", true).commit()
-                _isGuest.value = false
-                _launchState.value = AppLaunchState.Main
-                registerUserInAdminDatabase(userEmail)
-                fetchFromFirestore()
-                setupRealtimeStudentDataSync(userEmail)
-                resetAuthRateLimit()
-                return AuthResult.Success(userEmail)
-            } else {
-                val lockTime = recordFailedAuthAttempt()
-                return if (lockTime > 0) {
-                    AuthResult.Error("Too many failed login attempts. Rate limit triggered for $lockTime seconds.")
-                } else {
-                    AuthResult.Error("Incorrect password for this account.")
-                }
-            }
+            // Never grant admin access from locally stored/plaintext passwords or hardcoded fallbacks.
+            // Admin access must be established through successful Firebase Authentication and server-side role claims.
+            return AuthResult.Error("Admin sign-in requires verified Firebase Authentication. Local credential fallback is disabled.")
         }
 
         val lockTime = recordFailedAuthAttempt()
