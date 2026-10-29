@@ -15,7 +15,6 @@ object AdminAuthSecurity {
     const val MAIN_ADMIN_USERNAME = "Adm-SHIVA"
     const val MAIN_ADMIN_EMAIL = "puttishiva147@gmail.com"
     private const val SALT = "CampusFlow_Admin_Salt_v2_2026"
-    const val DEFAULT_PIN = "202609" // Default Master Admin PIN
 
     /**
      * Hashes string using SHA-256 and salt.
@@ -49,7 +48,7 @@ object AdminAuthSecurity {
     fun verifyAdminPin(context: Context, enteredPin: String): Boolean {
         if (enteredPin.isBlank()) return false
         val prefs = context.getSharedPreferences("campusflow_admin_sec", Context.MODE_PRIVATE)
-        val storedHash = prefs.getString("admin_pin_hash", null) ?: hashCredential(DEFAULT_PIN)
+        val storedHash = prefs.getString("admin_pin_hash", null) ?: return false
         val enteredHash = hashCredential(enteredPin.trim())
         return storedHash == enteredHash
     }
