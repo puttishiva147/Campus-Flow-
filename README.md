@@ -48,9 +48,6 @@ Campus Flow is under active development. Features and documentation may evolve a
 
 ### CRAFTED WITH INTENT
 
-**Developed by [EZflexz](https://ezflexz.netlify.app/)**
-
-<sub>Product design and development</sub>
 
 <br />
 
