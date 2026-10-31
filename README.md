@@ -9,11 +9,9 @@ A unified digital space for campus life, information and everyday student workfl
 <br />
 
 ![Project](https://img.shields.io/badge/PROJECT-CAMPUS%20FLOW-111111?style=for-the-badge)
-![Status](https://img.shields.io/badge/STATUS-IN%20DEVELOPMENT-6B7280?style=for-the-badge)
 
 <br />
 
-**From [EZflexz](https://ezflexz.netlify.app/)**
 
 </div>
 
@@ -50,9 +48,9 @@ Campus Flow is under active development. Features and documentation may evolve a
 
 ### CRAFTED WITH INTENT
 
-**From [EZflexz](https://ezflexz.netlify.app/)**
+**Developed by [EZflexz](https://ezflexz.netlify.app/)**
 
-<sub>Product direction · Design · Development</sub>
+<sub>Product design and development</sub>
 
 <br />
 
