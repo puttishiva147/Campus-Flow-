@@ -61,6 +61,11 @@
             </intent-filter>
         </activity>
 
+        <!-- Internal developer attribution; not displayed in the app UI. -->
+        <meta-data
+            android:name="com.ezflexz.campusflow.DEVELOPER"
+            android:value="EZflexz" />
+
         <!-- Disable automatic Firebase background sync to prevent FIS/FCM crashes when offline or updating config -->
         <meta-data
             android:name="firebase_messaging_auto_init_enabled"
