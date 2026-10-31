@@ -1,45 +1,61 @@
-# Campus Flow
+<div align="center">
 
-<p align="center">
-  <strong>A campus-focused digital experience.</strong>
-  <br />
-  <em>Designed and developed with care.</em>
-</p>
+# CAMPUS FLOW
 
-<p align="center">
-  <a href="https://github.com/puttishiva147/Campus-Flow-">Repository</a>
-  ·
-  <a href="https://github.com/puttishiva147">GitHub</a>
-</p>
+### One campus. One connected experience.
 
----
+A unified digital space for campus life, information and everyday student workflows.
 
-## About
+<br />
 
-**Campus Flow** is a project focused on bringing campus-related experiences into one place.
+![Project](https://img.shields.io/badge/PROJECT-CAMPUS%20FLOW-111111?style=for-the-badge)
+![Status](https://img.shields.io/badge/STATUS-IN%20DEVELOPMENT-6B7280?style=for-the-badge)
 
-This repository is the home for the Campus Flow source code and its ongoing development.
+<br />
 
-## Project
+**From [EZflexz](https://ezflexz.netlify.app/)**
 
-- **Name:** Campus Flow
-- **Status:** In development
-- **Maintained by:** [Putti Shiva Mallaya](https://github.com/puttishiva147)
-
-## Development
-
-Project setup and run instructions will be documented here once the current application structure and development workflow are confirmed.
-
-## Credits
-
-<p align="center">
-  **From <a href="https://ezflexz.netlify.app/">EZflexz</a>**
-  <br />
-  <sub>Product thinking · Design · Development</sub>
-</p>
+</div>
 
 ---
 
-<p align="center">
-  Made with care by <a href="https://github.com/puttishiva147">Putti Shiva Mallaya</a>.
-</p>
+## Overview
+
+Campus Flow is being shaped around a simple idea: make the campus experience feel more connected, organised and accessible.
+
+The project brings campus-focused digital experiences together in one place, with an emphasis on clarity, usability and a consistent experience across devices.
+
+## Product direction
+
+| Focus | Direction |
+|:--|:--|
+| **Connected experience** | Bring relevant campus experiences into one digital space |
+| **Clarity** | Keep information and interactions easy to understand |
+| **Usability** | Prioritise straightforward, practical workflows |
+| **Responsive design** | Deliver a consistent experience across screen sizes |
+
+## Repository
+
+This repository contains the Campus Flow project and its development history.
+
+Implementation details, setup instructions and feature documentation will be added alongside the corresponding project modules.
+
+## Project status
+
+Campus Flow is under active development. Features and documentation may evolve as the project progresses.
+
+---
+
+<div align="center">
+
+### CRAFTED WITH INTENT
+
+**From [EZflexz](https://ezflexz.netlify.app/)**
+
+<sub>Product direction · Design · Development</sub>
+
+<br />
+
+<sub>© Campus Flow · All rights reserved to their respective owners.</sub>
+
+</div>
