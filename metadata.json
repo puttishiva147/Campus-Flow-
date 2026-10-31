@@ -1,6 +1,10 @@
 {
   "name": "Campus Flow",
   "description": "Campus Flow - AI Smart College Companion that automatically manages class schedules, exams, assignments, attendance, holidays, and smart notifications.",
+  "publisher": "EZflexz",
+  "developer": "EZflexz",
+  "vendor": "EZflexz",
+  "copyright": "© EZflexz",
   "requestFramePermissions": [],
   "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
 }
