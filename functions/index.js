@@ -125,10 +125,15 @@ exports.verifyAndActivateSubscription = functions.https.onCall(async (data, cont
   }
   await rateRef.set({ timestamp: now });
 
+  if (!data || typeof data !== "object") {
+    throw new functions.https.HttpsError("invalid-argument", "A valid transaction payload is required.");
+  }
   const { transactionId, planId } = data;
 
-  if (!transactionId || !planId) {
-    throw new functions.https.HttpsError("invalid-argument", "Missing transaction ID or plan ID.");
+  // Accept only bounded opaque IDs; never allow caller-controlled document paths.
+  if (typeof transactionId !== "string" || !/^[A-Za-z0-9_-]{8,128}$/.test(transactionId) ||
+      typeof planId !== "string" || !/^[A-Za-z0-9_-]{1,80}$/.test(planId)) {
+    throw new functions.https.HttpsError("invalid-argument", "Invalid transaction ID or plan ID.");
   }
 
   // Fetch plan details
@@ -140,15 +145,23 @@ exports.verifyAndActivateSubscription = functions.https.onCall(async (data, cont
 
   // Create PENDING transaction record
   const txnRef = db.collection("transactions").doc(transactionId);
-  await txnRef.set({
-    userId: userId,
-    transactionId: transactionId,
-    planId: planId,
-    planName: plan.name || "Premium Student",
-    amount: plan.monthlyPrice || 239.0,
-    status: "PENDING",
-    submittedAt: admin.firestore.FieldValue.serverTimestamp()
-  });
+  try {
+    // create() is insert-only: a caller cannot overwrite another user's existing transaction.
+    await txnRef.create({
+      userId: userId,
+      transactionId: transactionId,
+      planId: planId,
+      planName: plan.name || "Premium Student",
+      amount: plan.monthlyPrice || 239.0,
+      status: "PENDING",
+      submittedAt: admin.firestore.FieldValue.serverTimestamp()
+    });
+  } catch (error) {
+    if (error && (error.code === 6 || error.code === "already-exists")) {
+      throw new functions.https.HttpsError("already-exists", "This transaction ID has already been submitted.");
+    }
+    throw error;
+  }
 
   return { status: "PENDING", message: "Transaction submitted for verification." };
 });
