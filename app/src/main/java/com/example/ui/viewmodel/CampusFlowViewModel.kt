@@ -5391,7 +5391,14 @@ class CampusFlowViewModel(application: Application) : AndroidViewModel(applicati
                 })
 
                 // 4. Listen to Realtime Database "invoices"
-                rtdb.child("invoices").addValueEventListener(object : com.google.firebase.database.ValueEventListener {
+                val invoiceQuery = if (isAdmin) {
+                    rtdb.child("invoices")
+                } else {
+                    val signedInEmail = auth?.currentUser?.email?.trim()?.lowercase()
+                    if (signedInEmail.isNullOrBlank()) null
+                    else rtdb.child("invoices").orderByChild("userEmail").equalTo(signedInEmail)
+                }
+                invoiceQuery?.addValueEventListener(object : com.google.firebase.database.ValueEventListener {
                     override fun onDataChange(snapshot: com.google.firebase.database.DataSnapshot) {
                         val invoicesList = mutableListOf<SubscriptionInvoice>()
                         for (child in snapshot.children) {
