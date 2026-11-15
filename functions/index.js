@@ -125,10 +125,15 @@ exports.verifyAndActivateSubscription = functions.https.onCall(async (data, cont
   }
   await rateRef.set({ timestamp: now });
 
+  if (!data || typeof data !== "object") {
+    throw new functions.https.HttpsError("invalid-argument", "A valid transaction payload is required.");
+  }
   const { transactionId, planId } = data;
 
-  if (!transactionId || !planId) {
-    throw new functions.https.HttpsError("invalid-argument", "Missing transaction ID or plan ID.");
+  // Accept only bounded opaque IDs; never allow caller-controlled document paths.
+  if (typeof transactionId !== "string" || !/^[A-Za-z0-9_-]{8,128}$/.test(transactionId) ||
+      typeof planId !== "string" || !/^[A-Za-z0-9_-]{1,80}$/.test(planId)) {
+    throw new functions.https.HttpsError("invalid-argument", "Invalid transaction ID or plan ID.");
   }
 
   // Fetch plan details
@@ -140,15 +145,23 @@ exports.verifyAndActivateSubscription = functions.https.onCall(async (data, cont
 
   // Create PENDING transaction record
   const txnRef = db.collection("transactions").doc(transactionId);
-  await txnRef.set({
-    userId: userId,
-    transactionId: transactionId,
-    planId: planId,
-    planName: plan.name || "Premium Student",
-    amount: plan.monthlyPrice || 239.0,
-    status: "PENDING",
-    submittedAt: admin.firestore.FieldValue.serverTimestamp()
-  });
+  try {
+    // create() is insert-only: a caller cannot overwrite another user's existing transaction.
+    await txnRef.create({
+      userId: userId,
+      transactionId: transactionId,
+      planId: planId,
+      planName: plan.name || "Premium Student",
+      amount: plan.monthlyPrice || 239.0,
+      status: "PENDING",
+      submittedAt: admin.firestore.FieldValue.serverTimestamp()
+    });
+  } catch (error) {
+    if (error && (error.code === 6 || error.code === "already-exists")) {
+      throw new functions.https.HttpsError("already-exists", "This transaction ID has already been submitted.");
+    }
+    throw error;
+  }
 
   return { status: "PENDING", message: "Transaction submitted for verification." };
 });
@@ -204,15 +217,27 @@ exports.callGeminiAI = functions.https.onCall(async (data, context) => {
   const userId = context.auth.uid;
   const now = Date.now();
   const rateRef = db.collection("rate_limits").doc(`${userId}_callGeminiAI`);
-  const rateDoc = await rateRef.get();
-  if (rateDoc.exists && (now - (rateDoc.data().timestamp || 0) < 2000)) {
-    throw new functions.https.HttpsError("resource-exhausted", "Rate limit exceeded. Please wait 2 seconds.");
-  }
-  await rateRef.set({ timestamp: now });
+  await db.runTransaction(async (transaction) => {
+    const rateDoc = await transaction.get(rateRef);
+    if (rateDoc.exists && (now - (rateDoc.data().timestamp || 0) < 2000)) {
+      throw new functions.https.HttpsError("resource-exhausted", "Rate limit exceeded. Please wait 2 seconds.");
+    }
+    transaction.set(rateRef, { timestamp: now });
+  });
 
+  if (!data || typeof data !== "object") {
+    throw new functions.https.HttpsError("invalid-argument", "A valid AI request is required.");
+  }
   const { contents, generationConfig, systemInstruction } = data;
-  if (!contents || !Array.isArray(contents)) {
-    throw new functions.https.HttpsError("invalid-argument", "Valid contents array required.");
+  if (!Array.isArray(contents) || contents.length === 0 || contents.length > 30) {
+    throw new functions.https.HttpsError("invalid-argument", "Contents must contain between 1 and 30 items.");
+  }
+  const serializedRequest = JSON.stringify({ contents, generationConfig, systemInstruction });
+  if (serializedRequest.length > 256 * 1024) {
+    throw new functions.https.HttpsError("invalid-argument", "AI request is too large.");
+  }
+  if (generationConfig && Number(generationConfig.maxOutputTokens || 0) > 4096) {
+    throw new functions.https.HttpsError("invalid-argument", "Requested output token limit is too high.");
   }
 
   const apiKey = process.env.GEMINI_API_KEY || functions.config().gemini?.key || "";

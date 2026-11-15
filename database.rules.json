@@ -3,7 +3,7 @@
     "users": {
       "$uid": {
         ".read": "auth != null && (auth.uid === $uid || root.child('admins').child(auth.uid).exists() || auth.token.admin == true)",
-        ".write": "auth != null && (root.child('admins').child(auth.uid).exists() || auth.token.admin == true || (auth.uid === $uid && (!newData.child('role').exists() || !data.child('role').exists() || newData.child('role').val() === data.child('role').val())))"
+        ".write": "auth != null && (root.child('admins').child(auth.uid).exists() || auth.token.admin == true || (auth.uid === $uid && newData.child('role').val() === data.child('role').val()))"
       }
     },
     "notifications": {
@@ -14,7 +14,7 @@
     },
     "admin_notifications": {
       ".read": "auth != null && (root.child('admins').child(auth.uid).exists() || auth.token.admin == true)",
-      ".write": "auth != null"
+      ".write": "auth != null && (root.child('admins').child(auth.uid).exists() || auth.token.admin == true)"
     },
     "messages": {
       "$uid": {
@@ -75,8 +75,11 @@
       }
     },
     "invoices": {
-      ".read": "auth != null",
-      ".write": "auth != null && (root.child('admins').child(auth.uid).exists() || auth.token.admin == true)"
+      ".read": "auth != null && (root.child('admins').child(auth.uid).exists() || auth.token.admin == true || (query.orderByChild == 'userEmail' && query.equalTo == auth.token.email))",
+      ".write": "auth != null && (root.child('admins').child(auth.uid).exists() || auth.token.admin == true)",
+      ".indexOn": [
+        "userEmail"
+      ]
     },
     "admins": {
       ".read": "auth != null && (root.child('admins').child(auth.uid).exists() || auth.token.admin == true)",
@@ -98,22 +101,22 @@
       ".read": "auth != null",
       "$groupId": {
         ".read": "auth != null",
-        ".write": "auth != null && (!data.exists() || data.child('creatorId').val() === auth.uid || root.child('admins').child(auth.uid).exists() || auth.token.admin == true || root.child('groupMembers').child($groupId).child(auth.uid).exists())"
+        ".write": "auth != null && ((!data.exists() && newData.child('creatorId').val() === auth.uid) || data.child('creatorId').val() === auth.uid || root.child('admins').child(auth.uid).exists() || auth.token.admin == true || (root.child('groupMembers').child($groupId).child(auth.uid).exists() && newData.child('id').val() === data.child('id').val() && newData.child('name').val() === data.child('name').val() && newData.child('description').val() === data.child('description').val() && newData.child('image').val() === data.child('image').val() && newData.child('creatorId').val() === data.child('creatorId').val() && newData.child('creatorName').val() === data.child('creatorName').val() && newData.child('creatorEmail').val() === data.child('creatorEmail').val() && newData.child('createdAt').val() === data.child('createdAt').val() && newData.child('inviteToken').val() === data.child('inviteToken').val() && newData.child('memberCount').isNumber() && (newData.child('memberCount').val() === data.child('memberCount').val() + 1 || newData.child('memberCount').val() === data.child('memberCount').val() - 1)))"
       }
     },
     "groupMembers": {
       "$groupId": {
-        ".read": "auth != null",
+        ".read": "auth != null && (root.child('groupMembers').child($groupId).child(auth.uid).exists() || root.child('groups').child($groupId).child('creatorId').val() === auth.uid || root.child('admins').child(auth.uid).exists() || auth.token.admin == true)",
         "$userId": {
-          ".write": "auth != null && (auth.uid === $userId || root.child('groupMembers').child($groupId).child(auth.uid).exists() || root.child('groups').child($groupId).child('creatorId').val() === auth.uid || root.child('admins').child(auth.uid).exists() || auth.token.admin == true)"
+          ".read": "auth != null && (auth.uid === $userId || root.child('groupMembers').child($groupId).child(auth.uid).exists() || root.child('groups').child($groupId).child('creatorId').val() === auth.uid || root.child('admins').child(auth.uid).exists() || auth.token.admin == true)",
+          ".write": "auth != null && (auth.uid === $userId || root.child('groups').child($groupId).child('creatorId').val() === auth.uid || root.child('admins').child(auth.uid).exists() || auth.token.admin == true)"
         }
       }
     },
     "groupInvites": {
-      ".read": "auth != null",
       "$inviteToken": {
         ".read": "auth != null",
-        ".write": "auth != null"
+        ".write": "auth != null && ((!data.exists() && newData.child('createdBy').val() === auth.uid) || (data.exists() && data.child('createdBy').val() === auth.uid && (!newData.exists() || newData.child('createdBy').val() === auth.uid)))"
       }
     }
   }
