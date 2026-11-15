@@ -22,7 +22,7 @@ service cloud.firestore {
 
     // User Profile Data (Self-escalation strictly blocked)
     match /users/{userId} {
-      allow read: if isAuthenticated();
+      allow read: if isOwner(userId) || isAdmin();
       allow create: if isOwner(userId) && (!request.resource.data.keys().hasAny(['role']) || request.resource.data.role != 'admin') || isAdmin();
       allow update: if isOwner(userId) && (!request.resource.data.keys().hasAny(['role']) || (resource != null && request.resource.data.role == resource.data.role)) || isAdmin();
       allow delete: if isAdmin();
