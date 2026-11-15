@@ -607,6 +607,13 @@ class CampusFlowViewModel(application: Application) : AndroidViewModel(applicati
     }
 
     init {
+        // Purge legacy plaintext passwords left by earlier app versions.
+        val legacyCredentialKeys = prefs.all.keys.filter { it.startsWith("local_user_") }
+        if (legacyCredentialKeys.isNotEmpty()) {
+            val cleanup = prefs.edit()
+            legacyCredentialKeys.forEach { cleanup.remove(it) }
+            cleanup.apply()
+        }
         setupNetworkCallback()
         viewModelScope.launch {
             userPreferencesRepository.communicationStyleFlow.collect { style ->
@@ -1712,91 +1719,80 @@ class CampusFlowViewModel(application: Application) : AndroidViewModel(applicati
     }
 
     fun getStoredPasswordForEmail(email: String): String? {
+        // Remove any legacy plaintext credential when this account is selected.
         val userEmail = email.trim().lowercase()
-        return prefs.getString("local_user_$userEmail", null)
+        prefs.edit().remove("local_user_$userEmail").apply()
+        return null
     }
 
     suspend fun loginWithGoogle(emailOrToken: String, password: String? = null): AuthResult {
         val userEmail = emailOrToken.trim().lowercase()
-
-        // Clean previous user's local database & profile state for isolation
-        try { repository.clearAllUserData() } catch (e: Exception) { Log.e("CampusFlowVM", "Data clear failed", e) }
-        clearProfileState(userEmail)
-
-        // Store password locally for seamless cross-method login
-        if (!password.isNullOrBlank()) {
-            prefs.edit().putString("local_user_$userEmail", password).apply()
-            Log.d("CampusFlowVM", "Saved password for Google account: $userEmail")
-        }
-
         val authInstance = auth
-        if (authInstance != null) {
-            // If password is provided and user email exists, attempt to register or sign in with Firebase Auth
-            if (!password.isNullOrBlank() && userEmail.contains("@")) {
-                try {
-                    com.example.ui.auth.FirebaseModularSDK.createUserWithEmailAndPassword(authInstance, userEmail, password)
-                    Log.d("CampusFlowVM", "Created Firebase Auth email/password account for Google user: $userEmail")
-                } catch (e: Exception) {
-                    try {
-                        com.example.ui.auth.FirebaseModularSDK.signInWithEmailAndPassword(authInstance, userEmail, password)
-                        Log.d("CampusFlowVM", "Signed in with Firebase Auth email/password for Google user: $userEmail")
-                    } catch (e2: Exception) {
-                        Log.d("CampusFlowVM", "Firebase Auth credential sync note: ${e2.message}")
-                    }
-                }
-            }
+            ?: return AuthResult.Error("Secure sign-in is unavailable. Please try again when Firebase is connected.")
 
-            if (!emailOrToken.contains("@") && emailOrToken.isNotEmpty()) {
-                try {
-                    // Ensure persistence is set to LOCAL
-                    com.example.ui.auth.FirebaseModularSDK.setPersistence(authInstance, "LOCAL")
-
-                    val credential = com.example.ui.auth.FirebaseModularSDK.googleCredential(emailOrToken)
-                    val result = com.example.ui.auth.FirebaseModularSDK.signInWithCredential(authInstance, credential)
-                    val firebaseEmail = result.user?.email ?: userEmail
-                    
-                    if (!password.isNullOrBlank()) {
-                        prefs.edit().putString("local_user_$firebaseEmail", password).apply()
-                    }
-
-                    _currentUser.value = firebaseEmail
-                    prefs.edit().putString("logged_in_user", firebaseEmail).putBoolean("has_completed_onboarding", true).commit()
-                    _isGuest.value = false
-                    _launchState.value = AppLaunchState.Main
-                    
-                    registerUserInAdminDatabase(firebaseEmail)
-                    sendAdminNotificationOnRegistration(firebaseEmail, "Google")
-                    createUniqueProfileInFirestore(firebaseEmail)
-
-                    // Sync/Load existing backup from Cloud Firestore on login
-                    fetchFromFirestore()
-                    setupRealtimeStudentDataSync(firebaseEmail)
-                    
-                    return AuthResult.Success(firebaseEmail)
-                } catch (e: Exception) {
-                    Log.e("Firebase", "Modular SDK Google Sign-In failed, falling back to local registration", e)
-                }
-            }
+        if (userEmail.isBlank()) {
+            return AuthResult.Error("A valid account is required.")
+        }
+        if (userEmail.contains("@") && password.isNullOrBlank()) {
+            return AuthResult.Error("Enter your CampusFlow password to continue.")
         }
 
-        _currentUser.value = userEmail
-        prefs.edit().putString("logged_in_user", userEmail).putBoolean("has_completed_onboarding", true).commit()
+        // Never persist account passwords locally. Firebase Authentication owns credentials.
+        val authenticatedUser = try {
+            if (userEmail.contains("@")) {
+                try {
+                    com.example.ui.auth.FirebaseModularSDK.createUserWithEmailAndPassword(
+                        authInstance, userEmail, password!!
+                    )
+                } catch (createError: Exception) {
+                    // Existing accounts authenticate here. If both operations fail, deny access.
+                    com.example.ui.auth.FirebaseModularSDK.signInWithEmailAndPassword(
+                        authInstance, userEmail, password!!
+                    )
+                }
+            } else {
+                com.example.ui.auth.FirebaseModularSDK.setPersistence(authInstance, "LOCAL")
+                val credential = com.example.ui.auth.FirebaseModularSDK.googleCredential(emailOrToken)
+                com.example.ui.auth.FirebaseModularSDK.signInWithCredential(authInstance, credential)
+            }
+        } catch (e: Exception) {
+            Log.e("CampusFlowVM", "Firebase authentication failed; local fallback is disabled.", e)
+            return AuthResult.Error("Sign-in failed. Check your password and internet connection.")
+        }
+
+        val firebaseEmail = authenticatedUser.user?.email?.trim()?.lowercase()
+            ?: return AuthResult.Error("Firebase did not return a verified account.")
+
+        // Clear old account data only after authentication succeeds.
+        try {
+            repository.clearAllUserData()
+        } catch (e: Exception) {
+            Log.e("CampusFlowVM", "Data clear failed after authentication", e)
+        }
+        clearProfileState(firebaseEmail)
+
+        _currentUser.value = firebaseEmail
+        prefs.edit()
+            .putString("logged_in_user", firebaseEmail)
+            .putBoolean("has_completed_onboarding", true)
+            .apply()
         _isGuest.value = false
         _launchState.value = AppLaunchState.Main
-        registerUserInAdminDatabase(userEmail)
-        sendAdminNotificationOnRegistration(userEmail, "Google")
-        createUniqueProfileInFirestore(userEmail)
+
+        registerUserInAdminDatabase(firebaseEmail)
+        sendAdminNotificationOnRegistration(firebaseEmail, "Account")
+        createUniqueProfileInFirestore(firebaseEmail)
         fetchFromFirestore()
-        setupRealtimeStudentDataSync(userEmail)
-        return AuthResult.Success(userEmail)
+        setupRealtimeStudentDataSync(firebaseEmail)
+        return AuthResult.Success(firebaseEmail)
     }
 
     fun setAccountPassword(password: String): Boolean {
         val userEmail = _currentUser.value ?: return false
         if (password.length < 6) return false
-        prefs.edit().putString("local_user_$userEmail", password).commit()
         val authInstance = auth
-        if (authInstance?.currentUser != null) {
+        if (authInstance?.currentUser == null) return false
+        if (authInstance.currentUser != null) {
             try {
                 authInstance.currentUser?.updatePassword(password)
             } catch (e: Exception) {
