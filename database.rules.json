@@ -98,7 +98,7 @@
       ".read": "auth != null",
       "$groupId": {
         ".read": "auth != null",
-        ".write": "auth != null && (!data.exists() || data.child('creatorId').val() === auth.uid || root.child('admins').child(auth.uid).exists() || auth.token.admin == true || root.child('groupMembers').child($groupId).child(auth.uid).exists())"
+        ".write": "auth != null && ((!data.exists() && newData.child('creatorId').val() === auth.uid) || data.child('creatorId').val() === auth.uid || root.child('admins').child(auth.uid).exists() || auth.token.admin == true || (root.child('groupMembers').child($groupId).child(auth.uid).exists() && newData.child('id').val() === data.child('id').val() && newData.child('name').val() === data.child('name').val() && newData.child('description').val() === data.child('description').val() && newData.child('image').val() === data.child('image').val() && newData.child('creatorId').val() === data.child('creatorId').val() && newData.child('creatorName').val() === data.child('creatorName').val() && newData.child('creatorEmail').val() === data.child('creatorEmail').val() && newData.child('createdAt').val() === data.child('createdAt').val() && newData.child('inviteToken').val() === data.child('inviteToken').val() && newData.child('memberCount').isNumber() && (newData.child('memberCount').val() === data.child('memberCount').val() + 1 || newData.child('memberCount').val() === data.child('memberCount').val() - 1)))"
       }
     },
     "groupMembers": {
