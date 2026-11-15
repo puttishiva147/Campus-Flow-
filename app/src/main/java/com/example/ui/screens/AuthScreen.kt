@@ -144,9 +144,9 @@ fun AuthScreen(
                     scope.launch {
                         val authRes = viewModel.loginWithGoogle(googleEmail, existingPass)
                         if (authRes is com.example.ui.viewmodel.AuthResult.Success) {
-                            successMessage = "Signed in with Google as $googleEmail!"
+                            successMessage = "Signed in to CampusFlow as $googleEmail!"
                         } else {
-                            errorMessage = "Google Sign-In failed."
+                            errorMessage = "Secure sign-in failed. Check your password and connection."
                         }
                         isGoogleLoading = false
                     }
@@ -1019,9 +1019,9 @@ fun AuthScreen(
                             if (res is com.example.ui.viewmodel.AuthResult.Success) {
                                 com.example.ui.components.PremiumFeedback.playChime(context, com.example.ui.components.ChimeType.SUCCESS)
                                 com.example.ui.components.PremiumFeedback.triggerHaptic(context, 35)
-                                successMessage = "Signed in with Google as $trimmedEmail!"
+                                successMessage = "Signed in to CampusFlow as $trimmedEmail!"
                             } else {
-                                errorMessage = "Google Sign-In failed."
+                                errorMessage = "Secure sign-in failed. Check your password and connection."
                             }
                             isGoogleLoading = false
                         }
@@ -1034,7 +1034,7 @@ fun AuthScreen(
                         .heightIn(min = 48.dp)
                         .testTag("google_submit_button")
                 ) {
-                    Text("Continue with Google & Password", fontWeight = FontWeight.Bold, fontSize = 13.sp, maxLines = 2, softWrap = true, textAlign = TextAlign.Center)
+                    Text("Continue with selected account", fontWeight = FontWeight.Bold, fontSize = 13.sp, maxLines = 2, softWrap = true, textAlign = TextAlign.Center)
                 }
             },
             dismissButton = {
@@ -1070,7 +1070,7 @@ fun AuthScreen(
                     )
                     Spacer(modifier = Modifier.height(8.dp))
                     Text(
-                        text = "Google Account Verified",
+                        text = "Google Account Selected",
                         fontSize = 18.sp,
                         fontWeight = FontWeight.Bold,
                         color = ApplePrimary,
@@ -1100,7 +1100,7 @@ fun AuthScreen(
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
                     Text(
-                        text = "Create an app-specific password to finish setting up your CampusFlow account.",
+                        text = "Enter your existing CampusFlow password, or choose a new one if this is your first sign-in. Firebase checks it securely; this app will not save it on your phone.",
                         fontSize = 12.sp,
                         color = AppleSecondary,
                         textAlign = TextAlign.Center
@@ -1205,9 +1205,9 @@ fun AuthScreen(
                             if (res is com.example.ui.viewmodel.AuthResult.Success) {
                                 com.example.ui.components.PremiumFeedback.playChime(context, com.example.ui.components.ChimeType.SUCCESS)
                                 com.example.ui.components.AppleHapticFeedback.notification(context, com.example.ui.components.HapticNotification.SUCCESS)
-                                successMessage = "Signed in with Google as $googleEmail!"
+                                successMessage = "Signed in to CampusFlow as $googleEmail!"
                             } else {
-                                errorMessage = "Google Sign-In failed."
+                                errorMessage = "Secure sign-in failed. Check your password and connection."
                             }
                             isGoogleLoading = false
                         }
@@ -1220,7 +1220,7 @@ fun AuthScreen(
                         .heightIn(min = 48.dp)
                         .testTag("verified_google_submit_button")
                 ) {
-                    Text("Complete Google Sign-In", fontWeight = FontWeight.Bold, fontSize = 13.sp, maxLines = 2, softWrap = true, textAlign = TextAlign.Center)
+                    Text("Continue securely", fontWeight = FontWeight.Bold, fontSize = 13.sp, maxLines = 2, softWrap = true, textAlign = TextAlign.Center)
                 }
             },
             dismissButton = {
