@@ -1575,76 +1575,42 @@ class CampusFlowViewModel(application: Application) : AndroidViewModel(applicati
         if (isRateLimited) {
             return AuthResult.Error("Too many attempts. Rate limit active. Please try again in $remainingSec seconds.")
         }
-
         if (email.isBlank() || pass.length < 6) {
             recordFailedAuthAttempt()
             return AuthResult.Error("Email cannot be blank and password must be at least 6 characters.")
         }
         val userEmail = email.trim().lowercase()
-
         if (com.example.ui.auth.AdminAuthSecurity.isReservedAdminIdentity(userEmail)) {
-            return AuthResult.Error("Registration for '$userEmail' is restricted. Administrative identities cannot be registered as standard student accounts.")
+            return AuthResult.Error("Registration for this administrative identity is restricted.")
         }
-
-        // Clean previous user's local database & profile state for isolation
-        try { repository.clearAllUserData() } catch (e: Exception) { Log.e("CampusFlowVM", "Data clear failed", e) }
-        clearProfileState(userEmail)
-
-        // 1. Check if user already exists locally
-        val existingPass = prefs.getString("local_user_$userEmail", null)
-        if (existingPass != null) {
-            recordFailedAuthAttempt()
-            return AuthResult.Error("An account with this email already exists.")
-        }
-
-        // 2. Try Firebase Auth using Modular SDK (v9+) Wrapper
         val authInstance = auth
-        if (authInstance != null) {
-            try {
-                // Ensure persistence is set to LOCAL
-                com.example.ui.auth.FirebaseModularSDK.setPersistence(authInstance, "LOCAL")
+            ?: return AuthResult.Error("Secure registration is unavailable. Connect to Firebase and try again.")
 
-                val result = com.example.ui.auth.FirebaseModularSDK.createUserWithEmailAndPassword(
-                    authInstance,
-                    email.trim(),
-                    pass
-                )
-                val finalEmail = result.user?.email ?: userEmail
-                
-                // Store locally too as backup
-                prefs.edit().putString("local_user_$userEmail", pass).apply()
-                
-                // Update authentication state triggers which automatically routes users to dashboard via CampusFlowApp recomposition
-                _currentUser.value = finalEmail
-                prefs.edit().putString("logged_in_user", finalEmail).putBoolean("has_completed_onboarding", true).commit()
-                _isGuest.value = false
-                _launchState.value = AppLaunchState.Main
-                
-                // Register user document in admin database & create unique clean profile doc in Firestore
-                registerUserInAdminDatabase(finalEmail)
-                sendAdminNotificationOnRegistration(finalEmail, "Email")
-                createUniqueProfileInFirestore(finalEmail)
-                setupRealtimeStudentDataSync(finalEmail)
-
-                isFirstSyncChecked = true
-                resetAuthRateLimit()
-                
-                return AuthResult.Success(finalEmail)
-            } catch (e: Exception) {
-                Log.e("Firebase", "Modular SDK registration failed, falling back to local registration", e)
-            }
+        val result = try {
+            com.example.ui.auth.FirebaseModularSDK.setPersistence(authInstance, "LOCAL")
+            com.example.ui.auth.FirebaseModularSDK.createUserWithEmailAndPassword(authInstance, userEmail, pass)
+        } catch (e: Exception) {
+            Log.e("Firebase", "Firebase registration failed; local account fallback is disabled.", e)
+            recordFailedAuthAttempt()
+            return AuthResult.Error("Registration failed. Check your connection or whether this email is already registered.")
         }
+        val finalEmail = result.user?.email?.trim()?.lowercase()
+            ?: return AuthResult.Error("Firebase did not return a verified account.")
 
-        // 3. Local database registration fallback
-        prefs.edit().putString("local_user_$userEmail", pass).putString("logged_in_user", userEmail).putBoolean("has_completed_onboarding", true).commit()
-        _currentUser.value = userEmail
+        // Do not erase another user's local data until Firebase has authenticated this account.
+        try { repository.clearAllUserData() } catch (e: Exception) { Log.e("CampusFlowVM", "Data clear failed after registration", e) }
+        clearProfileState(finalEmail)
+        _currentUser.value = finalEmail
+        prefs.edit().putString("logged_in_user", finalEmail).putBoolean("has_completed_onboarding", true).commit()
         _isGuest.value = false
         _launchState.value = AppLaunchState.Main
-        registerUserInAdminDatabase(userEmail)
-        sendAdminNotificationOnRegistration(userEmail, "Email")
-        createUniqueProfileInFirestore(userEmail)
+        registerUserInAdminDatabase(finalEmail)
+        sendAdminNotificationOnRegistration(finalEmail, "Email")
+        createUniqueProfileInFirestore(finalEmail)
+        setupRealtimeStudentDataSync(finalEmail)
+        isFirstSyncChecked = true
         resetAuthRateLimit()
-        return AuthResult.Success(userEmail)
+        return AuthResult.Success(finalEmail)
     }
 
     suspend fun login(email: String, pass: String): AuthResult {
@@ -1652,77 +1618,41 @@ class CampusFlowViewModel(application: Application) : AndroidViewModel(applicati
         if (isRateLimited) {
             return AuthResult.Error("Too many failed attempts. Rate limit active. Please try again in $remainingSec seconds.")
         }
-
         if (email.isBlank() || pass.isBlank()) {
             recordFailedAuthAttempt()
             return AuthResult.Error("Email and Password cannot be blank.")
         }
         val userEmail = email.trim().lowercase()
-
-        // Clean previous user's local database & profile state for isolation
-        try { repository.clearAllUserData() } catch (e: Exception) { Log.e("CampusFlowVM", "Data clear failed", e) }
-        clearProfileState(userEmail)
-
-        // 1. Try Firebase Auth using Modular SDK (v9+) Wrapper
         val authInstance = auth
-        if (authInstance != null) {
-            try {
-                // Ensure persistence is set to LOCAL
-                com.example.ui.auth.FirebaseModularSDK.setPersistence(authInstance, "LOCAL")
+            ?: return AuthResult.Error("Secure sign-in is unavailable. Connect to Firebase and try again.")
 
-                val result = com.example.ui.auth.FirebaseModularSDK.signInWithEmailAndPassword(
-                    authInstance,
-                    email.trim(),
-                    pass
-                )
-                val finalEmail = result.user?.email ?: userEmail
-                
-                // Keep local credentials in sync
-                prefs.edit().putString("local_user_$userEmail", pass).commit()
-                
-                // Update state trigger routing users to dashboard instantly
-                _currentUser.value = finalEmail
-                prefs.edit().putString("logged_in_user", finalEmail).putBoolean("has_completed_onboarding", true).commit()
-                _isGuest.value = false
-                _launchState.value = AppLaunchState.Main
-                
-                registerUserInAdminDatabase(finalEmail)
-                sendAdminNotificationOnLogin(finalEmail)
-
-                // Sync/Load existing backup from Cloud Firestore on login
-                fetchFromFirestore()
-                setupRealtimeStudentDataSync(finalEmail)
-                resetAuthRateLimit()
-                
-                return AuthResult.Success(finalEmail)
-            } catch (e: Exception) {
-                Log.e("Firebase", "Modular SDK login failed, checking local database fallback", e)
-            }
+        val result = try {
+            com.example.ui.auth.FirebaseModularSDK.setPersistence(authInstance, "LOCAL")
+            com.example.ui.auth.FirebaseModularSDK.signInWithEmailAndPassword(authInstance, userEmail, pass)
+        } catch (e: Exception) {
+            Log.e("Firebase", "Firebase sign-in failed; local credential fallback is disabled.", e)
+            val lockTime = recordFailedAuthAttempt()
+            return AuthResult.Error(
+                if (lockTime > 0) "Too many failed attempts. Try again in $lockTime seconds."
+                else "Incorrect email or password. Please try again."
+            )
         }
+        val finalEmail = result.user?.email?.trim()?.lowercase()
+            ?: return AuthResult.Error("Firebase did not return a verified account.")
 
-        // 2. Check local accounts registry & Admin credential verification
-        val isTargetAdmin = com.example.ui.auth.AdminAuthSecurity.isMainAdminUsername(userEmail)
-        val storedPassword = prefs.getString("local_user_$userEmail", null)
-
-        if (isTargetAdmin) {
-            // Never grant admin access from locally stored/plaintext passwords or hardcoded fallbacks.
-            // Admin access must be established through successful Firebase Authentication and server-side role claims.
-            return AuthResult.Error("Admin sign-in requires verified Firebase Authentication. Local credential fallback is disabled.")
-        }
-
-        val lockTime = recordFailedAuthAttempt()
-        return if (lockTime > 0) {
-            AuthResult.Error("Too many failed login attempts. Rate limit triggered for $lockTime seconds.")
-        } else {
-            AuthResult.Error("Incorrect email or password. Please try again.")
-        }
-    }
-
-    fun getStoredPasswordForEmail(email: String): String? {
-        // Remove any legacy plaintext credential when this account is selected.
-        val userEmail = email.trim().lowercase()
-        prefs.edit().remove("local_user_$userEmail").apply()
-        return null
+        // Keep user data isolated, but only after Firebase has authenticated the account.
+        try { repository.clearAllUserData() } catch (e: Exception) { Log.e("CampusFlowVM", "Data clear failed after sign-in", e) }
+        clearProfileState(finalEmail)
+        _currentUser.value = finalEmail
+        prefs.edit().putString("logged_in_user", finalEmail).putBoolean("has_completed_onboarding", true).commit()
+        _isGuest.value = false
+        _launchState.value = AppLaunchState.Main
+        registerUserInAdminDatabase(finalEmail)
+        sendAdminNotificationOnLogin(finalEmail)
+        fetchFromFirestore()
+        setupRealtimeStudentDataSync(finalEmail)
+        resetAuthRateLimit()
+        return AuthResult.Success(finalEmail)
     }
 
     suspend fun loginWithGoogle(emailOrToken: String, password: String? = null): AuthResult {
