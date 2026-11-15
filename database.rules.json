@@ -75,8 +75,11 @@
       }
     },
     "invoices": {
-      ".read": "auth != null",
-      ".write": "auth != null && (root.child('admins').child(auth.uid).exists() || auth.token.admin == true)"
+      ".read": "auth != null && (root.child('admins').child(auth.uid).exists() || auth.token.admin == true || (query.orderByChild == 'userEmail' && query.equalTo == auth.token.email))",
+      ".write": "auth != null && (root.child('admins').child(auth.uid).exists() || auth.token.admin == true)",
+      ".indexOn": [
+        "userEmail"
+      ]
     },
     "admins": {
       ".read": "auth != null && (root.child('admins').child(auth.uid).exists() || auth.token.admin == true)",
