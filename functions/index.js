@@ -217,15 +217,27 @@ exports.callGeminiAI = functions.https.onCall(async (data, context) => {
   const userId = context.auth.uid;
   const now = Date.now();
   const rateRef = db.collection("rate_limits").doc(`${userId}_callGeminiAI`);
-  const rateDoc = await rateRef.get();
-  if (rateDoc.exists && (now - (rateDoc.data().timestamp || 0) < 2000)) {
-    throw new functions.https.HttpsError("resource-exhausted", "Rate limit exceeded. Please wait 2 seconds.");
-  }
-  await rateRef.set({ timestamp: now });
+  await db.runTransaction(async (transaction) => {
+    const rateDoc = await transaction.get(rateRef);
+    if (rateDoc.exists && (now - (rateDoc.data().timestamp || 0) < 2000)) {
+      throw new functions.https.HttpsError("resource-exhausted", "Rate limit exceeded. Please wait 2 seconds.");
+    }
+    transaction.set(rateRef, { timestamp: now });
+  });
 
+  if (!data || typeof data !== "object") {
+    throw new functions.https.HttpsError("invalid-argument", "A valid AI request is required.");
+  }
   const { contents, generationConfig, systemInstruction } = data;
-  if (!contents || !Array.isArray(contents)) {
-    throw new functions.https.HttpsError("invalid-argument", "Valid contents array required.");
+  if (!Array.isArray(contents) || contents.length === 0 || contents.length > 30) {
+    throw new functions.https.HttpsError("invalid-argument", "Contents must contain between 1 and 30 items.");
+  }
+  const serializedRequest = JSON.stringify({ contents, generationConfig, systemInstruction });
+  if (serializedRequest.length > 256 * 1024) {
+    throw new functions.https.HttpsError("invalid-argument", "AI request is too large.");
+  }
+  if (generationConfig && Number(generationConfig.maxOutputTokens || 0) > 4096) {
+    throw new functions.https.HttpsError("invalid-argument", "Requested output token limit is too high.");
   }
 
   const apiKey = process.env.GEMINI_API_KEY || functions.config().gemini?.key || "";
