@@ -54,3 +54,14 @@ Campus Flow is under active development. Features and documentation may evolve a
 <sub>© Campus Flow · All rights reserved to their respective owners.</sub>
 
 </div>
+
+---
+
+## Ownership and credits
+
+- **Project owner / creator:** Shiva Putti
+- **GitHub:** [@puttishiva147](https://github.com/puttishiva147)
+- **Repository:** [puttishiva147/Campus-Flow-](https://github.com/puttishiva147/Campus-Flow-)
+- **Documentation reviewed:** 15 November 2026
+
+Repository creation time and latest source update are maintained by GitHub repository metadata and commit history. The documentation review date above is not a substitute for either timestamp. Third-party libraries, APIs, trademarks and platform components retain their respective owners' rights and licence terms.
