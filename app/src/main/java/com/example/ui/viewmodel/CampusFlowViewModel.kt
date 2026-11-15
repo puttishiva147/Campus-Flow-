@@ -112,7 +112,9 @@ class CampusFlowViewModel(application: Application) : AndroidViewModel(applicati
     private val _currentUser = MutableStateFlow<String?>(
         run {
             val savedUser = prefs.getString("logged_in_user", null)
-            if (!savedUser.isNullOrBlank()) {
+            // Only restore the explicit offline guest identity from local storage.
+            // All normal accounts must come from Firebase's persisted authenticated session.
+            if (savedUser == "local.student@campusflow.edu") {
                 savedUser
             } else {
                 try {
@@ -649,13 +651,13 @@ class CampusFlowViewModel(application: Application) : AndroidViewModel(applicati
                             registerUserInAdminDatabase(email)
                             fetchFromFirestore()
                         }
+                    } else if (_isGuest.value) {
+                        _currentUser.value = prefs.getString("logged_in_user", null)
+                            ?.takeIf { it == "local.student@campusflow.edu" }
                     } else {
-                        val savedUser = prefs.getString("logged_in_user", null)
-                        if (!savedUser.isNullOrBlank()) {
-                            _currentUser.value = savedUser
-                        } else if (!_isGuest.value) {
-                            _currentUser.value = null
-                        }
+                        // A saved email alone is never proof of authentication.
+                        _currentUser.value = null
+                        prefs.edit().remove("logged_in_user").apply()
                     }
                 }
             }
