@@ -236,13 +236,15 @@ class CampusGroupRepository(
      * Member leaves the group.
      */
     suspend fun leaveGroup(groupId: String, userId: String): Result<Unit> = runCatching {
-        groupMembersRef.child(groupId).child(userId).removeValue().await()
-        userGroupsRef.child(userId).child(groupId).removeValue().await()
-
+        // Update the member count while the caller is still a member; rules permit only
+        // this single-field change for ordinary members.
         val groupSnap = groupsRef.child(groupId).get().await()
         val currentCount = (groupSnap.child("memberCount").value as? Number)?.toInt() ?: 1
         val newCount = (currentCount - 1).coerceAtLeast(0)
         groupsRef.child(groupId).child("memberCount").setValue(newCount).await()
+
+        groupMembersRef.child(groupId).child(userId).removeValue().await()
+        userGroupsRef.child(userId).child(groupId).removeValue().await()
     }
 
     /**
