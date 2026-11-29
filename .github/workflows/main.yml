@@ -1,4 +1,5 @@
 name: Build Campus Flow APK
+# Fresh export run: APK artifact is retained for direct retrieval.
 
 on:
   workflow_dispatch:
