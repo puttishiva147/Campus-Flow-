@@ -50,7 +50,6 @@ import java.io.FileOutputStream
 @Composable
 fun NotesPlannerScreen(
     viewModel: CampusFlowViewModel,
-    onNavigateToSubscription: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
