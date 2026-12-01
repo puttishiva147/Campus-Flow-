@@ -1,6 +1,8 @@
 package com.example.ui.screens
 
 import android.content.Context
+import android.content.Intent
+import android.net.Uri
 import androidx.compose.animation.*
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -33,6 +35,8 @@ import com.example.ui.components.PremiumFeedback
 import com.example.ui.components.ChimeType
 import com.example.ui.theme.*
 import com.example.ui.viewmodel.CampusFlowViewModel
+import com.google.firebase.functions.FirebaseFunctions
+import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
 import java.util.*
@@ -62,8 +66,6 @@ fun SubscriptionScreen(
 
     var selectedPlanForCheckout by remember { mutableStateOf<SubscriptionPlan?>(null) }
     var showPaymentGatewayModal by remember { mutableStateOf(false) }
-    var selectedPaymentMethod by remember { mutableStateOf("UPI / Instant Transfer") }
-    var transactionUtrInput by remember { mutableStateOf("") }
     var isProcessingPayment by remember { mutableStateOf(false) }
     var checkoutErrorMessage by remember { mutableStateOf("") }
 
@@ -202,7 +204,7 @@ fun SubscriptionScreen(
         val plan = selectedPlanForCheckout!!
         val config = paymentGatewayConfig ?: PaymentGatewayConfig()
         val basePrice = if (selectedBillingCycle == "Yearly") plan.yearlyPrice else plan.monthlyPrice
-        val finalPrice = (basePrice - appliedDiscountAmount).coerceAtLeast(0.0)
+        val finalPrice = basePrice
         val currencySymbol = config.currency
 
         AlertDialog(
@@ -249,114 +251,24 @@ fun SubscriptionScreen(
                     }
 
                     item {
-                        Text("Select Payment Gateway Channel:", fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = AppleTextPrimary)
-                    }
-
-                    val availableMethods = mutableListOf<Pair<String, androidx.compose.ui.graphics.vector.ImageVector>>()
-                    if (config.isUpiEnabled || config.isGooglePayEnabled || config.isPhonePeEnabled || config.isPaytmEnabled) {
-                        availableMethods.add("UPI / Instant Transfer" to Icons.Default.QrCode)
-                    }
-                    if (config.isCardsEnabled) {
-                        availableMethods.add("Credit / Debit Card" to Icons.Default.CreditCard)
-                    }
-                    if (config.isNetBankingEnabled) {
-                        availableMethods.add("Net Banking" to Icons.Default.AccountBalance)
-                    }
-
-                    items(availableMethods) { (method, icon) ->
                         Surface(
-                            onClick = { selectedPaymentMethod = method },
+                            color = AppleSurface,
                             shape = RoundedCornerShape(12.dp),
-                            color = if (selectedPaymentMethod == method) ApplePrimary.copy(alpha = 0.15f) else AppleSurface,
-                            border = androidx.compose.foundation.BorderStroke(
-                                1.dp,
-                                if (selectedPaymentMethod == method) ApplePrimary else AppleBorderLight
-                            ),
+                            border = androidx.compose.foundation.BorderStroke(1.dp, AppleBorderLight),
                             modifier = Modifier.fillMaxWidth()
                         ) {
                             Row(
                                 modifier = Modifier.padding(12.dp),
                                 verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(12.dp)
+                                horizontalArrangement = Arrangement.spacedBy(10.dp)
                             ) {
-                                Icon(icon, contentDescription = null, tint = if (selectedPaymentMethod == method) ApplePrimary else AppleSecondary)
-                                Text(method, fontSize = 13.sp, fontWeight = FontWeight.Medium, color = AppleTextPrimary, modifier = Modifier.weight(1f))
-                                if (selectedPaymentMethod == method) {
-                                    Icon(Icons.Default.CheckCircle, contentDescription = "Selected", tint = ApplePrimary)
-                                }
-                            }
-                        }
-                    }
-
-                    if (selectedPaymentMethod.startsWith("UPI")) {
-                        item {
-                            Surface(
-                                color = AppleSurface,
-                                shape = RoundedCornerShape(12.dp),
-                                border = androidx.compose.foundation.BorderStroke(1.dp, ApplePrimary.copy(alpha = 0.4f)),
-                                modifier = Modifier.fillMaxWidth()
-                            ) {
-                                Column(modifier = Modifier.padding(12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                                    Text("Official Merchant UPI VPA:", fontSize = 12.sp, color = AppleSecondary)
-                                    Text(config.upiVpa, fontSize = 16.sp, fontWeight = FontWeight.ExtraBold, color = ApplePrimary)
-                                    
-                                    Spacer(modifier = Modifier.height(8.dp))
-                                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                        Button(
-                                            onClick = {
-                                                try {
-                                                    val upiUri = android.net.Uri.parse("upi://pay?pa=${config.upiVpa}&pn=${config.merchantName}&am=$finalPrice&cu=INR&tn=${plan.name} Subscription")
-                                                    val intent = android.content.Intent(android.content.Intent.ACTION_VIEW, upiUri)
-                                                    context.startActivity(android.content.Intent.createChooser(intent, "Pay via UPI App"))
-                                                } catch (e: Exception) {
-                                                    android.widget.Toast.makeText(context, "No UPI apps found. Please copy UPI ID: ${config.upiVpa}", android.widget.Toast.LENGTH_LONG).show()
-                                                }
-                                            },
-                                            colors = ButtonDefaults.buttonColors(containerColor = ApplePrimary, contentColor = Color.Black),
-                                            shape = RoundedCornerShape(8.dp),
-                                            modifier = Modifier.weight(1f)
-                                        ) {
-                                            Icon(Icons.Default.OpenInNew, contentDescription = null, modifier = Modifier.size(16.dp))
-                                            Spacer(modifier = Modifier.width(4.dp))
-                                            Text("Launch UPI", fontSize = 12.sp, fontWeight = FontWeight.Bold)
-                                        }
-
-                                        OutlinedButton(
-                                            onClick = {
-                                                val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
-                                                val clip = android.content.ClipData.newPlainText("UPI ID", config.upiVpa)
-                                                clipboard.setPrimaryClip(clip)
-                                                android.widget.Toast.makeText(context, "UPI VPA Copied!", android.widget.Toast.LENGTH_SHORT).show()
-                                            },
-                                            shape = RoundedCornerShape(8.dp),
-                                            modifier = Modifier.weight(1f)
-                                        ) {
-                                            Icon(Icons.Default.ContentCopy, contentDescription = null, modifier = Modifier.size(16.dp))
-                                            Spacer(modifier = Modifier.width(4.dp))
-                                            Text("Copy VPA", fontSize = 12.sp)
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                    }
-
-                    item {
-                        Column {
-                            Text("Transaction Ref / UTR No (12 Digits):", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = AppleTextPrimary)
-                            Spacer(modifier = Modifier.height(4.dp))
-                            OutlinedTextField(
-                                value = transactionUtrInput,
-                                onValueChange = { transactionUtrInput = it },
-                                placeholder = { Text("e.g. 421890123456 or TXN_109283", fontSize = 13.sp) },
-                                singleLine = true,
-                                modifier = Modifier.fillMaxWidth().testTag("transaction_utr_input"),
-                                colors = OutlinedTextFieldDefaults.colors(
-                                    focusedBorderColor = ApplePrimary,
-                                    unfocusedBorderColor = AppleBorderLight
+                                Icon(Icons.Default.Lock, contentDescription = null, tint = ApplePrimary)
+                                Text(
+                                    "Secure Razorpay checkout. Payment is confirmed by the server; Premium activates only after a verified payment.",
+                                    fontSize = 12.sp,
+                                    color = AppleTextPrimary
                                 )
-                            )
-                            Text("Required for server-side webhook & duplicate prevention check", fontSize = 10.sp, color = AppleSecondary)
+                            }
                         }
                     }
 
@@ -379,29 +291,36 @@ fun SubscriptionScreen(
                 Button(
                     onClick = {
                         checkoutErrorMessage = ""
-                        if (transactionUtrInput.trim().length < 6) {
-                            checkoutErrorMessage = "Please enter a valid Transaction UTR / Ref (at least 6 digits)"
-                            return@Button
-                        }
                         isProcessingPayment = true
                         scope.launch {
-                            val (success, message) = viewModel.processAndVerifyPayment(
-                                planId = plan.id,
-                                billingCycle = selectedBillingCycle,
-                                paymentMethod = selectedPaymentMethod,
-                                transactionRef = transactionUtrInput,
-                                couponCode = couponInputCode
-                            )
-                            isProcessingPayment = false
-                            if (success) {
-                                PremiumFeedback.playChime(context, ChimeType.SUCCESS)
-                                AppleHapticFeedback.notification(context, HapticNotification.SUCCESS)
-                                android.widget.Toast.makeText(context, message, android.widget.Toast.LENGTH_LONG).show()
+                            try {
+                                val result = FirebaseFunctions.getInstance()
+                                    .getHttpsCallable("createRazorpayPaymentLink")
+                                    .call(
+                                        mapOf(
+                                            "planId" to plan.id,
+                                            "billingCycle" to selectedBillingCycle
+                                        )
+                                    ).await()
+                                val payload = result.data as? Map<*, *>
+                                    ?: throw IllegalStateException("Invalid payment response.")
+                                val checkoutUrl = payload["shortUrl"] as? String
+                                    ?: throw IllegalStateException("Payment provider did not return a checkout link.")
+                                context.startActivity(
+                                    Intent(Intent.ACTION_VIEW, Uri.parse(checkoutUrl))
+                                )
+                                android.widget.Toast.makeText(
+                                    context,
+                                    "Secure checkout opened. Your plan activates after Razorpay confirms payment.",
+                                    android.widget.Toast.LENGTH_LONG
+                                ).show()
                                 showPaymentGatewayModal = false
-                                transactionUtrInput = ""
-                            } else {
-                                checkoutErrorMessage = message
+                            } catch (e: Exception) {
+                                checkoutErrorMessage = e.message
+                                    ?: "Unable to start secure checkout. Please try again."
                                 PremiumFeedback.playChime(context, ChimeType.CLICK)
+                            } finally {
+                                isProcessingPayment = false
                             }
                         }
                     },
@@ -409,7 +328,7 @@ fun SubscriptionScreen(
                     colors = ButtonDefaults.buttonColors(containerColor = ApplePrimary, contentColor = Color(0xFF0C0C0E)),
                     modifier = Modifier.fillMaxWidth().testTag("confirm_payment_button")
                 ) {
-                    Text(if (isProcessingPayment) "Verifying Server Webhook..." else "Verify & Activate Membership", fontWeight = FontWeight.Bold)
+                    Text(if (isProcessingPayment) "Creating secure checkout..." else "Continue to secure payment", fontWeight = FontWeight.Bold)
                 }
             },
             dismissButton = {
