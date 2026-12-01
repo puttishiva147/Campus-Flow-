@@ -276,7 +276,6 @@ fun AdminDashboardScreen(
     val categories = listOf(
         CategoryTab("analytics", "Overview", Icons.Default.Analytics),
         CategoryTab("apk_releases", "App Updates", Icons.Default.SystemUpdate),
-        CategoryTab("subscriptions", "Plans & Payments", Icons.Default.CardMembership),
         CategoryTab("notifications", "Sign-ups", Icons.Default.NotificationsActive),
         CategoryTab("broadcasts", "Messages", Icons.Default.Campaign),
         CategoryTab("users", "Users", Icons.Default.People),
@@ -514,7 +513,6 @@ fun AdminDashboardScreen(
                     when (selectedCategory) {
                         "analytics" -> AnalyticsTab(viewModel = viewModel)
                         "apk_releases" -> UniversalApkDistributionTab(viewModel = viewModel)
-                        "subscriptions" -> SubscriptionsAdminTab(viewModel = viewModel)
                         "notifications" -> RegistrationAlertsTab(viewModel = viewModel)
                         "broadcasts" -> BroadcastsTab(viewModel = viewModel)
                         "users" -> UsersTab(viewModel = viewModel)
