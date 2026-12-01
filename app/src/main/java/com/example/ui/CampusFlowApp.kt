@@ -131,18 +131,6 @@ fun CampusFlowApp(
     val navBackStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = navBackStackEntry?.destination?.route ?: "dashboard"
 
-    val showPostUploadPaywall by viewModel.showPostUploadPaywall.collectAsState()
-
-    if (showPostUploadPaywall) {
-        com.example.ui.components.PostUploadPaywallPopup(
-            onDismiss = { viewModel.dismissPostUploadPaywall() },
-            onUpgradeClick = {
-                viewModel.dismissPostUploadPaywall()
-                navController.navigate("subscription")
-            }
-        )
-    }
-
     val targetNavigationRoute by viewModel.targetNavigationRoute.collectAsState()
 
     LaunchedEffect(targetNavigationRoute) {
@@ -178,7 +166,6 @@ fun CampusFlowApp(
                             "profile" -> "Profile"
                             "mail" -> "Messages"
                             "admin" -> "Admin"
-                            "subscription" -> "Membership"
                             "store" -> "Store Vault"
                             "attendance" -> "Attendance"
                             "planner" -> "Notes & Tasks"
@@ -223,7 +210,7 @@ fun CampusFlowApp(
                     }
                 },
                 navigationIcon = {
-                    if (currentRoute in listOf("subscription", "mail", "store", "attendance", "planner", "academic_privacy", "study_groups") || currentRoute.startsWith("study_group_chat")) {
+                    if (currentRoute in listOf("mail", "store", "attendance", "planner", "academic_privacy", "study_groups") || currentRoute.startsWith("study_group_chat")) {
                         IconButton(onClick = { navController.popBackStack() }) {
                             Icon(
                                 imageVector = Icons.Default.ArrowBack,
