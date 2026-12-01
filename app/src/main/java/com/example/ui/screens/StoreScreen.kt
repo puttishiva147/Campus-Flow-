@@ -163,8 +163,7 @@ fun StoreScreen(
                                         .clip(CircleShape)
                                         .background(
                                             Brush.linearGradient(
-                                                colors = if (isPremium) listOf(Color(0xFFFFD700), Color(0xFFFF8C00))
-                                                else listOf(ApplePrimary, Color(0xFF0055B8))
+                                                colors = listOf(ApplePrimary, Color(0xFF0055B8))
                                             )
                                         ),
                                     contentAlignment = Alignment.Center
