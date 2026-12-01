@@ -51,23 +51,13 @@ import java.util.*
 @Composable
 fun StoreScreen(
     viewModel: CampusFlowViewModel,
-    onNavigateToSubscription: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
-    val isPremium by viewModel.isPremiumUser.collectAsState()
-    val currentSub by viewModel.currentUserSubscription.collectAsState()
-    val plans by viewModel.subscriptionPlans.collectAsState()
     val files by viewModel.userStoreFiles.collectAsState()
     val uploadProgress by viewModel.storeUploadProgress.collectAsState()
     val uploadStatusMessage by viewModel.storeUploadStatusMessage.collectAsState()
     val errorMessage by viewModel.storeErrorMessage.collectAsState()
-
-    val activePlan = remember(plans, currentSub) {
-        plans.find { it.id.equals(currentSub?.planId, ignoreCase = true) && it.isActive }
-            ?: plans.firstOrNull { it.isActive }
-            ?: plans.firstOrNull()
-    }
 
     var searchQuery by remember { mutableStateOf("") }
     var selectedFilter by remember { mutableStateOf("ALL") } // ALL, PDF, IMAGE, DOC, PPT, TXT
@@ -91,8 +81,8 @@ fun StoreScreen(
     }
 
     // Quota limits calculations based on active subscription plan
-    val maxStorageBytes = (activePlan?.storageMbLimit?.toLong() ?: 10240L) * 1024L * 1024L
-    val maxSingleFileSize = (activePlan?.fileUploadMbLimit?.toLong() ?: 100L) * 1024L * 1024L
+    val maxStorageBytes = 10240L * 1024L * 1024L
+    val maxSingleFileSize = 100L * 1024L * 1024L
     val maxFileSizeFormatted = viewModel.formatStoreFileSize(maxSingleFileSize)
     val maxFileCount = 500
 
@@ -194,39 +184,24 @@ fun StoreScreen(
                                         color = AppleTextPrimary
                                     )
                                     Text(
-                                        text = if (isPremium) "Premium Storage Plan" else "Free Storage Plan",
+                                        text = "Free Storage — 10 GB",
                                         fontSize = 12.sp,
                                         color = AppleTextSecondary
                                     )
                                 }
                             }
 
-                            // Plan badge with upgrade CTA
                             Surface(
                                 shape = RoundedCornerShape(50),
-                                color = if (isPremium) Color(0xFFFFF3CD) else AppleSystemGray,
-                                modifier = Modifier
-                                    .clip(CircleShape)
-                                    .clickable { onNavigateToSubscription() }
+                                color = AppleSystemGray
                             ) {
-                                Row(
+                                Text(
+                                    text = "FREE",
                                     modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(4.dp)
-                                ) {
-                                    Icon(
-                                        imageVector = if (isPremium) Icons.Default.Star else Icons.Default.ArrowUpward,
-                                        contentDescription = null,
-                                        tint = if (isPremium) Color(0xFF856404) else ApplePrimary,
-                                        modifier = Modifier.size(14.dp)
-                                    )
-                                    Text(
-                                        text = if (isPremium) "10 GB Premium" else "Upgrade Plan",
-                                        fontSize = 11.sp,
-                                        fontWeight = FontWeight.Bold,
-                                        color = if (isPremium) Color(0xFF856404) else ApplePrimary
-                                    )
-                                }
+                                    fontSize = 11.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = ApplePrimary
+                                )
                             }
                         }
 
@@ -632,16 +607,8 @@ fun StoreScreen(
                     )
                 },
                 confirmButton = {
-                    Button(
-                        onClick = {
-                            viewModel.clearStoreError()
-                            onNavigateToSubscription()
-                        },
-                        colors = ButtonDefaults.buttonColors(containerColor = ApplePrimary)
-                    ) {
-                        Icon(Icons.Default.Star, contentDescription = null, modifier = Modifier.size(16.dp))
-                        Spacer(modifier = Modifier.width(4.dp))
-                        Text("Upgrade to Premium")
+                    TextButton(onClick = { viewModel.clearStoreError() }) {
+                        Text("OK")
                     }
                 },
                 dismissButton = {
