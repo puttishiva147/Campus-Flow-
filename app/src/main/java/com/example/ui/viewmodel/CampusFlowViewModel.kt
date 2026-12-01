@@ -5471,6 +5471,7 @@ class CampusFlowViewModel(application: Application) : AndroidViewModel(applicati
         }
     }
 
+    @Deprecated("Manual UTR submissions are disabled. Use the verified Razorpay checkout in SubscriptionScreen.")
     suspend fun processAndVerifyPayment(
         planId: String,
         billingCycle: String,
@@ -5478,122 +5479,10 @@ class CampusFlowViewModel(application: Application) : AndroidViewModel(applicati
         transactionRef: String,
         couponCode: String = ""
     ): Pair<Boolean, String> {
-        return withContext(Dispatchers.IO) {
-            try {
-                val cleanRef = transactionRef.trim()
-                if (cleanRef.length < 6) {
-                    return@withContext Pair(false, "Invalid Transaction Reference / UTR Number. Must be at least 6 digits.")
-                }
-
-                // Check for duplicate transaction references to prevent replay attacks
-                val existingInvoices = repository.dao.getUserInvoicesFlow().first()
-                if (existingInvoices.any { it.transactionRef.equals(cleanRef, ignoreCase = true) && it.status == "SUCCESS" }) {
-                    return@withContext Pair(false, "Duplicate Payment Rejected! UTR / Reference $cleanRef has already been redeemed.")
-                }
-
-                val plans = repository.dao.getAllSubscriptionPlans()
-                val targetPlan = plans.find { it.id == planId } ?: return@withContext Pair(false, "Selected subscription plan not found.")
-
-                var basePrice = if (billingCycle.equals("Yearly", true)) targetPlan.yearlyPrice else targetPlan.monthlyPrice
-                var discountAmount = 0.0
-
-                if (couponCode.isNotBlank()) {
-                    val coupon = repository.dao.getCouponByCode(couponCode.uppercase())
-                    if (coupon != null && coupon.isActive) {
-                        if (coupon.discountPercent > 0) {
-                            discountAmount = basePrice * (coupon.discountPercent / 100.0)
-                        } else if (coupon.flatDiscountAmount > 0) {
-                            discountAmount = coupon.flatDiscountAmount
-                        }
-                        basePrice = (basePrice - discountAmount).coerceAtLeast(0.0)
-                        repository.dao.insertCoupon(coupon.copy(usedCount = coupon.usedCount + 1))
-                    }
-                }
-
-                val config = repository.dao.getPaymentGatewayConfig() ?: PaymentGatewayConfig()
-                val activeEmail = _currentUser.value ?: "student@campus.edu"
-                val invId = "INV-2026-${System.currentTimeMillis().toString().takeLast(6)}"
-
-                val durationMs = when (billingCycle.lowercase()) {
-                    "quarterly" -> 90L * 24 * 3600 * 1000
-                    "yearly" -> 365L * 24 * 3600 * 1000
-                    "lifetime" -> 3650L * 24 * 3600 * 1000
-                    else -> 30L * 24 * 3600 * 1000
-                }
-
-                // 1. Create Pending Invoice
-                val pendingInvoice = SubscriptionInvoice(
-                    invoiceId = invId,
-                    userId = activeEmail,
-                    userEmail = activeEmail,
-                    planName = "${targetPlan.name} ($billingCycle)",
-                    amount = basePrice,
-                    currency = targetPlan.currency,
-                    taxAmount = basePrice * 0.18, // 18% GST
-                    discountAmount = discountAmount,
-                    paymentMethod = paymentMethod,
-                    status = "PENDING",
-                    transactionRef = cleanRef,
-                    gatewayProvider = config.provider,
-                    timestamp = System.currentTimeMillis()
-                )
-                repository.dao.insertInvoice(pendingInvoice)
-
-                // Sync Pending Transaction & Invoice to RTDB and Firestore
-                if (_isFirebaseInitialized.value) {
-                    try {
-                        val rtdb = com.google.firebase.database.FirebaseDatabase.getInstance().reference
-                        val firestore = com.google.firebase.firestore.FirebaseFirestore.getInstance()
-
-                        val invMap = mapOf<String, Any>(
-                            "invoiceId" to invId,
-                            "userId" to activeEmail,
-                            "userEmail" to activeEmail,
-                            "planName" to "${targetPlan.name} ($billingCycle)",
-                            "amount" to basePrice,
-                            "currency" to targetPlan.currency,
-                            "taxAmount" to (basePrice * 0.18),
-                            "discountAmount" to discountAmount,
-                            "paymentMethod" to paymentMethod,
-                            "status" to "PENDING",
-                            "transactionRef" to cleanRef,
-                            "gatewayProvider" to config.provider,
-                            "timestamp" to System.currentTimeMillis()
-                        )
-                        rtdb.child("invoices").child(invId).setValue(invMap)
-                        firestore.collection("invoices").document(invId).set(invMap)
-
-                        val txnMap = mapOf<String, Any>(
-                            "transactionId" to cleanRef,
-                            "userId" to activeEmail,
-                            "userEmail" to activeEmail,
-                            "planId" to targetPlan.id,
-                            "amount" to basePrice,
-                            "status" to "PENDING",
-                            "timestamp" to System.currentTimeMillis()
-                        )
-                        rtdb.child("transactions").child(cleanRef).setValue(txnMap)
-                        firestore.collection("transactions").document(cleanRef).set(txnMap)
-                    } catch (e: Exception) {
-                        Log.e("PaymentSync", "Error syncing pending payment to Firebase", e)
-                    }
-                }
-
-                sendAdminNotificationOnSubscription(
-                    email = activeEmail,
-                    planName = targetPlan.name,
-                    status = "PENDING",
-                    invoiceId = invId,
-                    amount = basePrice,
-                    billingCycle = billingCycle
-                )
-
-                Pair(true, "Payment submission received (Ref: $cleanRef). Status: PENDING. Membership will activate automatically upon admin verification.")
-            } catch (e: Exception) {
-                Log.e("PaymentVerification", "Payment submission exception", e)
-                Pair(false, "Payment submission failed: ${e.localizedMessage}")
-            }
-        }
+        return Pair(
+            false,
+            "Manual UTR/reference payments are disabled. Please use the secure Razorpay checkout."
+        )
     }
 
     fun approvePendingPayment(invoiceId: String) {
