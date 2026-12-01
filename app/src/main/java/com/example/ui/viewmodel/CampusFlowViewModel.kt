@@ -1728,7 +1728,7 @@ class CampusFlowViewModel(application: Application) : AndroidViewModel(applicati
         }
     }
 
-    fun setAccountPassword(password: String): Boolean {
+    suspend fun setAccountPassword(password: String): Boolean {
         val userEmail = _currentUser.value ?: return false
         if (password.length < 6) return false
         val authInstance = auth
