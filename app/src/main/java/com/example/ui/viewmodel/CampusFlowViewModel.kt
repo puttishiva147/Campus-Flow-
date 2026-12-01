@@ -3727,34 +3727,30 @@ class CampusFlowViewModel(application: Application) : AndroidViewModel(applicati
     // --- Admin User Actions ---
     fun updateUserRole(email: String, newRole: String) {
         if (!isAdmin || newRole.lowercase() !in setOf("admin", "user", "student")) return
+        val firebaseUser = auth?.currentUser ?: return
+        if (email.equals(firebaseUser.email, ignoreCase = true) && newRole.lowercase() != "admin") return
+
         viewModelScope.launch(Dispatchers.IO) {
-            val dbInitialized = _isFirebaseInitialized.value
-            val action = "update_user_role"
-            val details = "Changed role of $email to $newRole"
-            if (dbInitialized) {
-                try {
-                    val rtdb = com.google.firebase.database.FirebaseDatabase.getInstance().reference
-                    val uidKey = email.lowercase().replace(".", "_")
-                    rtdb.child("users").get().addOnSuccessListener { snap ->
-                        var targetUid = uidKey
-                        for (c in snap.children) {
-                            if (c.child("email").getValue(String::class.java)?.equals(email, ignoreCase = true) == true) {
-                                targetUid = c.key ?: targetUid
-                                break
-                            }
-                        }
-                        rtdb.child("users").child(targetUid).child("role").setValue(newRole)
-                        logAdminAction(action, details)
-                    }
-                } catch (e: Exception) {
-                    Log.e("AdminActions", "Failed to update user role", e)
+            try {
+                if (!_isFirebaseInitialized.value) return@launch
+                val rtdb = com.google.firebase.database.FirebaseDatabase.getInstance().reference
+                val usersSnapshot = rtdb.child("users").get().await()
+                val targetUid = usersSnapshot.children.firstOrNull {
+                    it.child("email").getValue(String::class.java)?.equals(email, ignoreCase = true) == true
+                }?.key ?: return@launch
+
+                val normalizedRole = if (newRole.equals("user", ignoreCase = true)) "student" else newRole.lowercase()
+                com.google.firebase.functions.FirebaseFunctions.getInstance()
+                    .getHttpsCallable("setUserAdminClaim")
+                    .call(mapOf("targetUid" to targetUid, "role" to normalizedRole))
+                    .await()
+
+                logAdminAction("update_user_role", "Changed role of $email to $normalizedRole")
+                if (email.equals(firebaseUser.email, ignoreCase = true)) {
+                    loadUserRole(firebaseUser.email ?: return@launch)
                 }
-            } else {
-                val currentList = _adminUsers.value.map {
-                    if (it.email == email) it.copy(role = newRole) else it
-                }
-                _adminUsers.value = currentList
-                logAdminAction(action, details)
+            } catch (e: Exception) {
+                Log.e("AdminActions", "Server-side role update failed", e)
             }
         }
     }
