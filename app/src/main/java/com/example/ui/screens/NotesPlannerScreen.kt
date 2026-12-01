@@ -94,9 +94,6 @@ fun NotesPlannerScreen(
     var studyPlanText by remember { mutableStateOf("") }
     var isGeneratingPlan by remember { mutableStateOf(false) }
 
-    var showPaywall by remember { mutableStateOf(false) }
-    var paywallTitle by remember { mutableStateOf("") }
-    var paywallDesc by remember { mutableStateOf("") }
 
     val scope = rememberCoroutineScope()
 
@@ -706,18 +703,6 @@ fun NotesPlannerScreen(
                                 Button(
                                     onClick = {
                                         scope.launch {
-                                            if (!viewModel.isFeatureUnlocked(FeatureKeys.AI_PLANNER)) {
-                                                paywallTitle = "AI Study Planner Locked"
-                                                paywallDesc = "Upgrade your CampusFlow membership to access AI-powered schedule optimization."
-                                                showPaywall = true
-                                                return@launch
-                                            }
-                                            if (!viewModel.incrementAiUsage()) {
-                                                paywallTitle = "Daily AI Limit Reached"
-                                                paywallDesc = "You have exhausted your daily AI request quota on your current plan. Upgrade to increase or unlock unlimited usage."
-                                                showPaywall = true
-                                                return@launch
-                                            }
                                             isGeneratingPlan = true
                                             withContext(Dispatchers.IO) {
                                                 val prompt = "Create a detailed 3-day campus study schedule balancing exams (${examsList.size}) and assignments (${assignmentsList.size})."
@@ -1111,17 +1096,6 @@ fun NotesPlannerScreen(
             )
         }
 
-        if (showPaywall) {
-            PaywallBottomSheet(
-                featureTitle = paywallTitle,
-                featureDescription = paywallDesc,
-                onDismiss = { showPaywall = false },
-                onNavigateToSubscription = {
-                    showPaywall = false
-                    onNavigateToSubscription()
-                }
-            )
-        }
     }
 }
 
