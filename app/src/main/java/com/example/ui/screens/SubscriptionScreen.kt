@@ -412,6 +412,39 @@ fun PlansTab(
     onApplyCoupon: () -> Unit,
     onSelectPlan: (SubscriptionPlan) -> Unit
 ) {
+    // Keep the paid plan visible even when the remote subscription_plans node is empty.
+    // The same plan ID and INR prices are accepted by the secure server checkout.
+    val visiblePlans = plans
+        .filter { it.isActive && !it.isHidden && it.monthlyPrice > 0.0 }
+        .ifEmpty {
+            listOf(
+                SubscriptionPlan(
+                    id = "premium_student",
+                    name = "Premium Student",
+                    description = "Unlock the complete Campus Flow student experience",
+                    monthlyPrice = 239.0,
+                    yearlyPrice = 2390.0,
+                    currency = "₹",
+                    isFeatured = true,
+                    badgeTag = "PREMIUM",
+                    isStudentOnly = true,
+                    isHidden = false,
+                    trialDays = 0,
+                    aiDailyLimit = 100,
+                    storageMbLimit = 10240,
+                    fileUploadMbLimit = 100,
+                    deviceLimit = 3,
+                    aiChatQuota = 200,
+                    aiScanQuota = 50,
+                    aiPdfQuota = 50,
+                    flashcardQuota = 100,
+                    examPlanQuota = 30,
+                    featuresJson = "[\\\"all\\\"]",
+                    isActive = true
+                )
+            )
+        }
+
     LazyColumn(
         modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
@@ -473,7 +506,7 @@ fun PlansTab(
         }
 
         // Plan Cards
-        items(plans) { plan ->
+        items(visiblePlans) { plan ->
             val isCurrentPlan = currentSubscription?.planId == plan.id
             val price = if (billingCycle == "Yearly") plan.yearlyPrice else plan.monthlyPrice
 
