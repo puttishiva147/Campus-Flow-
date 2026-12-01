@@ -1582,7 +1582,6 @@ class CampusFlowViewModel(application: Application) : AndroidViewModel(applicati
 
         // Create the Firebase account before clearing any existing local user data.
         try {
-            try {
                 // Ensure persistence is set to LOCAL
                 com.example.ui.auth.FirebaseModularSDK.setPersistence(authInstance, "LOCAL")
 
