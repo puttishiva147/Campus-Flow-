@@ -232,6 +232,8 @@ exports.razorpaySubscriptionWebhook = functions.https.onRequest(async (req, res)
     if (!linkId || link.status !== "paid") return res.status(200).send("Not paid");
 
     const orderRef = db.collection("payment_orders").doc(linkId);
+    let activatedOrder = null;
+    let activatedSubscription = null;
     await db.runTransaction(async (tx) => {
       const orderSnap = await tx.get(orderRef);
       if (!orderSnap.exists) throw new Error("Unknown payment link");
@@ -244,21 +246,17 @@ exports.razorpaySubscriptionWebhook = functions.https.onRequest(async (req, res)
       const now = Date.now();
       const durationMs = order.billingCycle === "Yearly" ? 365 * 86400000 :
         order.billingCycle === "Quarterly" ? 90 * 86400000 : 30 * 86400000;
-      const subscription = {
-        userId: order.userId,
-        planId: order.planId,
-        planName: order.planName,
-        status: "ACTIVE",
-        billingCycle: order.billingCycle,
-        startDate: now,
-        expiryDate: now + durationMs,
-        autoRenew: false,
-        paymentMethod: "Razorpay",
-        paymentLinkId: linkId,
-        paymentId: payment?.id || "",
-        updatedAt: admin.firestore.FieldValue.serverTimestamp()
+      activatedSubscription = {
+        userId: order.userId, planId: order.planId, planName: order.planName,
+        status: "ACTIVE", billingCycle: order.billingCycle, startDate: now,
+        expiryDate: now + durationMs, autoRenew: false, paymentMethod: "Razorpay",
+        paymentLinkId: linkId, paymentId: payment?.id || ""
       };
-      tx.set(db.collection("user_subscriptions").doc(order.userId), subscription, { merge: true });
+      activatedOrder = order;
+      tx.set(db.collection("user_subscriptions").doc(order.userId), {
+        ...activatedSubscription,
+        updatedAt: admin.firestore.FieldValue.serverTimestamp()
+      }, { merge: true });
       tx.set(db.collection("invoices").doc("RZP-" + linkId), {
         invoiceId: "RZP-" + linkId,
         userId: order.userId,
@@ -280,17 +278,12 @@ exports.razorpaySubscriptionWebhook = functions.https.onRequest(async (req, res)
       });
     });
 
-    const orderSnap = await orderRef.get();
-    const order = orderSnap.data();
-    const now = Date.now();
-    const durationMs = order.billingCycle === "Yearly" ? 365 * 86400000 :
-      order.billingCycle === "Quarterly" ? 90 * 86400000 : 30 * 86400000;
-    const subscription = {
-      userId: order.userId, planId: order.planId, planName: order.planName,
-      status: "ACTIVE", billingCycle: order.billingCycle, startDate: now,
-      expiryDate: now + durationMs, autoRenew: false, paymentMethod: "Razorpay",
-      paymentLinkId: linkId, paymentId: payment?.id || ""
-    };
+    // Razorpay may retry webhooks. Never extend an already-activated subscription.
+    if (!activatedOrder || !activatedSubscription) {
+      return res.status(200).send("Payment was already processed");
+    }
+    const order = activatedOrder;
+    const subscription = activatedSubscription;
     const emailKey = String(order.email || "").toLowerCase().replace(/\./g, "_");
     await rtdb.ref("user_subscriptions/" + order.userId).set(subscription);
     if (emailKey) await rtdb.ref("user_subscriptions/" + emailKey).set(subscription);
