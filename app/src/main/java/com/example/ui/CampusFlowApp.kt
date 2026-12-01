@@ -441,7 +441,6 @@ fun CampusFlowApp(
                     onNavigateToAttendance = { navController.navigate("attendance") },
                     onNavigateToMail = { navController.navigate("mail") },
                     onNavigateToStore = { navController.navigate("store") },
-                    onNavigateToSubscription = { navController.navigate("subscription") },
                     onNavigateToAcademicPrivacy = { navController.navigate("academic_privacy") },
                     onNavigateToStudyGroups = { navController.navigate("study_groups") }
                 )
@@ -502,7 +501,6 @@ fun CampusFlowApp(
             composable("store") {
                 com.example.ui.screens.StoreScreen(
                     viewModel = viewModel,
-                    onNavigateToSubscription = { navController.navigate("subscription") }
                 )
             }
             composable("attendance") {
@@ -522,12 +520,6 @@ fun CampusFlowApp(
                     viewModel = viewModel,
                     onNavigateToSubscription = { navController.navigate("subscription") },
                     onNavigateToAcademicPrivacy = { navController.navigate("academic_privacy") }
-                )
-            }
-            composable("subscription") {
-                SubscriptionScreen(
-                    viewModel = viewModel,
-                    onNavigateBack = { navController.popBackStack() }
                 )
             }
             composable("planner") {
