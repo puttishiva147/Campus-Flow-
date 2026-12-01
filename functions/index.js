@@ -106,51 +106,206 @@ exports.onStorageObjectFinalized = functions.storage.object().onFinalize(async (
 });
 
 /**
- * 2. Server-side Subscription Verification & Activation
- * Securely transitions subscription to ACTIVE after verification.
+ * Razorpay subscription checkout.
+ * Secrets are configured only in Firebase Functions runtime config:
+ * razorpay.key_id, razorpay.key_secret, razorpay.webhook_secret.
  */
-exports.verifyAndActivateSubscription = functions.https.onCall(async (data, context) => {
+const crypto = require("crypto");
+
+function razorpayConfig() {
+  const cfg = functions.config().razorpay || {};
+  const keyId = process.env.RAZORPAY_KEY_ID || cfg.key_id || "";
+  const keySecret = process.env.RAZORPAY_KEY_SECRET || cfg.key_secret || "";
+  const webhookSecret = process.env.RAZORPAY_WEBHOOK_SECRET || cfg.webhook_secret || "";
+  return { keyId, keySecret, webhookSecret };
+}
+
+exports.createRazorpayPaymentLink = functions.https.onCall(async (data, context) => {
   if (!context.auth) {
-    throw new functions.https.HttpsError("unauthenticated", "Authentication required.");
+    throw new functions.https.HttpsError("unauthenticated", "Sign in before purchasing a plan.");
+  }
+  const { keyId, keySecret } = razorpayConfig();
+  if (!keyId || !keySecret) {
+    throw new functions.https.HttpsError("failed-precondition", "Razorpay is not configured on the server yet. No payment has been initiated.");
   }
 
-  const userId = context.auth.uid;
-
-  // Basic rate limiting throttle (3-second cooldown per user)
-  const now = Date.now();
-  const rateRef = db.collection("rate_limits").doc(`${userId}_verifyAndActivateSubscription`);
-  const rateDoc = await rateRef.get();
-  if (rateDoc.exists && (now - (rateDoc.data().timestamp || 0) < 3000)) {
-    throw new functions.https.HttpsError("resource-exhausted", "Please wait a few seconds before submitting again.");
-  }
-  await rateRef.set({ timestamp: now });
-
-  const { transactionId, planId } = data;
-
-  if (!transactionId || !planId) {
-    throw new functions.https.HttpsError("invalid-argument", "Missing transaction ID or plan ID.");
+  const planId = String(data.planId || "").trim();
+  const billingCycle = String(data.billingCycle || "Monthly");
+  if (!planId || !["Monthly", "Yearly", "Quarterly"].includes(billingCycle)) {
+    throw new functions.https.HttpsError("invalid-argument", "Choose a valid plan and billing cycle.");
   }
 
-  // Fetch plan details
-  const planDoc = await db.collection("subscription_plans").doc(planId).get();
-  if (!planDoc.exists) {
-    throw new functions.https.HttpsError("not-found", "Subscription plan not found.");
+  const planSnap = await rtdb.ref("subscription_plans/" + planId).get();
+  if (!planSnap.exists()) {
+    throw new functions.https.HttpsError("not-found", "This subscription plan is not available.");
   }
-  const plan = planDoc.data();
+  const plan = planSnap.val() || {};
+  if (plan.isActive === false || plan.isHidden === true) {
+    throw new functions.https.HttpsError("failed-precondition", "This plan is currently unavailable.");
+  }
+  const price = billingCycle === "Yearly" ? Number(plan.yearlyPrice) :
+    billingCycle === "Quarterly" ? Number(plan.quarterlyPrice || Number(plan.monthlyPrice) * 3) :
+    Number(plan.monthlyPrice);
+  if (!Number.isFinite(price) || price <= 0) {
+    throw new functions.https.HttpsError("failed-precondition", "This plan has no valid payable price.");
+  }
 
-  // Create PENDING transaction record
-  const txnRef = db.collection("transactions").doc(transactionId);
-  await txnRef.set({
-    userId: userId,
-    transactionId: transactionId,
-    planId: planId,
-    planName: plan.name || "Premium Student",
-    amount: plan.monthlyPrice || 239.0,
-    status: "PENDING",
-    submittedAt: admin.firestore.FieldValue.serverTimestamp()
+  const uid = context.auth.uid;
+  const user = await admin.auth().getUser(uid);
+  const amount = Math.round(price * 100);
+  const receiptId = "cf_" + uid.slice(0, 8) + "_" + Date.now();
+  const fetchFn = globalThis.fetch;
+  if (typeof fetchFn !== "function") {
+    throw new functions.https.HttpsError("unavailable", "Payment service is temporarily unavailable.");
+  }
+
+  const response = await fetchFn("https://api.razorpay.com/v1/payment_links", {
+    method: "POST",
+    headers: {
+      "Authorization": "Basic " + Buffer.from(keyId + ":" + keySecret).toString("base64"),
+      "Content-Type": "application/json"
+    },
+    body: JSON.stringify({
+      amount,
+      currency: "INR",
+      accept_partial: false,
+      reference_id: receiptId,
+      description: "Campus Flow - " + String(plan.name || "Premium Student") + " (" + billingCycle + ")",
+      customer: { email: user.email || undefined },
+      notify: { sms: false, email: !!user.email },
+      reminder_enable: false,
+      notes: { userId: uid, planId, billingCycle, planName: String(plan.name || "Premium Student") }
+    })
   });
 
-  return { status: "PENDING", message: "Transaction submitted for verification." };
+  const body = await response.json();
+  if (!response.ok || !body.id || !body.short_url) {
+    console.error("Razorpay payment-link creation failed", body);
+    throw new functions.https.HttpsError("internal", "Razorpay could not create the payment link. No subscription was activated.");
+  }
+
+  await db.collection("payment_orders").doc(body.id).create({
+    userId: uid,
+    email: user.email || "",
+    planId,
+    planName: String(plan.name || "Premium Student"),
+    billingCycle,
+    amount,
+    currency: "INR",
+    status: "PENDING",
+    provider: "razorpay",
+    paymentLinkId: body.id,
+    shortUrl: body.short_url,
+    createdAt: admin.firestore.FieldValue.serverTimestamp()
+  });
+
+  return { paymentLinkId: body.id, shortUrl: body.short_url, amount, currency: "INR" };
+});
+
+/**
+ * Razorpay webhook is the authority for payment success.
+ * Configure this URL in the Razorpay dashboard for payment_link.paid.
+ */
+exports.razorpaySubscriptionWebhook = functions.https.onRequest(async (req, res) => {
+  if (req.method !== "POST") return res.status(405).send("Method not allowed");
+  const { webhookSecret } = razorpayConfig();
+  if (!webhookSecret) return res.status(503).send("Webhook secret is not configured");
+
+  const signature = req.get("x-razorpay-signature") || "";
+  const rawBody = req.rawBody;
+  if (!signature || !rawBody) return res.status(400).send("Missing webhook signature or body");
+
+  const expected = crypto.createHmac("sha256", webhookSecret).update(rawBody).digest();
+  let received;
+  try { received = Buffer.from(signature, "hex"); } catch (_) { return res.status(400).send("Invalid signature"); }
+  if (received.length !== expected.length || !crypto.timingSafeEqual(received, expected)) {
+    return res.status(400).send("Invalid webhook signature");
+  }
+
+  const event = req.body && req.body.event;
+  if (event !== "payment_link.paid") return res.status(200).send("Event ignored");
+
+  try {
+    const link = req.body.payload?.payment_link?.entity;
+    const payment = req.body.payload?.payment?.entity;
+    const linkId = link?.id;
+    if (!linkId || link.status !== "paid") return res.status(200).send("Not paid");
+
+    const orderRef = db.collection("payment_orders").doc(linkId);
+    await db.runTransaction(async (tx) => {
+      const orderSnap = await tx.get(orderRef);
+      if (!orderSnap.exists) throw new Error("Unknown payment link");
+      const order = orderSnap.data();
+      if (order.status === "ACTIVE") return;
+      if (Number(link.amount_paid || payment?.amount || 0) !== Number(order.amount)) {
+        throw new Error("Paid amount does not match order");
+      }
+
+      const now = Date.now();
+      const durationMs = order.billingCycle === "Yearly" ? 365 * 86400000 :
+        order.billingCycle === "Quarterly" ? 90 * 86400000 : 30 * 86400000;
+      const subscription = {
+        userId: order.userId,
+        planId: order.planId,
+        planName: order.planName,
+        status: "ACTIVE",
+        billingCycle: order.billingCycle,
+        startDate: now,
+        expiryDate: now + durationMs,
+        autoRenew: false,
+        paymentMethod: "Razorpay",
+        paymentLinkId: linkId,
+        paymentId: payment?.id || "",
+        updatedAt: admin.firestore.FieldValue.serverTimestamp()
+      };
+      tx.set(db.collection("user_subscriptions").doc(order.userId), subscription, { merge: true });
+      tx.set(db.collection("invoices").doc("RZP-" + linkId), {
+        invoiceId: "RZP-" + linkId,
+        userId: order.userId,
+        userEmail: order.email,
+        planName: order.planName + " (" + order.billingCycle + ")",
+        planId: order.planId,
+        amount: order.amount / 100,
+        currency: "₹",
+        paymentMethod: "Razorpay",
+        gatewayProvider: "Razorpay",
+        transactionRef: payment?.id || linkId,
+        status: "SUCCESS",
+        timestamp: now
+      });
+      tx.update(orderRef, {
+        status: "ACTIVE",
+        paymentId: payment?.id || "",
+        paidAt: admin.firestore.FieldValue.serverTimestamp()
+      });
+    });
+
+    const orderSnap = await orderRef.get();
+    const order = orderSnap.data();
+    const now = Date.now();
+    const durationMs = order.billingCycle === "Yearly" ? 365 * 86400000 :
+      order.billingCycle === "Quarterly" ? 90 * 86400000 : 30 * 86400000;
+    const subscription = {
+      userId: order.userId, planId: order.planId, planName: order.planName,
+      status: "ACTIVE", billingCycle: order.billingCycle, startDate: now,
+      expiryDate: now + durationMs, autoRenew: false, paymentMethod: "Razorpay",
+      paymentLinkId: linkId, paymentId: payment?.id || ""
+    };
+    const emailKey = String(order.email || "").toLowerCase().replace(/\./g, "_");
+    await rtdb.ref("user_subscriptions/" + order.userId).set(subscription);
+    if (emailKey) await rtdb.ref("user_subscriptions/" + emailKey).set(subscription);
+    await rtdb.ref("invoices/RZP-" + linkId).set({
+      invoiceId: "RZP-" + linkId, userId: order.userId, userEmail: order.email,
+      planId: order.planId, planName: order.planName + " (" + order.billingCycle + ")",
+      amount: order.amount / 100, currency: "₹", paymentMethod: "Razorpay",
+      gatewayProvider: "Razorpay", transactionRef: payment?.id || linkId,
+      status: "SUCCESS", timestamp: now
+    });
+    return res.status(200).send("Payment verified and subscription activated");
+  } catch (error) {
+    console.error("Razorpay webhook processing failed", error);
+    return res.status(500).send("Webhook processing failed");
+  }
 });
 
 /**
