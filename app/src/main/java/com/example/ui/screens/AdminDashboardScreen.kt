@@ -274,15 +274,15 @@ fun AdminDashboardScreen(
 
     // Categories definition
     val categories = listOf(
-        CategoryTab("analytics", "Analytics", Icons.Default.Analytics),
-        CategoryTab("apk_releases", "Universal APK Updates", Icons.Default.SystemUpdate),
-        CategoryTab("subscriptions", "Subscriptions & Revenue", Icons.Default.CardMembership),
-        CategoryTab("notifications", "Registration Alerts", Icons.Default.NotificationsActive),
-        CategoryTab("broadcasts", "Broadcast Hub", Icons.Default.Campaign),
-        CategoryTab("users", "Users Management", Icons.Default.People),
-        CategoryTab("academics", "Academics & Content", Icons.Default.School),
-        CategoryTab("tickets", "Support & Feedback", Icons.Default.SupportAgent),
-        CategoryTab("explorer", "Firebase Engine", Icons.Default.Storage)
+        CategoryTab("analytics", "Overview", Icons.Default.Analytics),
+        CategoryTab("apk_releases", "App Updates", Icons.Default.SystemUpdate),
+        CategoryTab("subscriptions", "Plans & Payments", Icons.Default.CardMembership),
+        CategoryTab("notifications", "Sign-ups", Icons.Default.NotificationsActive),
+        CategoryTab("broadcasts", "Messages", Icons.Default.Campaign),
+        CategoryTab("users", "Users", Icons.Default.People),
+        CategoryTab("academics", "College Content", Icons.Default.School),
+        CategoryTab("tickets", "Support", Icons.Default.SupportAgent),
+        CategoryTab("explorer", "Database", Icons.Default.Storage)
     )
 
     BoxWithConstraints(
