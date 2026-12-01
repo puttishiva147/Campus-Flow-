@@ -75,7 +75,7 @@ fun TimetableScreen(
     val communicationStyle by viewModel.communicationStyle.collectAsState()
     val currentUserRole by viewModel.currentUserRole.collectAsState()
     val currentUserEmail by viewModel.currentUser.collectAsState()
-    val isAdmin = viewModel.isAdmin || currentUserRole?.equals("admin", ignoreCase = true) == true || currentUserRole?.equals("Admin", ignoreCase = true) == true || currentUserEmail?.lowercase() == "puttishiva147@gmail.com"
+    val isAdmin = viewModel.isAdmin
     val haptic = rememberHapticHelper()
 
     val todayDayNumber = remember { getSystemDayOfWeek() }
