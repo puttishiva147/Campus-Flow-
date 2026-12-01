@@ -28,16 +28,6 @@
         ".write": "auth != null && auth.uid === $uid"
       }
     },
-    "user_subscriptions": {
-      "$uid": {
-        ".read": "auth != null && (auth.uid === $uid || root.child('admins').child(auth.uid).exists() || auth.token.admin == true)",
-        ".write": "auth != null && (root.child('admins').child(auth.uid).exists() || auth.token.admin == true)"
-      }
-    },
-    "subscription_plans": {
-      ".read": "auth != null",
-      ".write": "auth != null && (root.child('admins').child(auth.uid).exists() || auth.token.admin == true)"
-    },
     "audit_logs": {
       ".read": "auth != null && (root.child('admins').child(auth.uid).exists() || auth.token.admin == true)",
       ".write": "auth != null && (root.child('admins').child(auth.uid).exists() || auth.token.admin == true)"
@@ -79,10 +69,6 @@
         ".read": "auth != null && (auth.uid === $uid || root.child('admins').child(auth.uid).exists() || auth.token.admin == true)",
         ".write": "auth != null && (auth.uid === $uid || root.child('admins').child(auth.uid).exists() || auth.token.admin == true)"
       }
-    },
-    "invoices": {
-      ".read": "auth != null && (root.child('admins').child(auth.uid).exists() || auth.token.admin == true)",
-      ".write": "auth != null && (root.child('admins').child(auth.uid).exists() || auth.token.admin == true)"
     },
     "admins": {
       "$uid": {
