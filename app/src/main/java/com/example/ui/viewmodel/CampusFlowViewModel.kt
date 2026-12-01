@@ -112,7 +112,7 @@ class CampusFlowViewModel(application: Application) : AndroidViewModel(applicati
     private val _currentUser = MutableStateFlow<String?>(
         run {
             val savedUser = prefs.getString("logged_in_user", null)
-            if (!savedUser.isNullOrBlank()) {
+            if (savedUser == "local.student@campusflow.edu") {
                 savedUser
             } else {
                 try {
@@ -544,13 +544,7 @@ class CampusFlowViewModel(application: Application) : AndroidViewModel(applicati
     val isMainAdmin: StateFlow<Boolean> = _isMainAdmin.asStateFlow()
 
     val isAdmin: Boolean
-        get() {
-            if (_isGuest.value) return false
-            val user = _currentUser.value ?: ""
-            val role = _currentUserRole.value?.lowercase()
-            return (_isMainAdmin.value || role == "admin" || user.equals("puttishiva147@gmail.com", ignoreCase = true)) &&
-                    (role == "admin" || _isMainAdmin.value || com.example.ui.auth.AdminAuthSecurity.isMainAdminUsername(user))
-        }
+        get() = !_isGuest.value && _isMainAdmin.value
 
     private val _isUserSuspended = MutableStateFlow<Boolean>(false)
     val isUserSuspended: StateFlow<Boolean> = _isUserSuspended.asStateFlow()
@@ -607,6 +601,10 @@ class CampusFlowViewModel(application: Application) : AndroidViewModel(applicati
     }
 
     init {
+        // Remove legacy plaintext passwords left by older app versions.
+        prefs.all.keys.filter { it.startsWith("local_user_") }.forEach { key ->
+            prefs.edit().remove(key).apply()
+        }
         setupNetworkCallback()
         viewModelScope.launch {
             userPreferencesRepository.communicationStyleFlow.collect { style ->
@@ -623,7 +621,6 @@ class CampusFlowViewModel(application: Application) : AndroidViewModel(applicati
 
         if (initialized) {
             initializeFirestoreCollections()
-            startAdminListeners()
             startUniversalAppUpdateListener()
         }
 
@@ -643,11 +640,15 @@ class CampusFlowViewModel(application: Application) : AndroidViewModel(applicati
                             fetchFromFirestore()
                         }
                     } else {
-                        val savedUser = prefs.getString("logged_in_user", null)
-                        if (!savedUser.isNullOrBlank()) {
-                            _currentUser.value = savedUser
-                        } else if (!_isGuest.value) {
+                        _isMainAdmin.value = false
+                        _currentUserRole.value = if (_isGuest.value) "student" else null
+                        if (_isGuest.value) {
+                            _currentUser.value = "local.student@campusflow.edu"
+                        } else {
                             _currentUser.value = null
+                            prefs.edit().remove("logged_in_user").apply()
+                            stopAdminListeners()
+                            stopStudentDataListeners()
                         }
                     }
                 }
@@ -1258,12 +1259,12 @@ class CampusFlowViewModel(application: Application) : AndroidViewModel(applicati
         if (userEmail.isBlank()) return
         viewModelScope.launch(Dispatchers.IO) {
             try {
-                val firebaseUser = auth?.currentUser
-                val uid = firebaseUser?.uid?.takeIf { it.isNotBlank() } ?: "uid_${Math.abs(userEmail.hashCode())}"
-                val displayName = firebaseUser?.displayName?.takeIf { it.isNotBlank() }
+                val firebaseUser = auth?.currentUser ?: return@launch
+                val uid = firebaseUser.uid.takeIf { it.isNotBlank() } ?: return@launch
+                val displayName = firebaseUser.displayName?.takeIf { it.isNotBlank() }
                     ?: userEmail.substringBefore("@").replace(".", " ").split(" ")
                         .joinToString(" ") { it.replaceFirstChar { c -> c.uppercase() } }
-                val assignedRole = if (userEmail == "puttishiva147@gmail.com") "admin" else "student"
+                val assignedRole = if (isVerifiedAdminAccount(uid)) "admin" else "student"
                 val now = System.currentTimeMillis()
 
                 if (_isFirebaseInitialized.value) {
@@ -1579,20 +1580,12 @@ class CampusFlowViewModel(application: Application) : AndroidViewModel(applicati
             return AuthResult.Error("Registration for '$userEmail' is restricted. Administrative identities cannot be registered as standard student accounts.")
         }
 
-        // Clean previous user's local database & profile state for isolation
-        try { repository.clearAllUserData() } catch (e: Exception) { Log.e("CampusFlowVM", "Data clear failed", e) }
-        clearProfileState(userEmail)
-
-        // 1. Check if user already exists locally
-        val existingPass = prefs.getString("local_user_$userEmail", null)
-        if (existingPass != null) {
-            recordFailedAuthAttempt()
-            return AuthResult.Error("An account with this email already exists.")
-        }
-
-        // 2. Try Firebase Auth using Modular SDK (v9+) Wrapper
+        // Authentication is mandatory. Local password registries are not an identity provider.
         val authInstance = auth
-        if (authInstance != null) {
+            ?: return AuthResult.Error("Secure sign-in is temporarily unavailable. Please try again.")
+
+        // Create the Firebase account before clearing any existing local user data.
+        try {
             try {
                 // Ensure persistence is set to LOCAL
                 com.example.ui.auth.FirebaseModularSDK.setPersistence(authInstance, "LOCAL")
@@ -1604,9 +1597,9 @@ class CampusFlowViewModel(application: Application) : AndroidViewModel(applicati
                 )
                 val finalEmail = result.user?.email ?: userEmail
                 
-                // Store locally too as backup
-                prefs.edit().putString("local_user_$userEmail", pass).apply()
-                
+                try { repository.clearAllUserData() } catch (e: Exception) { Log.e("CampusFlowVM", "Data clear failed", e) }
+                clearProfileState(finalEmail)
+
                 // Update authentication state triggers which automatically routes users to dashboard via CampusFlowApp recomposition
                 _currentUser.value = finalEmail
                 prefs.edit().putString("logged_in_user", finalEmail).putBoolean("has_completed_onboarding", true).commit()
@@ -1623,21 +1616,11 @@ class CampusFlowViewModel(application: Application) : AndroidViewModel(applicati
                 resetAuthRateLimit()
                 
                 return AuthResult.Success(finalEmail)
-            } catch (e: Exception) {
-                Log.e("Firebase", "Modular SDK registration failed, falling back to local registration", e)
-            }
+        } catch (e: Exception) {
+            Log.e("Firebase", "Firebase account registration failed", e)
+            recordFailedAuthAttempt()
+            return AuthResult.Error("Unable to create your account. Check your details and try again.")
         }
-
-        // 3. Local database registration fallback
-        prefs.edit().putString("local_user_$userEmail", pass).putString("logged_in_user", userEmail).putBoolean("has_completed_onboarding", true).commit()
-        _currentUser.value = userEmail
-        _isGuest.value = false
-        _launchState.value = AppLaunchState.Main
-        registerUserInAdminDatabase(userEmail)
-        sendAdminNotificationOnRegistration(userEmail, "Email")
-        createUniqueProfileInFirestore(userEmail)
-        resetAuthRateLimit()
-        return AuthResult.Success(userEmail)
     }
 
     suspend fun login(email: String, pass: String): AuthResult {
@@ -1652,11 +1635,7 @@ class CampusFlowViewModel(application: Application) : AndroidViewModel(applicati
         }
         val userEmail = email.trim().lowercase()
 
-        // Clean previous user's local database & profile state for isolation
-        try { repository.clearAllUserData() } catch (e: Exception) { Log.e("CampusFlowVM", "Data clear failed", e) }
-        clearProfileState(userEmail)
-
-        // 1. Try Firebase Auth using Modular SDK (v9+) Wrapper
+        // Firebase Authentication is the only credential authority. Never authenticate from local prefs.
         val authInstance = auth
         if (authInstance != null) {
             try {
@@ -1670,9 +1649,9 @@ class CampusFlowViewModel(application: Application) : AndroidViewModel(applicati
                 )
                 val finalEmail = result.user?.email ?: userEmail
                 
-                // Keep local credentials in sync
-                prefs.edit().putString("local_user_$userEmail", pass).commit()
-                
+                try { repository.clearAllUserData() } catch (e: Exception) { Log.e("CampusFlowVM", "Data clear failed", e) }
+                clearProfileState(finalEmail)
+
                 // Update state trigger routing users to dashboard instantly
                 _currentUser.value = finalEmail
                 prefs.edit().putString("logged_in_user", finalEmail).putBoolean("has_completed_onboarding", true).commit()
@@ -1689,121 +1668,83 @@ class CampusFlowViewModel(application: Application) : AndroidViewModel(applicati
                 
                 return AuthResult.Success(finalEmail)
             } catch (e: Exception) {
-                Log.e("Firebase", "Modular SDK login failed, checking local database fallback", e)
+                Log.e("Firebase", "Firebase sign-in failed", e)
             }
-        }
-
-        // 2. Check local accounts registry & Admin credential verification
-        val isTargetAdmin = com.example.ui.auth.AdminAuthSecurity.isMainAdminUsername(userEmail)
-        val storedPassword = prefs.getString("local_user_$userEmail", null)
-
-        if (isTargetAdmin) {
-            // Never grant admin access from locally stored/plaintext passwords or hardcoded fallbacks.
-            // Admin access must be established through successful Firebase Authentication and server-side role claims.
-            return AuthResult.Error("Admin sign-in requires verified Firebase Authentication. Local credential fallback is disabled.")
         }
 
         val lockTime = recordFailedAuthAttempt()
         return if (lockTime > 0) {
             AuthResult.Error("Too many failed login attempts. Rate limit triggered for $lockTime seconds.")
         } else {
-            AuthResult.Error("Incorrect email or password. Please try again.")
+            AuthResult.Error("Unable to sign in. Check your credentials and try again.")
         }
     }
 
     fun getStoredPasswordForEmail(email: String): String? {
         val userEmail = email.trim().lowercase()
-        return prefs.getString("local_user_$userEmail", null)
+        prefs.edit().remove("local_user_$userEmail").apply()
+        return null
     }
 
     suspend fun loginWithGoogle(emailOrToken: String, password: String? = null): AuthResult {
-        val userEmail = emailOrToken.trim().lowercase()
-
-        // Clean previous user's local database & profile state for isolation
-        try { repository.clearAllUserData() } catch (e: Exception) { Log.e("CampusFlowVM", "Data clear failed", e) }
-        clearProfileState(userEmail)
-
-        // Store password locally for seamless cross-method login
-        if (!password.isNullOrBlank()) {
-            prefs.edit().putString("local_user_$userEmail", password).apply()
-            Log.d("CampusFlowVM", "Saved password for Google account: $userEmail")
-        }
-
         val authInstance = auth
-        if (authInstance != null) {
-            // If password is provided and user email exists, attempt to register or sign in with Firebase Auth
-            if (!password.isNullOrBlank() && userEmail.contains("@")) {
-                try {
-                    com.example.ui.auth.FirebaseModularSDK.createUserWithEmailAndPassword(authInstance, userEmail, password)
-                    Log.d("CampusFlowVM", "Created Firebase Auth email/password account for Google user: $userEmail")
-                } catch (e: Exception) {
-                    try {
-                        com.example.ui.auth.FirebaseModularSDK.signInWithEmailAndPassword(authInstance, userEmail, password)
-                        Log.d("CampusFlowVM", "Signed in with Firebase Auth email/password for Google user: $userEmail")
-                    } catch (e2: Exception) {
-                        Log.d("CampusFlowVM", "Firebase Auth credential sync note: ${e2.message}")
-                    }
+            ?: return AuthResult.Error("Secure sign-in is temporarily unavailable. Please try again.")
+
+        return try {
+            val result = if (emailOrToken.contains("@")) {
+                if (password.isNullOrBlank()) {
+                    return AuthResult.Error("Enter your Campus Flow password to continue.")
                 }
+                // The account picker only supplies an email address, not a Google OAuth token.
+                // Authenticate that email with Firebase; never treat the picker result as proof of identity.
+                com.example.ui.auth.FirebaseModularSDK.signInWithEmailAndPassword(
+                    authInstance, emailOrToken.trim(), password
+                )
+            } else {
+                if (emailOrToken.isBlank()) return AuthResult.Error("Google sign-in could not be verified.")
+                com.example.ui.auth.FirebaseModularSDK.signInWithCredential(
+                    authInstance,
+                    com.example.ui.auth.FirebaseModularSDK.googleCredential(emailOrToken)
+                )
             }
 
-            if (!emailOrToken.contains("@") && emailOrToken.isNotEmpty()) {
-                try {
-                    // Ensure persistence is set to LOCAL
-                    com.example.ui.auth.FirebaseModularSDK.setPersistence(authInstance, "LOCAL")
+            val firebaseEmail = result.user?.email
+                ?: return AuthResult.Error("Firebase did not return a verified account.")
 
-                    val credential = com.example.ui.auth.FirebaseModularSDK.googleCredential(emailOrToken)
-                    val result = com.example.ui.auth.FirebaseModularSDK.signInWithCredential(authInstance, credential)
-                    val firebaseEmail = result.user?.email ?: userEmail
-                    
-                    if (!password.isNullOrBlank()) {
-                        prefs.edit().putString("local_user_$firebaseEmail", password).apply()
-                    }
-
-                    _currentUser.value = firebaseEmail
-                    prefs.edit().putString("logged_in_user", firebaseEmail).putBoolean("has_completed_onboarding", true).commit()
-                    _isGuest.value = false
-                    _launchState.value = AppLaunchState.Main
-                    
-                    registerUserInAdminDatabase(firebaseEmail)
-                    sendAdminNotificationOnRegistration(firebaseEmail, "Google")
-                    createUniqueProfileInFirestore(firebaseEmail)
-
-                    // Sync/Load existing backup from Cloud Firestore on login
-                    fetchFromFirestore()
-                    setupRealtimeStudentDataSync(firebaseEmail)
-                    
-                    return AuthResult.Success(firebaseEmail)
-                } catch (e: Exception) {
-                    Log.e("Firebase", "Modular SDK Google Sign-In failed, falling back to local registration", e)
-                }
+            try { repository.clearAllUserData() } catch (e: Exception) {
+                Log.e("CampusFlowVM", "Data isolation cleanup failed", e)
             }
+            clearProfileState(firebaseEmail)
+            _currentUser.value = firebaseEmail
+            prefs.edit().putString("logged_in_user", firebaseEmail)
+                .putBoolean("has_completed_onboarding", true).commit()
+            _isGuest.value = false
+            _launchState.value = AppLaunchState.Main
+
+            registerUserInAdminDatabase(firebaseEmail)
+            sendAdminNotificationOnLogin(firebaseEmail)
+            createUniqueProfileInFirestore(firebaseEmail)
+            fetchFromFirestore()
+            setupRealtimeStudentDataSync(firebaseEmail)
+            AuthResult.Success(firebaseEmail)
+        } catch (e: Exception) {
+            Log.e("Firebase", "Verified sign-in failed", e)
+            AuthResult.Error("Unable to verify this account. Please use secure sign-in and try again.")
         }
-
-        _currentUser.value = userEmail
-        prefs.edit().putString("logged_in_user", userEmail).putBoolean("has_completed_onboarding", true).commit()
-        _isGuest.value = false
-        _launchState.value = AppLaunchState.Main
-        registerUserInAdminDatabase(userEmail)
-        sendAdminNotificationOnRegistration(userEmail, "Google")
-        createUniqueProfileInFirestore(userEmail)
-        fetchFromFirestore()
-        setupRealtimeStudentDataSync(userEmail)
-        return AuthResult.Success(userEmail)
     }
 
     fun setAccountPassword(password: String): Boolean {
         val userEmail = _currentUser.value ?: return false
         if (password.length < 6) return false
-        prefs.edit().putString("local_user_$userEmail", password).commit()
         val authInstance = auth
-        if (authInstance?.currentUser != null) {
-            try {
-                authInstance.currentUser?.updatePassword(password)
-            } catch (e: Exception) {
-                Log.e("CampusFlowVM", "Firebase password update failed", e)
-            }
+        val firebaseUser = authInstance?.currentUser ?: return false
+        return try {
+            firebaseUser.updatePassword(password).await()
+            true
+        } catch (e: Exception) {
+            Log.e("CampusFlowVM", "Firebase password update failed", e)
+            false
         }
-        return true
     }
 
     fun logout() {
@@ -1830,38 +1771,14 @@ class CampusFlowViewModel(application: Application) : AndroidViewModel(applicati
     }
 
     fun switchAdminAccount(targetAdminEmail: String, enteredPin: String? = null): Boolean {
-        if (!isAdmin) {
-            logSecurityEvent(_currentUser.value ?: "unknown", "unauthorized_admin_switch", "Non-admin attempted to switch admin account")
-            return false
-        }
-        val target = targetAdminEmail.trim()
-        if (target.isBlank()) return false
-
-        val context = getApplication<Application>()
-        if (enteredPin.isNullOrBlank() || !com.example.ui.auth.AdminAuthSecurity.verifyAdminPin(context, enteredPin)) {
-            com.example.ui.auth.AdminAuthSecurity.recordFailedPinAttempt(context)
-            logSecurityEvent(_currentUser.value ?: "unknown", "failed_admin_switch", "Invalid PIN during admin switch to $target")
-            return false
-        }
-        com.example.ui.auth.AdminAuthSecurity.resetPinAttempts(context)
-
-        if (com.example.ui.auth.AdminAuthSecurity.isMainAdminUsername(target)) {
-            val adminIdentity = com.example.ui.auth.AdminAuthSecurity.MAIN_ADMIN_USERNAME
-            _currentUser.value = adminIdentity
-            _currentUserRole.value = "admin"
-            _isMainAdmin.value = true
-            prefs.edit().putString("logged_in_user", adminIdentity).putBoolean("has_completed_onboarding", true).commit()
-            logSecurityEvent("Adm-SHIVA", "admin_account_switch", "Switched session to Main Admin account")
-            return true
-        } else {
-            _currentUser.value = target
-            _currentUserRole.value = "admin"
-            _isMainAdmin.value = false
-            prefs.edit().putString("logged_in_user", target).putBoolean("has_completed_onboarding", true).commit()
-            loadUserRole(target)
-            logSecurityEvent("Adm-SHIVA", "admin_account_switch", "Main Admin switched active view session to admin account: $target")
-            return true
-        }
+        // Never impersonate another administrator by changing local UI state.
+        val firebaseUser = auth?.currentUser ?: return false
+        if (!isAdmin || _isGuest.value) return false
+        if (!targetAdminEmail.equals(firebaseUser.email, ignoreCase = true)) return false
+        val pin = enteredPin ?: return false
+        if (!com.example.ui.auth.AdminAuthSecurity.verifyAdminPin(getApplication(), pin)) return false
+        com.example.ui.auth.AdminAuthSecurity.resetPinAttempts(getApplication())
+        return true
     }
 
     fun loginOffline() {
@@ -3363,92 +3280,99 @@ class CampusFlowViewModel(application: Application) : AndroidViewModel(applicati
     val dynamicDocuments: StateFlow<List<Map<String, Any>>> = _dynamicDocuments.asStateFlow()
 
 
+    // Admin status is derived only from verified Firebase claims or the server-managed admin registry.
+    private suspend fun isVerifiedAdminAccount(uid: String): Boolean {
+        if (com.example.ui.auth.AdminAuthSecurity.verifyAdminServerClaims()) return true
+        if (!_isFirebaseInitialized.value || uid.isBlank()) return false
+        return try {
+            val node = com.google.firebase.database.FirebaseDatabase.getInstance()
+                .reference.child("admins").child(uid).get().await()
+            node.exists() && node.value != false
+        } catch (_: Exception) {
+            false
+        }
+    }
+
     // Automatic Role Loader & Listener Switcher
     fun loadUserRole(email: String) {
         val normalizedEmail = email.trim().lowercase()
         if (normalizedEmail.isBlank()) return
         viewModelScope.launch(Dispatchers.IO) {
-            val dbInitialized = _isFirebaseInitialized.value
             val firebaseUser = auth?.currentUser
-            val uid = firebaseUser?.uid?.takeIf { it.isNotBlank() } ?: "uid_${Math.abs(normalizedEmail.hashCode())}"
-            val displayName = firebaseUser?.displayName?.takeIf { it.isNotBlank() }
-                ?: normalizedEmail.substringBefore("@").replace(".", " ")
-                    .split(" ").joinToString(" ") { it.replaceFirstChar { c -> c.uppercase() } }
-            val defaultRole = if (normalizedEmail == "puttishiva147@gmail.com") "admin" else "student"
-            val now = System.currentTimeMillis()
-
-            if (dbInitialized) {
-                try {
-                    val rtdb = com.google.firebase.database.FirebaseDatabase.getInstance().reference
-                    val userRef = rtdb.child("users").child(uid)
-
-                    userRef.get().addOnSuccessListener { snapshot ->
-                        if (snapshot.exists()) {
-                            val dbRole = snapshot.child("role").getValue(String::class.java)
-                            val status = snapshot.child("status").getValue(String::class.java) ?: "active"
-
-                            val assignedRole = dbRole ?: defaultRole
-                            _currentUserRole.value = assignedRole
-                            _isUserSuspended.value = (status == "suspended")
-
-                            // Check and fill missing fields without overwriting existing values
-                            val updates = mutableMapOf<String, Any>()
-                            if (!snapshot.hasChild("uid")) updates["uid"] = uid
-                            if (!snapshot.hasChild("name")) updates["name"] = displayName
-                            if (!snapshot.hasChild("email")) updates["email"] = normalizedEmail
-                            if (!snapshot.hasChild("role")) updates["role"] = defaultRole
-                            if (!snapshot.hasChild("createdAt")) updates["createdAt"] = now
-
-                            if (updates.isNotEmpty()) {
-                                userRef.updateChildren(updates)
-                            }
-
-                            if (status == "suspended") {
-                                logSecurityEvent(normalizedEmail, "suspended_login_attempt", "Suspended user tried to login.")
-                            } else {
-                                logSecurityEvent(normalizedEmail, "user_login_success", "User logged in.")
-                                userRef.child("lastLogin").setValue(now)
-                            }
-                            startAdminListeners()
-                        } else {
-                            // User record does not exist: create record at /users/{uid}
-                            val newRecord = mapOf<String, Any>(
-                                "uid" to uid,
-                                "name" to displayName,
-                                "email" to normalizedEmail,
-                                "role" to defaultRole,
-                                "createdAt" to now,
-                                "status" to "active",
-                                "lastLogin" to now
-                            )
-                            userRef.setValue(newRecord)
-                            _currentUserRole.value = defaultRole
-                            _isUserSuspended.value = false
-                            logSecurityEvent(normalizedEmail, "user_signup", "New user account created in Realtime DB.")
-                            startAdminListeners()
-                        }
-                    }.addOnFailureListener {
-                        _currentUserRole.value = defaultRole
-                        _isUserSuspended.value = false
-                        startAdminListeners()
-                    }
-                } catch (e: Exception) {
-                    Log.e("RoleSync", "Failed to sync user role", e)
-                    _currentUserRole.value = defaultRole
-                    _isUserSuspended.value = false
-                    startAdminListeners()
-                }
-            } else {
-                _currentUserRole.value = defaultRole
+            if (firebaseUser == null || !firebaseUser.email.equals(normalizedEmail, ignoreCase = true)) {
+                _isMainAdmin.value = false
+                _currentUserRole.value = "student"
                 _isUserSuspended.value = false
-                startAdminListeners()
+                stopAdminListeners()
+                return@launch
+            }
+
+            val uid = firebaseUser.uid
+            val isVerifiedAdmin = isVerifiedAdminAccount(uid)
+            val assignedRole = if (isVerifiedAdmin) "admin" else "student"
+            _isMainAdmin.value = isVerifiedAdmin
+            _currentUserRole.value = assignedRole
+
+            if (!_isFirebaseInitialized.value) {
+                _isUserSuspended.value = false
+                stopAdminListeners()
+                return@launch
+            }
+
+            try {
+                val userRef = com.google.firebase.database.FirebaseDatabase.getInstance()
+                    .reference.child("users").child(uid)
+                val snapshot = userRef.get().await()
+                val status = snapshot.child("status").getValue(String::class.java) ?: "active"
+                _isUserSuspended.value = status == "suspended"
+
+                if (!snapshot.exists()) {
+                    val now = System.currentTimeMillis()
+                    val displayName = firebaseUser.displayName?.takeIf { it.isNotBlank() }
+                        ?: normalizedEmail.substringBefore("@")
+                    userRef.setValue(mapOf(
+                        "uid" to uid,
+                        "name" to displayName,
+                        "email" to normalizedEmail,
+                        "role" to assignedRole,
+                        "createdAt" to now,
+                        "status" to "active",
+                        "lastLogin" to now
+                    )).await()
+                } else {
+                    val updates = mutableMapOf<String, Any>()
+                    if (!snapshot.hasChild("uid")) updates["uid"] = uid
+                    if (!snapshot.hasChild("email")) updates["email"] = normalizedEmail
+                    if (!snapshot.hasChild("role")) updates["role"] = assignedRole
+                    if (!snapshot.hasChild("createdAt")) updates["createdAt"] = System.currentTimeMillis()
+                    updates["lastLogin"] = System.currentTimeMillis()
+                    if (updates.isNotEmpty()) userRef.updateChildren(updates).await()
+                }
+
+                if (status == "suspended") {
+                    logSecurityEvent(normalizedEmail, "suspended_login_attempt", "Suspended user tried to login.")
+                } else {
+                    logSecurityEvent(normalizedEmail, "user_login_success", "User logged in.")
+                }
+
+                if (isVerifiedAdmin) startAdminListeners() else stopAdminListeners()
+            } catch (e: Exception) {
+                Log.e("RoleSync", "Secure role sync failed", e)
+                _currentUserRole.value = assignedRole
+                _isMainAdmin.value = isVerifiedAdmin
+                _isUserSuspended.value = false
+                if (isVerifiedAdmin) startAdminListeners() else stopAdminListeners()
             }
         }
     }
 
     fun startAdminListeners() {
+        if (!_isMainAdmin.value || _isGuest.value || auth?.currentUser == null) {
+            stopAdminListeners()
+            return
+        }
         if (!_isFirebaseInitialized.value) {
-            prepopulateOfflineAdminData()
+            stopAdminListeners()
             return
         }
         stopAdminListeners()
@@ -3807,6 +3731,7 @@ class CampusFlowViewModel(application: Application) : AndroidViewModel(applicati
 
     // --- Admin User Actions ---
     fun updateUserRole(email: String, newRole: String) {
+        if (!isAdmin || newRole.lowercase() !in setOf("admin", "user", "student")) return
         viewModelScope.launch(Dispatchers.IO) {
             val dbInitialized = _isFirebaseInitialized.value
             val action = "update_user_role"
@@ -5416,11 +5341,11 @@ class CampusFlowViewModel(application: Application) : AndroidViewModel(applicati
                             val mId = snapshot.child("merchantId").getValue(String::class.java) ?: "MID_CAMPUSFLOW_9801"
                             val mName = snapshot.child("merchantName").getValue(String::class.java) ?: "Campus Flow Education"
                             val upiVpa = snapshot.child("upiVpa").getValue(String::class.java) ?: "campusflow@upi"
-                            val apiKey = snapshot.child("apiKeyId").getValue(String::class.java) ?: "gw_live_CampusFlow2026Key"
-                            val apiSecret = snapshot.child("apiSecretKey").getValue(String::class.java) ?: "sec_live_cf9876543210"
-                            val whSecret = snapshot.child("webhookSecret").getValue(String::class.java) ?: "whsec_cf_live_998811"
+                            val apiKey = snapshot.child("apiKeyId").getValue(String::class.java) ?: ""
+                            val apiSecret = ""
+                            val whSecret = ""
                             val bName = snapshot.child("bankName").getValue(String::class.java) ?: "HDFC Bank"
-                            val bAcc = snapshot.child("bankAccountNo").getValue(String::class.java) ?: "50100492817263"
+                            val bAcc = snapshot.child("bankAccountNo").getValue(String::class.java) ?: ""
                             val bIfsc = snapshot.child("bankIfsc").getValue(String::class.java) ?: "HDFC0002841"
                             val curr = snapshot.child("currency").getValue(String::class.java) ?: "₹"
                             val isUpi = snapshot.child("isUpiEnabled").getValue(Boolean::class.java) ?: true
@@ -5521,6 +5446,7 @@ class CampusFlowViewModel(application: Application) : AndroidViewModel(applicati
     }
 
     fun adminSavePaymentGatewayConfig(config: PaymentGatewayConfig) {
+        if (!isAdmin) return
         viewModelScope.launch(Dispatchers.IO) {
             repository.dao.insertPaymentGatewayConfig(config)
             if (_isFirebaseInitialized.value) {
@@ -5533,8 +5459,6 @@ class CampusFlowViewModel(application: Application) : AndroidViewModel(applicati
                         "merchantName" to config.merchantName,
                         "upiVpa" to config.upiVpa,
                         "apiKeyId" to config.apiKeyId,
-                        "apiSecretKey" to config.apiSecretKey,
-                        "webhookSecret" to config.webhookSecret,
                         "bankName" to config.bankName,
                         "bankAccountNo" to config.bankAccountNo,
                         "bankIfsc" to config.bankIfsc,
