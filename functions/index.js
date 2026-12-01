@@ -136,10 +136,20 @@ exports.createRazorpayPaymentLink = functions.https.onCall(async (data, context)
   }
 
   const planSnap = await rtdb.ref("subscription_plans/" + planId).get();
-  if (!planSnap.exists()) {
-    throw new functions.https.HttpsError("not-found", "This subscription plan is not available.");
+  // The first-run Room seed is local. Keep the published default Premium price available
+  // server-side until an administrator saves the same plan to Realtime Database.
+  const plan = planSnap.exists() ? (planSnap.val() || {}) :
+    (planId === "premium_student" ? {
+      name: "Premium Student",
+      monthlyPrice: 239,
+      yearlyPrice: 2390,
+      currency: "INR",
+      isActive: true,
+      isHidden: false
+    } : null);
+  if (!plan) {
+    throw new functions.https.HttpsError("not-found", "This subscription plan is not available on the server.");
   }
-  const plan = planSnap.val() || {};
   if (plan.isActive === false || plan.isHidden === true) {
     throw new functions.https.HttpsError("failed-precondition", "This plan is currently unavailable.");
   }
