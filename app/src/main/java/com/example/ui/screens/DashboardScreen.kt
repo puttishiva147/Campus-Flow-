@@ -61,7 +61,6 @@ fun DashboardScreen(
     onNavigateToAttendance: () -> Unit,
     onNavigateToMail: () -> Unit,
     onNavigateToStore: () -> Unit = {},
-    onNavigateToSubscription: () -> Unit = {},
     onNavigateToAcademicPrivacy: () -> Unit = {},
     onNavigateToStudyGroups: () -> Unit = {},
     modifier: Modifier = Modifier
@@ -86,29 +85,6 @@ fun DashboardScreen(
 
     val activeBroadcasts by viewModel.activeBroadcasts.collectAsState()
     val adminAnnouncements by viewModel.adminAnnouncements.collectAsState()
-
-    val currentSub by viewModel.currentUserSubscription.collectAsState()
-    val bannerDismissedTime by viewModel.premiumBannerDismissedTime.collectAsState()
-
-    val isPremiumUser = remember(currentSub) {
-        val sub = currentSub
-        if (sub == null) false
-        else {
-            val plan = sub.planId.lowercase()
-            val isPaidPlan = plan != "free" && plan.isNotBlank()
-            val isActive = sub.status.equals("ACTIVE", ignoreCase = true) || sub.status.equals("TRIAL", ignoreCase = true)
-            isPaidPlan && isActive
-        }
-    }
-
-    val showPremiumBanner = remember(isPremiumUser, bannerDismissedTime) {
-        if (isPremiumUser) false
-        else {
-            val now = System.currentTimeMillis()
-            val sixHoursMs = 6 * 3600 * 1000L
-            (now - bannerDismissedTime) >= sixHoursMs || bannerDismissedTime == 0L
-        }
-    }
 
     val availableSubjects = remember(timetableList) {
         timetableList.map { it.subject }.distinct().ifEmpty { listOf("General") }
@@ -297,20 +273,6 @@ fun DashboardScreen(
                 }
             }
 
-            // Sticky Home Premium Banner
-            AnimatedVisibility(
-                visible = showPremiumBanner,
-                enter = slideInVertically(initialOffsetY = { it }) + fadeIn(animationSpec = tween(300)),
-                exit = slideOutVertically(targetOffsetY = { it }) + fadeOut(animationSpec = tween(300)),
-                modifier = Modifier
-                    .align(Alignment.BottomCenter)
-                    .padding(bottom = 80.dp)
-            ) {
-                com.example.ui.components.StickyHomePremiumBanner(
-                    onUpgradeClick = { onNavigateToSubscription() },
-                    onCloseClick = { viewModel.dismissPremiumBanner() }
-                )
-            }
         }
         return
     }
@@ -574,7 +536,7 @@ fun DashboardScreen(
                 .fillMaxSize()
                 .background(AppleBackground)
                 .padding(16.dp),
-            contentPadding = PaddingValues(bottom = if (showPremiumBanner) 72.dp else 24.dp),
+            contentPadding = PaddingValues(bottom = 24.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
         // Welcome Header
@@ -2907,21 +2869,6 @@ fun DashboardScreen(
         }
     }
 
-    // Sticky Home Premium Banner
-    AnimatedVisibility(
-        visible = showPremiumBanner,
-        enter = slideInVertically(initialOffsetY = { it }) + fadeIn(animationSpec = tween(300)),
-        exit = slideOutVertically(targetOffsetY = { it }) + fadeOut(animationSpec = tween(300)),
-        modifier = Modifier
-            .align(Alignment.BottomCenter)
-            .padding(bottom = 80.dp)
-    ) {
-        com.example.ui.components.StickyHomePremiumBanner(
-            onUpgradeClick = { onNavigateToSubscription() },
-            onCloseClick = { viewModel.dismissPremiumBanner() }
-        )
-    }
-}
 }
 
 @Composable
