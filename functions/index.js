@@ -8,7 +8,7 @@ const rtdb = admin.database();
 /**
  * 1. Storage Quota & File Size Enforcement
  * Triggered automatically on Firebase Storage file finalization.
- * Reconciles storage usage with the user's active subscription plan in Firestore.
+ * Applies the same free storage allowance to every account.
  */
 exports.onStorageObjectFinalized = functions.storage.object().onFinalize(async (object) => {
   const filePath = object.name; // e.g. "users/{uid}/store_files/{fileId}"
