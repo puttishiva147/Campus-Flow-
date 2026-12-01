@@ -56,7 +56,7 @@ fun NotesPlannerScreen(
     val context = LocalContext.current
     val userRole by viewModel.currentUserRole.collectAsState()
     val currentUserEmail by viewModel.currentUser.collectAsState()
-    val isAdmin = viewModel.isAdmin || userRole?.equals("admin", ignoreCase = true) == true || userRole?.equals("Admin", ignoreCase = true) == true || currentUserEmail?.lowercase() == "puttishiva147@gmail.com"
+    val isAdmin = viewModel.isAdmin
 
     val notesList by viewModel.notes.collectAsState()
     val holidaysList by viewModel.holidays.collectAsState()
