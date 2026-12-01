@@ -588,7 +588,7 @@ fun AdminDashboardScreen(
                                 Text("Current Administrator", fontWeight = FontWeight.Bold, fontSize = 13.sp, color = AppleTextPrimary)
                                 Text("Verified administrator session", fontSize = 11.sp, color = ApplePrimary)
                             }
-                            if (selectedTarget == com.example.ui.auth.AdminAuthSecurity.MAIN_ADMIN_USERNAME) {
+                            if (selectedTarget == (currentUserEmail ?: "")) {
                                 Icon(Icons.Default.CheckCircle, contentDescription = "Selected", tint = ApplePrimary, modifier = Modifier.size(18.dp))
                             }
                         }
