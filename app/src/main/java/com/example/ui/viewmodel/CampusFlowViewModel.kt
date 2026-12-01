@@ -5159,30 +5159,16 @@ class CampusFlowViewModel(application: Application) : AndroidViewModel(applicati
 
     suspend fun incrementStorageUsage(mbAdded: Double): Boolean {
         return withContext(Dispatchers.IO) {
-            val sub = repository.dao.getUserSubscription()
-            val plans = repository.dao.getAllSubscriptionPlans()
-            val currentPlan = plans.find { it.id == (sub?.planId ?: "free") }
-            val maxStorageMb = currentPlan?.storageMbLimit ?: 100
-
+            // Campus Flow has no paid tiers. Apply the same 10 GB allowance to every account.
+            val maxStorageMb = 10_240.0
             val usage = repository.dao.getUserUsage() ?: SubscriptionUsage()
-            if (usage.storageUsedMb + mbAdded > maxStorageMb) {
-                return@withContext false
-            }
-
+            if (usage.storageUsedMb + mbAdded > maxStorageMb) return@withContext false
             repository.dao.insertUserUsage(usage.copy(storageUsedMb = usage.storageUsedMb + mbAdded))
             true
         }
     }
 
-    fun isFeatureUnlocked(featureKey: String): Boolean {
-        val sub = currentUserSubscription.value
-        val plans = subscriptionPlans.value
-        val currentPlan = plans.find { it.id == (sub?.planId ?: "free") } ?: return true
-        if (currentPlan.featuresJson.contains("all") || currentPlan.featuresJson.contains(featureKey)) {
-            return true
-        }
-        return false
-    }
+    fun isFeatureUnlocked(featureKey: String): Boolean = true
 
     fun startRealtimeSubscriptionListeners() {
         viewModelScope.launch(Dispatchers.IO) {
@@ -5737,16 +5723,6 @@ class CampusFlowViewModel(application: Application) : AndroidViewModel(applicati
     // --- PRIVATE STORE & VAULT MODULE ----------
     // ==========================================
 
-    val isPremiumUser: StateFlow<Boolean> = currentUserSubscription.map { sub ->
-        if (sub == null) false
-        else {
-            val plan = sub.planId.lowercase()
-            val isPaid = plan != "free" && plan != "free_student" && plan.isNotBlank()
-            val isActive = sub.status.equals("ACTIVE", ignoreCase = true)
-            val notExpired = sub.expiryDate > System.currentTimeMillis()
-            isPaid && isActive && notExpired
-        }
-    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), false)
 
     @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
     val userStoreFiles: StateFlow<List<UserStoreFile>> = _currentUser.flatMapLatest { email ->
@@ -5774,14 +5750,9 @@ class CampusFlowViewModel(application: Application) : AndroidViewModel(applicati
     ) {
         if (uris.isEmpty()) return
 
-        val currentSub = currentUserSubscription.value
-        val activePlans = subscriptionPlans.value
-        val userPlan = activePlans.find { it.id.equals(currentSub?.planId, ignoreCase = true) && it.isActive }
-            ?: activePlans.firstOrNull { it.isActive }
-            ?: activePlans.firstOrNull()
-
-        val maxStorageBytes = (userPlan?.storageMbLimit?.toLong() ?: 10240L) * 1024L * 1024L
-        val maxSingleFileSize = (userPlan?.fileUploadMbLimit?.toLong() ?: 100L) * 1024L * 1024L
+        // One free allowance for every student account; no subscription lookup.
+        val maxStorageBytes = 10L * 1024L * 1024L * 1024L
+        val maxSingleFileSize = 100L * 1024L * 1024L
 
         val currentFiles = userStoreFiles.value
         val currentStorageBytes = currentFiles.sumOf { it.sizeBytes }
@@ -5951,13 +5922,12 @@ class CampusFlowViewModel(application: Application) : AndroidViewModel(applicati
     }
 
     fun generateSampleStoreFile(context: Context, fileType: String) {
-        val isPremium = isPremiumUser.value
-        val maxFileCount = if (isPremium) 500 else 20
-        val maxStorageBytes = if (isPremium) 10L * 1024 * 1024 * 1024 else 500L * 1024 * 1024
+        val maxFileCount = 500
+        val maxStorageBytes = 10L * 1024 * 1024 * 1024
 
         val currentFiles = userStoreFiles.value
         if (currentFiles.size >= maxFileCount) {
-            _storeErrorMessage.value = "File limit reached ($maxFileCount files max). Upgrade to Premium to upload up to 500 files."
+            _storeErrorMessage.value = "File limit reached ($maxFileCount files max)."
             return
         }
 
