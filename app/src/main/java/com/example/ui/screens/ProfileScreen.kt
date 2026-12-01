@@ -41,7 +41,6 @@ import java.util.Locale
 @Composable
 fun ProfileScreen(
     viewModel: CampusFlowViewModel,
-    onNavigateToSubscription: () -> Unit = {},
     onNavigateToAcademicPrivacy: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
@@ -388,42 +387,6 @@ fun ProfileScreen(
                     Icon(Icons.Default.Edit, contentDescription = null, modifier = Modifier.size(16.dp))
                     Text("Edit Student Profile", fontSize = 13.sp, fontWeight = FontWeight.Bold)
                 }
-            }
-        }
-
-        // Section: Active Subscription & Membership Card
-        val subscriptionState by viewModel.currentUserSubscription.collectAsState()
-        Surface(
-            onClick = onNavigateToSubscription,
-            color = AppleCardBg,
-            shape = RoundedCornerShape(18.dp),
-            border = androidx.compose.foundation.BorderStroke(1.dp, ApplePrimary.copy(alpha = 0.5f)),
-            modifier = Modifier.fillMaxWidth().testTag("subscription_membership_card")
-        ) {
-            Row(
-                modifier = Modifier.padding(16.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                Surface(
-                    color = ApplePrimary.copy(alpha = 0.15f),
-                    shape = CircleShape,
-                    modifier = Modifier.size(44.dp)
-                ) {
-                    Box(contentAlignment = Alignment.Center) {
-                        Icon(Icons.Default.Star, contentDescription = null, tint = ApplePrimary, modifier = Modifier.size(24.dp))
-                    }
-                }
-                Column(modifier = Modifier.weight(1f)) {
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Text(subscriptionState?.planName ?: "Campus Free Tier", fontWeight = FontWeight.Bold, fontSize = 15.sp, color = AppleTextPrimary)
-                        Surface(color = Color(0xFF34C759).copy(alpha = 0.2f), shape = RoundedCornerShape(6.dp)) {
-                            Text(subscriptionState?.status ?: "ACTIVE", color = Color(0xFF34C759), fontSize = 10.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp))
-                        }
-                    }
-                    Text("Manage plans, AI quotas, invoices & student discounts", fontSize = 12.sp, color = AppleSecondary)
-                }
-                Icon(Icons.Default.ChevronRight, contentDescription = "Manage", tint = AppleSecondary)
             }
         }
 
