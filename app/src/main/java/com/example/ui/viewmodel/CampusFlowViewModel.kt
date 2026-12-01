@@ -1576,10 +1576,6 @@ class CampusFlowViewModel(application: Application) : AndroidViewModel(applicati
         }
         val userEmail = email.trim().lowercase()
 
-        if (com.example.ui.auth.AdminAuthSecurity.isReservedAdminIdentity(userEmail)) {
-            return AuthResult.Error("Registration for '$userEmail' is restricted. Administrative identities cannot be registered as standard student accounts.")
-        }
-
         // Authentication is mandatory. Local password registries are not an identity provider.
         val authInstance = auth
             ?: return AuthResult.Error("Secure sign-in is temporarily unavailable. Please try again.")
