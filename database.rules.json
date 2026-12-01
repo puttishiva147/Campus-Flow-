@@ -6,6 +6,9 @@
         ".write": "auth != null && (auth.uid === $uid || root.child('admins').child(auth.uid).exists() || auth.token.admin == true)",
         "role": {
           ".validate": "auth != null && (root.child('admins').child(auth.uid).exists() || auth.token.admin == true || (!data.exists() && newData.val() === 'student') || newData.val() === data.val())"
+        },
+        "status": {
+          ".validate": "auth != null && (root.child('admins').child(auth.uid).exists() || auth.token.admin == true || (!data.exists() && newData.val() === 'active') || newData.val() === data.val())"
         }
       }
     },
