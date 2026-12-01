@@ -2870,6 +2870,7 @@ fun DashboardScreen(
     }
 
 }
+}
 
 @Composable
 fun AttendanceTrendsWidget(
