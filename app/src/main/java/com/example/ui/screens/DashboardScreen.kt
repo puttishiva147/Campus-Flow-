@@ -2705,7 +2705,6 @@ fun DashboardScreen(
 
         // Private Vault & Store Card
         item {
-            val isPremiumUser by viewModel.isPremiumUser.collectAsState()
             Card(
                 colors = CardDefaults.cardColors(containerColor = AppleSurface),
                 shape = RoundedCornerShape(24.dp),
@@ -2728,14 +2727,13 @@ fun DashboardScreen(
                             .clip(CircleShape)
                             .background(
                                 Brush.linearGradient(
-                                    if (isPremiumUser) listOf(Color(0xFFFFD700), Color(0xFFFF8C00))
-                                    else listOf(ApplePrimary, Color(0xFF0055B8))
+                                    listOf(ApplePrimary, Color(0xFF0055B8))
                                 )
                             ),
                         contentAlignment = Alignment.Center
                     ) {
                         Icon(
-                            imageVector = if (isPremiumUser) Icons.Default.WorkspacePremium else Icons.Default.FolderSpecial,
+                            imageVector = Icons.Default.FolderSpecial,
                             contentDescription = null,
                             tint = Color.White
                         )
@@ -2754,13 +2752,13 @@ fun DashboardScreen(
                             )
                             Surface(
                                 shape = RoundedCornerShape(50),
-                                color = if (isPremiumUser) Color(0xFFFFF3CD) else AppleSystemGray
+                                color = AppleSystemGray
                             ) {
                                 Text(
-                                    text = if (isPremiumUser) "10 GB" else "500 MB",
+                                    text = "10 GB",
                                     fontSize = 10.sp,
                                     fontWeight = FontWeight.Bold,
-                                    color = if (isPremiumUser) Color(0xFF856404) else ApplePrimary,
+                                    color = ApplePrimary,
                                     modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
                                 )
                             }
