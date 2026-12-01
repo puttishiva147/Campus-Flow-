@@ -5334,7 +5334,7 @@ class CampusFlowViewModel(application: Application) : AndroidViewModel(applicati
                         if (!snapshot.exists()) return
                         try {
                             val provider = snapshot.child("provider").getValue(String::class.java) ?: "Generic Payment Gateway"
-                            val mId = snapshot.child("merchantId").getValue(String::class.java) ?: "MID_CAMPUSFLOW_9801"
+                            val mId = ""
                             val mName = snapshot.child("merchantName").getValue(String::class.java) ?: "Campus Flow Education"
                             val upiVpa = snapshot.child("upiVpa").getValue(String::class.java) ?: "campusflow@upi"
                             val apiKey = snapshot.child("apiKeyId").getValue(String::class.java) ?: ""
@@ -5342,7 +5342,7 @@ class CampusFlowViewModel(application: Application) : AndroidViewModel(applicati
                             val whSecret = ""
                             val bName = snapshot.child("bankName").getValue(String::class.java) ?: "HDFC Bank"
                             val bAcc = snapshot.child("bankAccountNo").getValue(String::class.java) ?: ""
-                            val bIfsc = snapshot.child("bankIfsc").getValue(String::class.java) ?: "HDFC0002841"
+                            val bIfsc = ""
                             val curr = snapshot.child("currency").getValue(String::class.java) ?: "₹"
                             val isUpi = snapshot.child("isUpiEnabled").getValue(Boolean::class.java) ?: true
                             val isGPay = snapshot.child("isGooglePayEnabled").getValue(Boolean::class.java) ?: true
