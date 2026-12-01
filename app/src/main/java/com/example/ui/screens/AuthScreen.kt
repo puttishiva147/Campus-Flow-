@@ -621,11 +621,10 @@ fun AuthScreen(
                                     errorMessage = "Please fill in all fields."
                                     return@clickable
                                 }
-                                 val isMainAdminInput = com.example.ui.auth.AdminAuthSecurity.isMainAdminUsername(email)
-                                 if (!isMainAdminInput && !android.util.Patterns.EMAIL_ADDRESS.matcher(email.trim()).matches()) {
-                                     errorMessage = "Please enter a valid email address or admin username."
-                                     return@clickable
-                                 }
+                                if (!android.util.Patterns.EMAIL_ADDRESS.matcher(email.trim()).matches()) {
+                                    errorMessage = "Please enter a valid email address."
+                                    return@clickable
+                                }
 
                                 isLoading = true
                                 errorMessage = ""
