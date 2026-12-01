@@ -3797,12 +3797,6 @@ fun SubscriptionsAdminTab(viewModel: CampusFlowViewModel) {
                 var merchantIdInput by remember(activeConfig.merchantId) { mutableStateOf(activeConfig.merchantId) }
                 var merchantNameInput by remember(activeConfig.merchantName) { mutableStateOf(activeConfig.merchantName) }
                 var upiVpaInput by remember(activeConfig.upiVpa) { mutableStateOf(activeConfig.upiVpa) }
-                var apiKeyIdInput by remember(activeConfig.apiKeyId) { mutableStateOf(activeConfig.apiKeyId) }
-                var apiSecretKeyInput by remember(activeConfig.apiSecretKey) { mutableStateOf(activeConfig.apiSecretKey) }
-                var webhookSecretInput by remember(activeConfig.webhookSecret) { mutableStateOf(activeConfig.webhookSecret) }
-                var bankNameInput by remember(activeConfig.bankName) { mutableStateOf(activeConfig.bankName) }
-                var bankAccountNoInput by remember(activeConfig.bankAccountNo) { mutableStateOf(activeConfig.bankAccountNo) }
-                var bankIfscInput by remember(activeConfig.bankIfsc) { mutableStateOf(activeConfig.bankIfsc) }
                 var currencyInput by remember(activeConfig.currency) { mutableStateOf(activeConfig.currency) }
 
                 var isUpiEnabledState by remember(activeConfig.isUpiEnabled) { mutableStateOf(activeConfig.isUpiEnabled) }
@@ -3843,17 +3837,11 @@ fun SubscriptionsAdminTab(viewModel: CampusFlowViewModel) {
                                 OutlinedTextField(value = upiVpaInput, onValueChange = { upiVpaInput = it }, label = { Text("UPI VPA (e.g. merchant@upi)") }, modifier = Modifier.fillMaxWidth())
 
                                 HorizontalDivider(color = AppleBorderLight)
-                                Text("API Keys & Webhooks", fontWeight = FontWeight.Bold, fontSize = 13.sp, color = ApplePrimary)
-                                OutlinedTextField(value = apiKeyIdInput, onValueChange = { apiKeyIdInput = it }, label = { Text("API Key ID") }, modifier = Modifier.fillMaxWidth())
-                                OutlinedTextField(value = apiSecretKeyInput, onValueChange = { apiSecretKeyInput = it }, label = { Text("API Secret Key") }, modifier = Modifier.fillMaxWidth())
-                                OutlinedTextField(value = webhookSecretInput, onValueChange = { webhookSecretInput = it }, label = { Text("Webhook Secret") }, modifier = Modifier.fillMaxWidth())
+                                Text("Provider credentials are managed server-side and are not stored in the Android app.", fontSize = 12.sp, color = AppleSecondary)
 
                                 HorizontalDivider(color = AppleBorderLight)
                                 Text("Settlement Bank Account Details", fontWeight = FontWeight.Bold, fontSize = 13.sp, color = ApplePrimary)
-                                OutlinedTextField(value = bankNameInput, onValueChange = { bankNameInput = it }, label = { Text("Bank Name") }, modifier = Modifier.fillMaxWidth())
                                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-                                    OutlinedTextField(value = bankAccountNoInput, onValueChange = { bankAccountNoInput = it }, label = { Text("Account No") }, modifier = Modifier.weight(1f))
-                                    OutlinedTextField(value = bankIfscInput, onValueChange = { bankIfscInput = it }, label = { Text("IFSC Code") }, modifier = Modifier.weight(1f))
                                 }
 
                                 HorizontalDivider(color = AppleBorderLight)
@@ -3892,12 +3880,12 @@ fun SubscriptionsAdminTab(viewModel: CampusFlowViewModel) {
                                             merchantId = merchantIdInput,
                                             merchantName = merchantNameInput,
                                             upiVpa = upiVpaInput,
-                                            apiKeyId = apiKeyIdInput,
-                                            apiSecretKey = apiSecretKeyInput,
-                                            webhookSecret = webhookSecretInput,
-                                            bankName = bankNameInput,
-                                            bankAccountNo = bankAccountNoInput,
-                                            bankIfsc = bankIfscInput,
+                                            apiKeyId = "",
+                                            apiSecretKey = "",
+                                            webhookSecret = "",
+                                            bankName = "",
+                                            bankAccountNo = "",
+                                            bankIfsc = "",
                                             currency = currencyInput,
                                             isUpiEnabled = isUpiEnabledState,
                                             isGooglePayEnabled = isGPayEnabledState,
