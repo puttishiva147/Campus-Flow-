@@ -170,7 +170,7 @@ fun StoreScreen(
                                     contentAlignment = Alignment.Center
                                 ) {
                                     Icon(
-                                        imageVector = if (isPremium) Icons.Default.WorkspacePremium else Icons.Default.CloudQueue,
+                                        imageVector = Icons.Default.CloudQueue,
                                         contentDescription = null,
                                         tint = Color.White,
                                         modifier = Modifier.size(22.dp)
@@ -283,7 +283,7 @@ fun StoreScreen(
                             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                                 Text("Upload Type", fontSize = 11.sp, color = AppleTextTertiary)
                                 Text(
-                                    text = if (isPremium) "Multi-File" else "Single-File",
+                                    text = "Multi-File",
                                     fontSize = 14.sp,
                                     fontWeight = FontWeight.Bold,
                                     color = ApplePrimary
