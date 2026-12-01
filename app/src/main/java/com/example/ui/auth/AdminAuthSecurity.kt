@@ -12,8 +12,6 @@ import java.security.MessageDigest
  * PIN verification, rate limits, and server-side claim checks.
  */
 object AdminAuthSecurity {
-    const val MAIN_ADMIN_USERNAME = "Adm-SHIVA"
-    const val MAIN_ADMIN_EMAIL = "puttishiva147@gmail.com"
     private const val SALT = "CampusFlow_Admin_Salt_v2_2026"
 
     /**
@@ -24,22 +22,6 @@ object AdminAuthSecurity {
         val combined = "$customSalt:$input:$customSalt"
         val bytes = md.digest(combined.toByteArray(Charsets.UTF_8))
         return bytes.joinToString("") { "%02x".format(it) }
-    }
-
-    /**
-     * Checks if given username or email corresponds to the Main Admin identity.
-     */
-    fun isMainAdminUsername(usernameOrEmail: String): Boolean {
-        val clean = usernameOrEmail.trim().lowercase()
-        return clean == "adm-shiva" || clean == "adm-shiva@campusflow.edu" || clean == "puttishiva147@gmail.com"
-    }
-
-    /**
-     * Checks if a user is prohibited from registering as an admin username.
-     */
-    fun isReservedAdminIdentity(emailOrUsername: String): Boolean {
-        val clean = emailOrUsername.trim().lowercase()
-        return isMainAdminUsername(clean) || clean.contains("admin") || clean.startsWith("adm-")
     }
 
     /**
