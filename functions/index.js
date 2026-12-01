@@ -120,7 +120,7 @@ function razorpayConfig() {
   return { keyId, keySecret, webhookSecret };
 }
 
-exports.createRazorpayPaymentLink = functions.https.onCall(async (data, context) => {
+exports.createRazorpayPaymentLink = functions.runWith({ secrets: ["RAZORPAY_KEY_ID", "RAZORPAY_KEY_SECRET"] }).https.onCall(async (data, context) => {
   if (!context.auth) {
     throw new functions.https.HttpsError("unauthenticated", "Sign in before purchasing a plan.");
   }
@@ -216,7 +216,7 @@ exports.createRazorpayPaymentLink = functions.https.onCall(async (data, context)
  * Razorpay webhook is the authority for payment success.
  * Configure this URL in the Razorpay dashboard for payment_link.paid.
  */
-exports.razorpaySubscriptionWebhook = functions.https.onRequest(async (req, res) => {
+exports.razorpaySubscriptionWebhook = functions.runWith({ secrets: ["RAZORPAY_WEBHOOK_SECRET"] }).https.onRequest(async (req, res) => {
   if (req.method !== "POST") return res.status(405).send("Method not allowed");
   const { webhookSecret } = razorpayConfig();
   if (!webhookSecret) return res.status(503).send("Webhook secret is not configured");
