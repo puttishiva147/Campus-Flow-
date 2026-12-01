@@ -180,16 +180,40 @@ exports.setUserAdminClaim = functions.https.onCall(async (data, context) => {
     throw new functions.https.HttpsError("permission-denied", "Only an existing server-authorized administrator can grant admin privileges.");
   }
 
-  const { targetUid } = data;
-  if (!targetUid) {
+  const { targetUid, role } = data;
+  if (typeof targetUid !== "string" || !targetUid.trim()) {
     throw new functions.https.HttpsError("invalid-argument", "Target user ID is required.");
   }
+  if (!["admin", "student"].includes(role)) {
+    throw new functions.https.HttpsError("invalid-argument", "Role must be admin or student.");
+  }
 
-  await admin.auth().setCustomUserClaims(targetUid, { admin: true, role: "admin" });
-  await db.collection("users").doc(targetUid).set({ role: "admin" }, { merge: true });
-  await rtdb.ref(`admins/${targetUid}`).set(true);
+  let targetUser;
+  try {
+    targetUser = await admin.auth().getUser(targetUid);
+  } catch (_) {
+    throw new functions.https.HttpsError("not-found", "Target account was not found.");
+  }
 
-  return { success: true, message: `Admin privilege granted to user ${targetUid}` };
+  const claims = { ...(targetUser.customClaims || {}) };
+  if (role === "admin") {
+    claims.admin = true;
+    claims.role = "admin";
+  } else {
+    delete claims.admin;
+    if (claims.role === "admin") delete claims.role;
+  }
+
+  await admin.auth().setCustomUserClaims(targetUid, claims);
+  await db.collection("users").doc(targetUid).set({ role }, { merge: true });
+  await rtdb.ref(`users/${targetUid}/role`).set(role);
+  if (role === "admin") {
+    await rtdb.ref(`admins/${targetUid}`).set(true);
+  } else {
+    await rtdb.ref(`admins/${targetUid}`).remove();
+  }
+
+  return { success: true, targetUid, role };
 });
 
 /**
