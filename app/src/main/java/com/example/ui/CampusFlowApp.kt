@@ -518,14 +518,12 @@ fun CampusFlowApp(
             composable("profile") {
                 ProfileScreen(
                     viewModel = viewModel,
-                    onNavigateToSubscription = { navController.navigate("subscription") },
                     onNavigateToAcademicPrivacy = { navController.navigate("academic_privacy") }
                 )
             }
             composable("planner") {
                 NotesPlannerScreen(
                     viewModel = viewModel,
-                    onNavigateToSubscription = { navController.navigate("subscription") }
                 )
             }
             composable("mail") {
