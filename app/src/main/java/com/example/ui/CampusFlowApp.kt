@@ -168,40 +168,54 @@ fun CampusFlowApp(
         topBar = {
             TopAppBar(
                 title = {
+                    val pageTitle = when {
+                        currentRoute.startsWith("study_group_chat") -> "Group Chat"
+                        else -> when (currentRoute) {
+                            "timetable" -> "Schedule"
+                            "exams" -> "Calendar"
+                            "chat" -> "AI Assistant"
+                            "profile" -> "Profile"
+                            "mail" -> "Messages"
+                            "admin" -> "Admin"
+                            "subscription" -> "Membership"
+                            "store" -> "Store Vault"
+                            "attendance" -> "Attendance"
+                            "planner" -> "Notes & Tasks"
+                            "academic_privacy" -> "Privacy Shield"
+                            "study_groups" -> "Study Groups"
+                            else -> ""
+                        }
+                    }
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.Start,
-                        modifier = Modifier.padding(start = 4.dp)
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(start = 4.dp)
                     ) {
-                        com.example.ui.components.CampusFlowPrimaryBrandLogo(
-                            iconSize = 32.dp,
-                            fontSize = 19.sp,
-                            textColor = Color.White,
-                            hasContainerForIcon = false,
-                            spacing = 8.dp
-                        )
-                        if (currentRoute != "dashboard") {
+                        if (currentRoute == "dashboard") {
+                            com.example.ui.components.CampusFlowPrimaryBrandLogo(
+                                iconSize = 32.dp,
+                                fontSize = 19.sp,
+                                textColor = Color.White,
+                                hasContainerForIcon = false,
+                                spacing = 8.dp
+                            )
+                        } else {
+                            com.example.ui.components.CampusFlowIcon(
+                                size = 30.dp,
+                                hasContainer = false,
+                                tint = Color.White
+                            )
+                            Spacer(modifier = Modifier.width(8.dp))
                             Text(
-                                text = when(currentRoute) {
-                                    "timetable" -> " • Schedule"
-                                    "exams" -> " • Calendar"
-                                    "chat" -> " • AI Assistant"
-                                    "profile" -> " • Profile"
-                                    "mail" -> " • Messages"
-                                    "admin" -> " • Admin"
-                                    "subscription" -> " • Membership"
-                                    "store" -> " • Store Vault"
-                                    "attendance" -> " • Attendance"
-                                    "planner" -> " • Notes & Tasks"
-                                    "academic_privacy" -> " • Privacy Shield"
-                                    "study_groups" -> " • Study Groups"
-                                    "study_group_chat" -> " • Group Chat"
-                                    else -> ""
-                                },
+                                text = pageTitle,
+                                modifier = Modifier.weight(1f),
                                 fontWeight = FontWeight.Medium,
                                 fontSize = 14.sp,
                                 color = AppleTextSecondary,
                                 maxLines = 1,
+                                softWrap = false,
                                 overflow = TextOverflow.Ellipsis
                             )
                         }
