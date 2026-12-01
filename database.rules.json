@@ -111,7 +111,7 @@
     },
     "groupMembers": {
       "$groupId": {
-        ".read": "auth != null",
+        ".read": "auth != null && (root.child('groupMembers').child($groupId).child(auth.uid).exists() || root.child('groups').child($groupId).child('creatorId').val() === auth.uid || root.child('admins').child(auth.uid).exists() || auth.token.admin == true)",
         "$userId": {
           ".write": "auth != null && (auth.uid === $userId || root.child('groupMembers').child($groupId).child(auth.uid).exists() || root.child('groups').child($groupId).child('creatorId').val() === auth.uid || root.child('admins').child(auth.uid).exists() || auth.token.admin == true)"
         }
