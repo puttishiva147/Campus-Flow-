@@ -61,7 +61,7 @@ fun AdminDashboardScreen(
     val currentUserEmail by viewModel.currentUser.collectAsState()
     val isMainAdmin by viewModel.isMainAdmin.collectAsState()
     val adminUsers by viewModel.adminUsers.collectAsState()
-    val isAdmin = viewModel.isAdmin || isMainAdmin || currentUserRole?.equals("admin", ignoreCase = true) == true || currentUserEmail?.lowercase() == "puttishiva147@gmail.com" || com.example.ui.auth.AdminAuthSecurity.isMainAdminUsername(currentUserEmail ?: "")
+    val isAdmin = viewModel.isAdmin
 
     var showSwitchAccountDialog by remember { mutableStateOf(false) }
     var customTargetAdminEmail by remember { mutableStateOf("") }
@@ -446,7 +446,7 @@ fun AdminDashboardScreen(
                                     horizontalArrangement = Arrangement.spacedBy(6.dp)
                                 ) {
                                     Text(
-                                        text = if (isMainAdmin || com.example.ui.auth.AdminAuthSecurity.isMainAdminUsername(currentUserEmail ?: "")) "Main Admin (Adm-SHIVA)" else "Admin: ${currentUserEmail?.substringBefore("@") ?: "System"}",
+                                        text = "Administrator",
                                         fontWeight = FontWeight.Bold,
                                         fontSize = 12.sp,
                                         color = AppleTextPrimary,
@@ -528,8 +528,8 @@ fun AdminDashboardScreen(
     }
 
     if (showSwitchAccountDialog) {
-        val adminList = adminUsers.filter { it.role.equals("admin", true) || com.example.ui.auth.AdminAuthSecurity.isMainAdminUsername(it.email) }
-        var selectedTarget by remember { mutableStateOf(com.example.ui.auth.AdminAuthSecurity.MAIN_ADMIN_USERNAME) }
+        val adminList = adminUsers.filter { it.role.equals("admin", true) }
+        var selectedTarget by remember { mutableStateOf(currentUserEmail ?: "") }
         var isSwitchPinHidden by remember { mutableStateOf(true) }
 
         AlertDialog(
@@ -569,13 +569,13 @@ fun AdminDashboardScreen(
 
                     // Main Admin Option
                     Surface(
-                        color = if (selectedTarget == com.example.ui.auth.AdminAuthSecurity.MAIN_ADMIN_USERNAME) ApplePrimary.copy(alpha = 0.2f) else AppleCardBg,
+                        color = if (selectedTarget == (currentUserEmail ?: "")) ApplePrimary.copy(alpha = 0.2f) else AppleCardBg,
                         shape = RoundedCornerShape(8.dp),
                         border = BorderStroke(1.dp, ApplePrimary),
                         modifier = Modifier
                             .fillMaxWidth()
                             .clickable {
-                                selectedTarget = com.example.ui.auth.AdminAuthSecurity.MAIN_ADMIN_USERNAME
+                                selectedTarget = currentUserEmail ?: ""
                                 customTargetAdminEmail = ""
                             }
                     ) {
@@ -585,8 +585,8 @@ fun AdminDashboardScreen(
                             horizontalArrangement = Arrangement.SpaceBetween
                         ) {
                             Column {
-                                Text("Main Admin (Adm-SHIVA)", fontWeight = FontWeight.Bold, fontSize = 13.sp, color = AppleTextPrimary)
-                                Text("Highest permissions & system control", fontSize = 11.sp, color = ApplePrimary)
+                                Text("Current Administrator", fontWeight = FontWeight.Bold, fontSize = 13.sp, color = AppleTextPrimary)
+                                Text("Verified administrator session", fontSize = 11.sp, color = ApplePrimary)
                             }
                             if (selectedTarget == com.example.ui.auth.AdminAuthSecurity.MAIN_ADMIN_USERNAME) {
                                 Icon(Icons.Default.CheckCircle, contentDescription = "Selected", tint = ApplePrimary, modifier = Modifier.size(18.dp))
@@ -596,7 +596,7 @@ fun AdminDashboardScreen(
 
                     if (adminList.isNotEmpty()) {
                         Text("Other Registered Admins:", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = AppleSecondary)
-                        adminList.filter { !com.example.ui.auth.AdminAuthSecurity.isMainAdminUsername(it.email) }.forEach { adminUser ->
+                        adminList.filter { !it.email.equals(currentUserEmail, true) }.forEach { adminUser ->
                             val isSelected = selectedTarget.equals(adminUser.email, true)
                             Surface(
                                 color = if (isSelected) ApplePrimary.copy(alpha = 0.2f) else AppleCardBg,
@@ -2453,7 +2453,7 @@ fun BroadcastsTab(viewModel: CampusFlowViewModel) {
     }
 
     val currentUserEmail by viewModel.currentUser.collectAsState()
-    val isAdmin = viewModel.isAdmin || currentUserRole?.equals("admin", ignoreCase = true) == true || currentUserRole?.equals("Admin", ignoreCase = true) == true || currentUserEmail?.lowercase() == "puttishiva147@gmail.com"
+    val isAdmin = viewModel.isAdmin
 
     if (!isAdmin) {
         Box(
