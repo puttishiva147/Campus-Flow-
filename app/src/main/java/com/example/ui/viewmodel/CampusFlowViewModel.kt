@@ -5090,7 +5090,7 @@ class CampusFlowViewModel(application: Application) : AndroidViewModel(applicati
                 if (fileSize > maxSingleFileSize) {
                     val formattedSize = formatStoreFileSize(fileSize)
                     val formattedLimit = formatStoreFileSize(maxSingleFileSize)
-                    _storeErrorMessage.value = "File '$fileName' ($formattedSize) exceeds maximum single file limit of $formattedLimit for plan '${userPlan?.name ?: "Premium"}'."
+                    _storeErrorMessage.value = "File '$fileName' ($formattedSize) exceeds the maximum allowed file size of $formattedLimit."
                     return@launch
                 }
 
@@ -5102,7 +5102,7 @@ class CampusFlowViewModel(application: Application) : AndroidViewModel(applicati
             if (currentStorageBytes + batchTotalSizeBytes > maxStorageBytes) {
                 val formattedCurrent = formatStoreFileSize(currentStorageBytes)
                 val formattedQuota = formatStoreFileSize(maxStorageBytes)
-                _storeErrorMessage.value = "Storage Quota Exceeded ($formattedCurrent used of $formattedQuota limit). Upgrade plan or free up space."
+                _storeErrorMessage.value = "Storage limit reached ($formattedCurrent used of $formattedQuota). Delete some files to free up space."
                 return@launch
             }
 
