@@ -1040,7 +1040,7 @@ fun ProfileScreen(
         // --- SECTION: Universal App Updates & Version Management ---
         val currentUserRole by viewModel.currentUserRole.collectAsState()
         val currentUserEmail by viewModel.currentUser.collectAsState()
-        val isUserAdmin = currentUserRole.equals("admin", true) || com.example.ui.auth.AdminAuthSecurity.isMainAdminUsername(currentUserEmail ?: "")
+        val isUserAdmin = viewModel.isAdmin
         val isUpdateAvailable by viewModel.isUpdateAvailable.collectAsState()
         val latestRelease by viewModel.latestAppRelease.collectAsState()
         val isCheckingForUpdates by viewModel.isCheckingForUpdates.collectAsState()
