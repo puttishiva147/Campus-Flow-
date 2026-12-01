@@ -40,23 +40,11 @@ service cloud.firestore {
       allow update, delete: if isAuthenticated() && (resource.data.ownerUid == request.auth.uid || isAdmin());
     }
 
-    // User Subscriptions: Users can read their own, only Admin/Cloud Functions can write
-    match /user_subscriptions/{userId} {
-      allow read: if isOwner(userId) || isAdmin();
-      allow create, update, delete: if isAdmin();
-    }
-
     // Transactions: Users can submit PENDING transactions, Admin approves
     match /transactions/{txnId} {
       allow read: if isAuthenticated() && (resource.data.userId == request.auth.uid || isAdmin());
       allow create: if isAuthenticated() && request.resource.data.userId == request.auth.uid && request.resource.data.status == 'PENDING';
       allow update, delete: if isAdmin();
-    }
-
-    // Subscription Plans (Admin Managed, public read)
-    match /subscription_plans/{planId} {
-      allow read: if isAuthenticated();
-      allow write: if isAdmin();
     }
 
     // System & Audit Logs (Admin Only)
@@ -74,13 +62,6 @@ service cloud.firestore {
     match /notices/{id} { allow read: if isAuthenticated(); allow write: if isAdmin(); }
     match /academic_content/{id} { allow read: if isAuthenticated(); allow write: if isAdmin(); }
     match /admin_notifications/{id} { allow read, write: if isAdmin(); }
-
-    // Invoices: Users can read their own, create PENDING invoices, only Admin can approve/update
-    match /invoices/{invoiceId} {
-      allow read: if isAuthenticated() && (resource.data.userEmail == request.auth.token.email || resource.data.userId == request.auth.uid || isAdmin());
-      allow create: if isAuthenticated() && (request.resource.data.userId == request.auth.uid || request.resource.data.userEmail == request.auth.token.email) && request.resource.data.status == 'PENDING';
-      allow update, delete: if isAdmin();
-    }
 
     // Complaints: Owner can read/write their complaints, admin can manage all
     match /complaints/{complaintId} {
