@@ -202,10 +202,9 @@ fun SubscriptionScreen(
     // --- PAYMENT GATEWAY MODAL SHEET ---
     if (showPaymentGatewayModal && selectedPlanForCheckout != null) {
         val plan = selectedPlanForCheckout!!
-        val config = paymentGatewayConfig ?: PaymentGatewayConfig()
         val basePrice = if (selectedBillingCycle == "Yearly") plan.yearlyPrice else plan.monthlyPrice
         val finalPrice = basePrice
-        val currencySymbol = config.currency
+        val currencySymbol = plan.currency
 
         AlertDialog(
             onDismissRequest = { if (!isProcessingPayment) showPaymentGatewayModal = false },
@@ -213,8 +212,8 @@ fun SubscriptionScreen(
                 Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxWidth()) {
                     Icon(Icons.Default.AccountBalanceWallet, contentDescription = null, tint = ApplePrimary, modifier = Modifier.size(36.dp))
                     Spacer(modifier = Modifier.height(8.dp))
-                    Text(config.provider, fontSize = 18.sp, fontWeight = FontWeight.Bold, color = AppleTextPrimary)
-                    Text("Merchant: ${config.merchantName}", fontSize = 12.sp, color = AppleSecondary)
+                    Text("Razorpay Secure Checkout", fontSize = 18.sp, fontWeight = FontWeight.Bold, color = AppleTextPrimary)
+                    Text("Payments are verified securely by Campus Flow", fontSize = 12.sp, color = AppleSecondary)
                 }
             },
             text = {
@@ -463,47 +462,14 @@ fun PlansTab(
             }
         }
 
-        // Coupon Section
+        // Coupon codes stay disabled until server-side coupon validation is configured.
         item {
-            Surface(
-                color = AppleCardBg,
-                shape = RoundedCornerShape(16.dp),
-                border = androidx.compose.foundation.BorderStroke(1.dp, AppleBorderLight),
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("Redeem Promotional Coupon / Offer Code", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = AppleTextPrimary)
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        OutlinedTextField(
-                            value = couponCode,
-                            onValueChange = onCouponCodeChange,
-                            placeholder = { Text("e.g. WELCOME50", color = AppleTertiary, fontSize = 13.sp) },
-                            singleLine = true,
-                            colors = OutlinedTextFieldDefaults.colors(
-                                focusedBorderColor = ApplePrimary,
-                                unfocusedBorderColor = AppleBorderLight,
-                                focusedContainerColor = AppleSurface,
-                                unfocusedContainerColor = AppleSurface
-                            ),
-                            shape = RoundedCornerShape(12.dp),
-                            modifier = Modifier.weight(1f)
-                        )
-                        Button(
-                            onClick = onApplyCoupon,
-                            colors = ButtonDefaults.buttonColors(containerColor = ApplePrimary, contentColor = Color(0xFF0C0C0E)),
-                            shape = RoundedCornerShape(12.dp)
-                        ) {
-                            Text("Apply", fontWeight = FontWeight.Bold)
-                        }
-                    }
-                    if (couponMessage.isNotEmpty()) {
-                        Text(couponMessage, fontSize = 12.sp, color = ApplePrimary, fontWeight = FontWeight.Medium)
-                    }
-                }
-            }
+            Text(
+                "Promotional codes are temporarily unavailable during secure payment rollout.",
+                fontSize = 11.sp,
+                color = AppleSecondary,
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp)
+            )
         }
 
         // Plan Cards
