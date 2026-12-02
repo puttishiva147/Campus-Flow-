@@ -77,10 +77,10 @@ class StudyGroupRepository(private val context: Context) {
                 val remoteGroups = snapshot.documents.mapNotNull { doc ->
                     parseGroupFromDoc(doc)
                 }
-                if (remoteGroups.isNotEmpty()) {
-                    _studyGroupsFlow.value = remoteGroups.sortedByDescending { it.createdAt }
-                    saveGroupsToPrefs(remoteGroups)
-                }
+                // Apply the complete server snapshot, including an intentionally empty list.
+                // This keeps the cached group list aligned with the signed-in account's cloud data.
+                _studyGroupsFlow.value = remoteGroups.sortedByDescending { it.createdAt }
+                saveGroupsToPrefs(remoteGroups)
             }
         }
     }
