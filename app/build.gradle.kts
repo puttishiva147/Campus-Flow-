@@ -23,22 +23,6 @@ android {
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
   }
 
-  flavorDimensions += "edition"
-  productFlavors {
-    create("public") {
-      dimension = "edition"
-      applicationIdSuffix = ".public"
-      resValue("string", "app_name", "Campus Flow Public")
-      buildConfigField("boolean", "ADMIN_EDITION", "false")
-    }
-    create("admin") {
-      dimension = "edition"
-      applicationIdSuffix = ".admin"
-      resValue("string", "app_name", "Campus Flow Admin")
-      buildConfigField("boolean", "ADMIN_EDITION", "true")
-    }
-  }
-
   signingConfigs {
     create("release") {
       val keystorePath = System.getenv("KEYSTORE_PATH")
