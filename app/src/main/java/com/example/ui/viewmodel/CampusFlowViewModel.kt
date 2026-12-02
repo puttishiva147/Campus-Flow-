@@ -1575,8 +1575,6 @@ class CampusFlowViewModel(application: Application) : AndroidViewModel(applicati
                 )
                 val finalEmail = result.user?.email ?: userEmail
                 
-                try { repository.clearAllUserData() } catch (e: Exception) { Log.e("CampusFlowVM", "Data clear failed", e) }
-                clearProfileState(finalEmail)
 
                 // Update authentication state triggers which automatically routes users to dashboard via CampusFlowApp recomposition
                 _currentUser.value = finalEmail
@@ -1627,8 +1625,6 @@ class CampusFlowViewModel(application: Application) : AndroidViewModel(applicati
                 )
                 val finalEmail = result.user?.email ?: userEmail
                 
-                try { repository.clearAllUserData() } catch (e: Exception) { Log.e("CampusFlowVM", "Data clear failed", e) }
-                clearProfileState(finalEmail)
 
                 // Update state trigger routing users to dashboard instantly
                 _currentUser.value = finalEmail
@@ -1682,10 +1678,6 @@ class CampusFlowViewModel(application: Application) : AndroidViewModel(applicati
             val firebaseEmail = result.user?.email
                 ?: return AuthResult.Error("Firebase did not return a verified account.")
 
-            try { repository.clearAllUserData() } catch (e: Exception) {
-                Log.e("CampusFlowVM", "Data isolation cleanup failed", e)
-            }
-            clearProfileState(firebaseEmail)
             _currentUser.value = firebaseEmail
             prefs.edit().putString("logged_in_user", firebaseEmail)
                 .putBoolean("has_completed_onboarding", true).commit()
@@ -1729,16 +1721,8 @@ class CampusFlowViewModel(application: Application) : AndroidViewModel(applicati
         _isMainAdmin.value = false
         _isGuest.value = false
         prefs.edit().remove("logged_in_user").commit()
-        clearProfileState(null)
         stopStudentDataListeners()
         stopAdminListeners()
-        viewModelScope.launch {
-            try {
-                repository.clearAllUserData()
-            } catch (e: Exception) {
-                Log.e("CampusFlowVM", "Failed to clear local user database on logout", e)
-            }
-        }
     }
 
     fun switchAdminAccount(targetAdminEmail: String, enteredPin: String? = null): Boolean {
