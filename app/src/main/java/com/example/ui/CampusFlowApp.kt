@@ -23,6 +23,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -126,6 +128,10 @@ fun CampusFlowApp(
             }
         }
     }
+
+    // Measure the real floating navigation footprint, including its system safe-area padding.
+    var bottomNavigationHeightPx by remember { mutableIntStateOf(0) }
+    val bottomNavigationHeight = with(LocalDensity.current) { bottomNavigationHeightPx.toDp() }
 
     val navController = rememberNavController()
     val navBackStackEntry by navController.currentBackStackEntryAsState()
@@ -400,7 +406,7 @@ fun CampusFlowApp(
                 ExamAssignmentScreen(viewModel = viewModel)
             }
             composable("chat") {
-                ChatScreen(viewModel = viewModel)
+                ChatScreen(viewModel = viewModel, bottomNavigationHeight = bottomNavigationHeight)
             }
             composable("profile") {
                 ProfileScreen(
@@ -441,7 +447,14 @@ fun CampusFlowApp(
             enter = slideInVertically(initialOffsetY = { it }) + fadeIn(animationSpec = tween(300)),
             exit = slideOutVertically(targetOffsetY = { it }) + fadeOut(animationSpec = tween(300))
         ) {
-            Box(Modifier.fillMaxWidth().navigationBarsPadding().padding(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 10.dp), contentAlignment = Alignment.BottomCenter) {
+            Box(
+                Modifier
+                    .onSizeChanged { bottomNavigationHeightPx = it.height }
+                    .fillMaxWidth()
+                    .navigationBarsPadding()
+                    .padding(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 10.dp),
+                contentAlignment = Alignment.BottomCenter
+            ) {
                 Surface(
                     shape = RoundedCornerShape(34.dp),
                     color = AppleGlassBg.copy(alpha = 0.95f),
