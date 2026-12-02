@@ -3293,17 +3293,11 @@ class CampusFlowViewModel(application: Application) : AndroidViewModel(applicati
     val dynamicDocuments: StateFlow<List<Map<String, Any>>> = _dynamicDocuments.asStateFlow()
 
 
-    // Admin status is derived only from verified Firebase claims or the server-managed admin registry.
+    // Admin status is derived exclusively from Firebase-issued custom claims.
+    // Client-writable database records must never grant privileged access.
     private suspend fun isVerifiedAdminAccount(uid: String): Boolean {
-        if (com.example.ui.auth.AdminAuthSecurity.verifyAdminServerClaims()) return true
-        if (!_isFirebaseInitialized.value || uid.isBlank()) return false
-        return try {
-            val node = com.google.firebase.database.FirebaseDatabase.getInstance()
-                .reference.child("admins").child(uid).get().await()
-            node.exists() && node.value != false
-        } catch (_: Exception) {
-            false
-        }
+        if (uid.isBlank()) return false
+        return com.example.ui.auth.AdminAuthSecurity.verifyAdminServerClaims()
     }
 
     // Automatic Role Loader & Listener Switcher
