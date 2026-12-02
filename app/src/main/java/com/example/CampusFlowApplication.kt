@@ -13,16 +13,16 @@ class CampusFlowApplication : Application() {
     override fun onCreate() {
         super.onCreate()
         try {
-            if (FirebaseApp.getApps(this).isEmpty()) {
-                val app = FirebaseApp.initializeApp(this)
-                if (app == null) {
-                    val options = FirebaseOptions.fromResource(this)
-                    if (options != null) {
-                        FirebaseApp.initializeApp(this, options)
-                    }
-                }
-                Log.d("CampusFlowApplication", "FirebaseApp successfully initialized.")
-            }
+            val firebaseApp = FirebaseApp.getApps(this)
+                .firstOrNull { it.name == FirebaseApp.DEFAULT_APP_NAME }
+                ?: FirebaseApp.initializeApp(this)
+                ?: throw IllegalStateException(
+                    "Firebase configuration is missing. Verify app/google-services.json and the Android package registration."
+                )
+            Log.i(
+                "CampusFlowApplication",
+                "Firebase initialized: projectId=${firebaseApp.options.projectId}, appId=${firebaseApp.options.applicationId}"
+            )
 
             // Safely handle Firebase Messaging token / auto-init in emulator environments
             try {
