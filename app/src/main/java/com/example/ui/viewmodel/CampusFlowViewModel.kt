@@ -2543,6 +2543,24 @@ class CampusFlowViewModel(application: Application) : AndroidViewModel(applicati
         return entries
     }
 
+    private fun normalizeTimetableTime(value: String?): String {
+        val raw = value.orEmpty().trim().lowercase(Locale.ROOT)
+        if (raw.isBlank()) return ""
+        val cleaned = raw.replace(Regex("\\s+"), "")
+        return try {
+            val parts = cleaned.split(":")
+            var hour = parts[0].filter { it.isDigit() }.toInt()
+            val minute = parts.getOrNull(1)?.filter { it.isDigit() }?.take(2)?.toIntOrNull() ?: 0
+            val isPm = cleaned.contains("pm")
+            val isAm = cleaned.contains("am")
+            if (isPm && hour < 12) hour += 12
+            if (isAm && hour == 12) hour = 0
+            "%02d:%02d".format(Locale.ROOT, hour.coerceIn(0, 23), minute.coerceIn(0, 59))
+        } catch (_: Exception) {
+            cleaned
+        }
+    }
+
     fun saveWeeklyTimetable(
         entries: List<ParsedTimetableEntry>,
         clearExisting: Boolean = true,
@@ -2553,9 +2571,23 @@ class CampusFlowViewModel(application: Application) : AndroidViewModel(applicati
             return
         }
 
+        // OCR and AI can report the same lecture more than once (often with
+        // slightly different teacher/classroom metadata). Keep one row per
+        // subject + day + time slot before writing to Room.
+        val normalizedEntries = entries
+            .filter { !it.subject.isNullOrBlank() }
+            .distinctBy {
+                listOf(
+                    it.subject.orEmpty().trim().lowercase(Locale.ROOT).replace(Regex("\\s+"), " "),
+                    it.getEffectiveDayOfWeek().toString(),
+                    normalizeTimetableTime(it.startTime),
+                    normalizeTimetableTime(it.endTime)
+                ).joinToString("|")
+            }
+
         viewModelScope.launch {
             try {
-                val dbEntries = entries.mapNotNull {
+                val dbEntries = normalizedEntries.mapNotNull {
                     val subjectName = it.subject?.trim().orEmpty()
                     if (subjectName.isBlank()) null
                     else {
@@ -2680,9 +2712,21 @@ class CampusFlowViewModel(application: Application) : AndroidViewModel(applicati
             return
         }
 
+        // De-duplicate AI/OCR results by actual lecture slot, not teacher text.
+        val normalizedEntries = parsedEntries
+            .filter { !it.subject.isNullOrBlank() }
+            .distinctBy {
+                listOf(
+                    it.subject.orEmpty().trim().lowercase(Locale.ROOT).replace(Regex("\\s+"), " "),
+                    it.getEffectiveDayOfWeek().toString(),
+                    normalizeTimetableTime(it.startTime),
+                    normalizeTimetableTime(it.endTime)
+                ).joinToString("|")
+            }
+
         viewModelScope.launch {
             try {
-                val dbEntries = parsedEntries.mapNotNull {
+                val dbEntries = normalizedEntries.mapNotNull {
                     val subjectName = it.subject?.trim().orEmpty()
                     if (subjectName.isBlank()) null
                     else {
