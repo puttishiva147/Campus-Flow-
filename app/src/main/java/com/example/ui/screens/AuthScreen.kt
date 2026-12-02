@@ -5,6 +5,7 @@ import androidx.credentials.CustomCredential
 import androidx.credentials.GetCredentialRequest
 import androidx.credentials.exceptions.GetCredentialException
 import com.google.android.libraries.identity.googleid.GetGoogleIdOption
+import com.google.android.libraries.identity.googleid.GetSignInWithGoogleOption
 import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential
 import com.google.android.gms.auth.api.signin.GoogleSignIn
 import com.google.android.gms.auth.api.signin.GoogleSignInOptions
@@ -222,10 +223,37 @@ fun AuthScreen(
                     android.util.Log.e("AuthScreen", "Google Credential Manager sign-in failed", e)
                     errorMessage = when (e) {
                         is androidx.credentials.exceptions.NoCredentialException -> {
-                            // Some devices have Google accounts configured but Credential Manager
-                            // does not expose them. Fall back to the native account chooser.
-                            legacyGoogleLauncher.launch(legacyGoogleClient.signInIntent)
-                            "Opening the Google account picker…"
+                            // Use the dedicated Sign in with Google button flow as a second
+                            // Credential Manager request. Unlike the authorized-account flow,
+                            // this explicitly presents Google's account chooser.
+                            try {
+                                val chooserOption = GetSignInWithGoogleOption.Builder(
+                                    context.getString(com.example.R.string.default_web_client_id)
+                                ).build()
+                                val chooserRequest = GetCredentialRequest.Builder()
+                                    .addCredentialOption(chooserOption)
+                                    .build()
+                                val chooserResult = CredentialManager.create(context)
+                                    .getCredential(context, chooserRequest)
+                                val chooserCredential = chooserResult.credential
+                                if (chooserCredential is CustomCredential &&
+                                    chooserCredential.type == GoogleIdTokenCredential.TYPE_GOOGLE_ID_TOKEN_CREDENTIAL
+                                ) {
+                                    val googleCredential = GoogleIdTokenCredential.createFrom(chooserCredential.data)
+                                    when (val authResult = viewModel.loginWithGoogle(googleCredential.idToken)) {
+                                        is com.example.ui.viewmodel.AuthResult.Success ->
+                                            successMessage = "Signed in with Google as ${authResult.email}!"
+                                        is com.example.ui.viewmodel.AuthResult.Error ->
+                                            errorMessage = authResult.message
+                                    }
+                                } else {
+                                    errorMessage = "Google account selection returned an unsupported credential."
+                                }
+                            } catch (chooserError: Exception) {
+                                android.util.Log.e("AuthScreen", "Google account chooser failed", chooserError)
+                                legacyGoogleLauncher.launch(legacyGoogleClient.signInIntent)
+                                errorMessage = "Could not load Google accounts. Opening the device account picker…"
+                            }
                         }
                         else -> "Google sign-in was cancelled or could not be completed. Please try again."
                     }
