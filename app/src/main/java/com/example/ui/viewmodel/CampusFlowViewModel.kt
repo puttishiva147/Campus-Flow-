@@ -502,6 +502,8 @@ class CampusFlowViewModel(application: Application) : AndroidViewModel(applicati
 
     private val activeListeners = mutableListOf<com.google.firebase.firestore.ListenerRegistration>()
     private val activeRtdbValueListeners = mutableListOf<Pair<com.google.firebase.database.Query, com.google.firebase.database.ValueEventListener>>()
+    private var publicBroadcastQuery: com.google.firebase.database.Query? = null
+    private var publicBroadcastListener: com.google.firebase.database.ValueEventListener? = null
     private val studentDataListeners = mutableListOf<com.google.firebase.firestore.ListenerRegistration>()
     private val rtdbValueListeners = mutableListOf<Pair<com.google.firebase.database.Query, com.google.firebase.database.ValueEventListener>>()
 
@@ -3299,6 +3301,7 @@ class CampusFlowViewModel(application: Application) : AndroidViewModel(applicati
             }
 
             val uid = firebaseUser.uid
+            startPublicBroadcastListener()
 
             // Bootstrap the designated owner account through the callable Cloud Function.
             // The backend independently checks the verified email before issuing admin claims.
@@ -3370,6 +3373,53 @@ class CampusFlowViewModel(application: Application) : AndroidViewModel(applicati
                 if (isVerifiedAdmin) startAdminListeners() else stopAdminListeners()
             }
         }
+    }
+
+    private fun startPublicBroadcastListener() {
+        if (auth?.currentUser == null || !_isFirebaseInitialized.value) return
+        try {
+            publicBroadcastListener?.let { listener -> publicBroadcastQuery?.removeEventListener(listener) }
+            val query = com.google.firebase.database.FirebaseDatabase.getInstance().reference.child("broadcasts")
+            val listener = object : com.google.firebase.database.ValueEventListener {
+                override fun onDataChange(snapshot: com.google.firebase.database.DataSnapshot) {
+                    val items = snapshot.children.mapNotNull { doc ->
+                        val id = doc.key ?: return@mapNotNull null
+                        BroadcastItem(
+                            id = id,
+                            title = doc.child("title").getValue(String::class.java) ?: "",
+                            description = doc.child("description").getValue(String::class.java) ?: "",
+                            imageUrl = doc.child("imageUrl").getValue(String::class.java) ?: "",
+                            videoUrl = doc.child("videoUrl").getValue(String::class.java) ?: "",
+                            category = doc.child("category").getValue(String::class.java) ?: "Announcement",
+                            targetAudience = doc.child("targetAudience").getValue(String::class.java) ?: "All Users",
+                            actionButtonText = doc.child("actionButtonText").getValue(String::class.java) ?: "",
+                            actionLinkUrl = doc.child("actionLinkUrl").getValue(String::class.java) ?: "",
+                            scheduledTime = (doc.child("scheduledTime").value as? Number)?.toLong() ?: 0L,
+                            isScheduled = doc.child("isScheduled").getValue(Boolean::class.java) ?: false,
+                            status = doc.child("status").getValue(String::class.java) ?: "active",
+                            createdBy = doc.child("createdBy").getValue(String::class.java) ?: "Admin",
+                            timestamp = (doc.child("timestamp").value as? Number)?.toLong() ?: 0L
+                        )
+                    }
+                    _adminBroadcasts.value = items.sortedByDescending { it.timestamp }
+                }
+                override fun onCancelled(error: com.google.firebase.database.DatabaseError) {
+                    Log.w("PublicBroadcasts", "Broadcast feed listener cancelled: ${error.message}")
+                }
+            }
+            publicBroadcastQuery = query
+            publicBroadcastListener = listener
+            query.addValueEventListener(listener)
+        } catch (e: Exception) {
+            Log.e("PublicBroadcasts", "Unable to start public broadcast feed", e)
+        }
+    }
+
+    fun stopPublicBroadcastListener() {
+        publicBroadcastListener?.let { listener -> publicBroadcastQuery?.removeEventListener(listener) }
+        publicBroadcastListener = null
+        publicBroadcastQuery = null
+        _adminBroadcasts.value = emptyList()
     }
 
     fun startAdminListeners() {
@@ -4734,8 +4784,10 @@ class CampusFlowViewModel(application: Application) : AndroidViewModel(applicati
                 try {
                     val db = com.google.firebase.firestore.FirebaseFirestore.getInstance()
                     db.collection("broadcasts").document(id).set(docMap).await()
+                    com.google.firebase.database.FirebaseDatabase.getInstance().reference
+                        .child("broadcasts").child(id).setValue(docMap).await()
                 } catch (e: Exception) {
-                    Log.e("AdminBroadcast", "Failed to save broadcast to Firestore", e)
+                    Log.e("AdminBroadcast", "Failed to save broadcast to cloud", e)
                 }
             }
 
