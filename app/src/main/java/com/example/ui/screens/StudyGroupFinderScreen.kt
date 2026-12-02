@@ -861,47 +861,31 @@ fun StudyGroupCard(
                     )
                 }
 
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    // QR Code icon button
-                    IconButton(
-                        onClick = onShareInvite,
-                        modifier = Modifier
-                            .size(32.dp)
-                            .clip(CircleShape)
-                            .background(AppleSystemGray)
-                            .testTag("share_group_qr_${group.id}")
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.QrCode,
-                            contentDescription = "Share Invite QR",
-                            tint = ApplePrimary,
-                            modifier = Modifier.size(16.dp)
-                        )
-                    }
-
-                    if (isMember) {
+                Column(horizontalAlignment = Alignment.End) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         IconButton(
-                            onClick = onAddMember,
-                            modifier = Modifier
-                                .size(32.dp)
-                                .clip(CircleShape)
-                                .background(AppleSystemGray)
-                                .testTag("add_group_member_${group.id}")
+                            onClick = onShareInvite,
+                            modifier = Modifier.size(34.dp).clip(CircleShape).background(AppleSystemGray)
+                                .testTag("share_group_qr_${group.id}")
                         ) {
-                            Icon(
-                                imageVector = Icons.Default.PersonAdd,
-                                contentDescription = "Add Members",
-                                tint = ApplePrimary,
-                                modifier = Modifier.size(16.dp)
-                            )
+                            Icon(Icons.Default.QrCode, contentDescription = "Share Invite QR", tint = ApplePrimary, modifier = Modifier.size(17.dp))
+                        }
+                        if (isMember) {
+                            IconButton(
+                                onClick = onAddMember,
+                                modifier = Modifier.size(34.dp).clip(CircleShape).background(AppleSystemGray)
+                                    .testTag("add_group_member_${group.id}")
+                            ) {
+                                Icon(Icons.Default.PersonAdd, contentDescription = "Add Members", tint = ApplePrimary, modifier = Modifier.size(17.dp))
+                            }
                         }
                     }
-
                     Text(
                         text = "${group.members.size}/${group.maxMembers} members",
-                        fontSize = 12.sp,
+                        fontSize = 11.sp,
                         color = AppleTextTertiary,
-                        fontWeight = FontWeight.Medium
+                        fontWeight = FontWeight.Medium,
+                        maxLines = 1
                     )
                 }
             }
@@ -939,36 +923,29 @@ fun StudyGroupCard(
             Spacer(modifier = Modifier.height(10.dp))
 
             // Schedule & Meeting Format Chips
-            Row(
+            FlowRow(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalAlignment = Alignment.CenterVertically
+                verticalArrangement = Arrangement.spacedBy(6.dp)
             ) {
-                Surface(
-                    color = AppleSystemGray,
-                    shape = RoundedCornerShape(8.dp)
-                ) {
+                Surface(color = AppleSystemGray, shape = RoundedCornerShape(8.dp)) {
                     Row(
-                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 6.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(4.dp)
                     ) {
                         Icon(Icons.Outlined.Place, contentDescription = null, tint = AppleTextSecondary, modifier = Modifier.size(12.dp))
-                        Text(group.meetingFormat, fontSize = 11.sp, color = AppleTextSecondary)
+                        Text(group.meetingFormat, fontSize = 11.sp, color = AppleTextSecondary, maxLines = 2, overflow = TextOverflow.Ellipsis)
                     }
                 }
-
-                Surface(
-                    color = AppleSystemGray,
-                    shape = RoundedCornerShape(8.dp)
-                ) {
+                Surface(color = AppleSystemGray, shape = RoundedCornerShape(8.dp)) {
                     Row(
-                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 6.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(4.dp)
                     ) {
                         Icon(Icons.Outlined.Schedule, contentDescription = null, tint = AppleTextSecondary, modifier = Modifier.size(12.dp))
-                        Text(group.meetingSchedule, fontSize = 11.sp, color = AppleTextSecondary)
+                        Text(group.meetingSchedule, fontSize = 11.sp, color = AppleTextSecondary, maxLines = 2, overflow = TextOverflow.Ellipsis)
                     }
                 }
             }
