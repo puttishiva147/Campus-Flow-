@@ -3639,6 +3639,7 @@ class CampusFlowViewModel(application: Application) : AndroidViewModel(applicati
                         val title = doc.child("title").getValue(String::class.java) ?: ""
                         val description = doc.child("description").getValue(String::class.java) ?: ""
                         val imageUrl = doc.child("imageUrl").getValue(String::class.java) ?: ""
+                        val videoUrl = doc.child("videoUrl").getValue(String::class.java) ?: ""
                         val category = doc.child("category").getValue(String::class.java) ?: "Announcement"
                         val targetAudience = doc.child("targetAudience").getValue(String::class.java) ?: "All Users"
                         val actionButtonText = doc.child("actionButtonText").getValue(String::class.java) ?: ""
@@ -3655,6 +3656,7 @@ class CampusFlowViewModel(application: Application) : AndroidViewModel(applicati
                                 title = title,
                                 description = description,
                                 imageUrl = imageUrl,
+                                videoUrl = videoUrl,
                                 category = category,
                                 targetAudience = targetAudience,
                                 actionButtonText = actionButtonText,
@@ -4674,6 +4676,7 @@ class CampusFlowViewModel(application: Application) : AndroidViewModel(applicati
         title: String,
         description: String,
         imageUrl: String = "",
+        videoUrl: String = "",
         category: String = "Announcement",
         targetAudience: String = "All Users",
         actionButtonText: String = "",
@@ -4681,7 +4684,7 @@ class CampusFlowViewModel(application: Application) : AndroidViewModel(applicati
         scheduledTime: Long = 0L
     ) {
         // Strict Role-Based Access Control
-        if (_currentUserRole.value != "Admin") {
+        if (!isAdmin) {
             Log.e("AdminBroadcast", "Security Violation: Non-admin account attempted to send a broadcast!")
             return
         }
@@ -4698,6 +4701,7 @@ class CampusFlowViewModel(application: Application) : AndroidViewModel(applicati
                 title = title,
                 description = description,
                 imageUrl = imageUrl,
+                videoUrl = videoUrl,
                 category = category,
                 targetAudience = targetAudience,
                 actionButtonText = actionButtonText,
@@ -4714,6 +4718,7 @@ class CampusFlowViewModel(application: Application) : AndroidViewModel(applicati
                 "title" to title,
                 "description" to description,
                 "imageUrl" to imageUrl,
+                "videoUrl" to videoUrl,
                 "category" to category,
                 "targetAudience" to targetAudience,
                 "actionButtonText" to actionButtonText,
@@ -4760,7 +4765,7 @@ class CampusFlowViewModel(application: Application) : AndroidViewModel(applicati
     }
 
     fun deleteBroadcast(id: String) {
-        if (_currentUserRole.value != "Admin") {
+        if (!isAdmin) {
             Log.e("AdminBroadcast", "Security Violation: Non-admin account attempted to delete a broadcast!")
             return
         }
@@ -5951,6 +5956,7 @@ data class BroadcastItem(
     val title: String = "",
     val description: String = "",
     val imageUrl: String = "",
+    val videoUrl: String = "",
     val category: String = "Announcement", // Announcement, Promotion, Advertisement, Important Update
     val targetAudience: String = "All Users", // All Users, Students, Faculty
     val actionButtonText: String = "",
