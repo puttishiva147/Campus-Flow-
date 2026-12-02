@@ -1685,6 +1685,20 @@ class CampusFlowViewModel(application: Application) : AndroidViewModel(applicati
         } catch (e: Exception) {
             Log.e("Firebase", "Logout failed", e)
         }
+
+        // Clear the device-side Credential Manager state as well as Firebase Auth.
+        // This prevents a stale Google account session from being reused on the next sign-in.
+        viewModelScope.launch {
+            try {
+                val credentialManager = androidx.credentials.CredentialManager.create(getApplication())
+                credentialManager.clearCredentialState(
+                    androidx.credentials.ClearCredentialStateRequest()
+                )
+            } catch (e: Exception) {
+                Log.w("Firebase", "Could not clear Google Credential Manager state during logout", e)
+            }
+        }
+
         _currentUser.value = null
         _currentUserRole.value = null
         _isMainAdmin.value = false
