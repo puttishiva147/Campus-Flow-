@@ -11,7 +11,6 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Send
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -23,6 +22,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.ui.components.CampusFlowIcon
 import com.example.ui.theme.*
 import com.example.ui.viewmodel.CampusFlowViewModel
 import kotlinx.coroutines.launch
@@ -77,12 +77,7 @@ fun ChatScreen(
                             .border(1.dp, AppleBorderGlass, CircleShape),
                         contentAlignment = Alignment.Center
                     ) {
-                        Icon(
-                            imageVector = Icons.Default.AutoAwesome,
-                            contentDescription = "AI Assistant",
-                            tint = AppleTertiary,
-                            modifier = Modifier.size(20.dp)
-                        )
+                        CampusFlowIcon(size = 22.dp, hasContainer = true, containerColor = Color(0xFF252B38), tint = Color(0xFFFFC86B))
                     }
 
                     Column {
@@ -121,12 +116,7 @@ fun ChatScreen(
                             verticalArrangement = Arrangement.spacedBy(16.dp)
                         ) {
                             // AI Spark Icon
-                            Icon(
-                                imageVector = Icons.Default.AutoAwesome,
-                                contentDescription = "AI Assistant",
-                                tint = AppleTertiary,
-                                modifier = Modifier.size(48.dp)
-                            )
+                            CampusFlowIcon(size = 64.dp, hasContainer = true, containerColor = Color(0xFF252B38), tint = Color(0xFFFFC86B))
 
                             Text(
                                 text = "How can I help your campus life today?",
@@ -185,12 +175,7 @@ fun ChatScreen(
                                                 color = AppleTextSecondary
                                             )
                                         }
-                                        Icon(
-                                            imageVector = Icons.Default.AutoAwesome,
-                                            contentDescription = null,
-                                            tint = AppleTertiary,
-                                            modifier = Modifier.size(18.dp)
-                                        )
+                                        CampusFlowIcon(size = 22.dp, hasContainer = true, containerColor = Color(0xFF252B38), tint = Color(0xFFFFC86B))
                                     }
                                 }
                             }
@@ -215,12 +200,7 @@ fun ChatScreen(
                                     .border(1.dp, AppleBorderGlass, CircleShape),
                                 contentAlignment = Alignment.Center
                             ) {
-                                Icon(
-                                    imageVector = Icons.Default.AutoAwesome,
-                                    contentDescription = "AI",
-                                    tint = AppleTertiary,
-                                    modifier = Modifier.size(16.dp)
-                                )
+                                CampusFlowIcon(size = 20.dp, hasContainer = true, containerColor = Color(0xFF252B38), tint = Color(0xFFFFC86B))
                             }
                         }
                         Card(
