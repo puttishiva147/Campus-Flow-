@@ -21,6 +21,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.sp
 import com.example.ui.components.CampusFlowIcon
 import com.example.ui.theme.*
@@ -31,6 +32,7 @@ import kotlinx.coroutines.launch
 @Composable
 fun ChatScreen(
     viewModel: CampusFlowViewModel,
+    bottomNavigationHeight: Dp = 0.dp,
     modifier: Modifier = Modifier
 ) {
     val chatMessages by viewModel.chatMessages.collectAsState()
@@ -50,12 +52,8 @@ fun ChatScreen(
         }
     }
 
-    // The floating app navigation occupies 96dp above the Android navigation inset:
-    // 78dp bar + 8dp top spacing + 10dp bottom spacing. Reserve that space here so
-    // the suggestions and composer never render underneath the floating navigation.
-    val bottomNavigationReservedSpace =
-        96.dp + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
-
+    // This value is measured from the actual floating navigation container,
+    // including Android's navigation-bar safe-area inset.
     Box(
         modifier = modifier
             .fillMaxSize()
@@ -65,7 +63,7 @@ fun ChatScreen(
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(bottom = bottomNavigationReservedSpace)
+                .padding(bottom = bottomNavigationHeight)
         ) {
             // Screen Header Banner
             Card(
