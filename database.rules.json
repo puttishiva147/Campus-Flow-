@@ -2,72 +2,72 @@
   "rules": {
     "users": {
       "$uid": {
-        ".read": "auth != null && (auth.uid === $uid || root.child('admins').child(auth.uid).exists() || auth.token.admin == true)",
-        ".write": "auth != null && (auth.uid === $uid || root.child('admins').child(auth.uid).exists() || auth.token.admin == true)",
+        ".read": "auth != null && (auth.uid === $uid || auth.token.admin == true)",
+        ".write": "auth != null && (auth.uid === $uid || auth.token.admin == true)",
         "role": {
-          ".validate": "auth != null && (root.child('admins').child(auth.uid).exists() || auth.token.admin == true || (!data.exists() && newData.val() === 'student') || newData.val() === data.val())"
+          ".validate": "auth != null && (auth.token.admin == true || (!data.exists() && newData.val() === 'student') || newData.val() === data.val())"
         },
         "status": {
-          ".validate": "auth != null && (root.child('admins').child(auth.uid).exists() || auth.token.admin == true || (!data.exists() && newData.val() === 'active') || newData.val() === data.val())"
+          ".validate": "auth != null && (auth.token.admin == true || (!data.exists() && newData.val() === 'active') || newData.val() === data.val())"
         }
       }
     },
     "notifications": {
       "$uid": {
         ".read": "auth != null && auth.uid === $uid",
-        ".write": "auth != null && (auth.uid === $uid || root.child('admins').child(auth.uid).exists() || auth.token.admin == true)"
+        ".write": "auth != null && (auth.uid === $uid || auth.token.admin == true)"
       }
     },
     "admin_notifications": {
-      ".read": "auth != null && (root.child('admins').child(auth.uid).exists() || auth.token.admin == true)",
-      ".write": "auth != null && (root.child('admins').child(auth.uid).exists() || auth.token.admin == true)"
+      ".read": "auth != null && (auth.token.admin == true)",
+      ".write": "auth != null && (auth.token.admin == true)"
     },
     "messages": {
       "$uid": {
-        ".read": "auth != null && (auth.uid === $uid || root.child('admins').child(auth.uid).exists() || auth.token.admin == true)",
+        ".read": "auth != null && (auth.uid === $uid || auth.token.admin == true)",
         ".write": "auth != null && auth.uid === $uid"
       }
     },
     "audit_logs": {
-      ".read": "auth != null && (root.child('admins').child(auth.uid).exists() || auth.token.admin == true)",
-      ".write": "auth != null && (root.child('admins').child(auth.uid).exists() || auth.token.admin == true)"
+      ".read": "auth != null && (auth.token.admin == true)",
+      ".write": "auth != null && (auth.token.admin == true)"
     },
     "security_logs": {
-      ".read": "auth != null && (root.child('admins').child(auth.uid).exists() || auth.token.admin == true)",
+      ".read": "auth != null && (auth.token.admin == true)",
       ".write": false
     },
     "announcements": {
       ".read": "auth != null",
-      ".write": "auth != null && (root.child('admins').child(auth.uid).exists() || auth.token.admin == true)"
+      ".write": "auth != null && (auth.token.admin == true)"
     },
     "broadcasts": {
       ".read": "auth != null",
-      ".write": "auth != null && (root.child('admins').child(auth.uid).exists() || auth.token.admin == true)"
+      ".write": "auth != null && (auth.token.admin == true)"
     },
     "complaints": {
       "$uid": {
-        ".read": "auth != null && (auth.uid === $uid || root.child('admins').child(auth.uid).exists() || auth.token.admin == true)",
+        ".read": "auth != null && (auth.uid === $uid || auth.token.admin == true)",
         ".write": "auth != null && auth.uid === $uid"
       }
     },
     "notices": {
       ".read": "auth != null",
-      ".write": "auth != null && (root.child('admins').child(auth.uid).exists() || auth.token.admin == true)"
+      ".write": "auth != null && (auth.token.admin == true)"
     },
     "academic_content": {
       ".read": "auth != null",
-      ".write": "auth != null && (root.child('admins').child(auth.uid).exists() || auth.token.admin == true)"
+      ".write": "auth != null && (auth.token.admin == true)"
     },
     "storage_files": {
       "$uid": {
-        ".read": "auth != null && (auth.uid === $uid || root.child('admins').child(auth.uid).exists() || auth.token.admin == true)",
+        ".read": "auth != null && (auth.uid === $uid || auth.token.admin == true)",
         ".write": "auth != null && auth.uid === $uid"
       }
     },
     "transactions": {
       "$uid": {
-        ".read": "auth != null && (auth.uid === $uid || root.child('admins').child(auth.uid).exists() || auth.token.admin == true)",
-        ".write": "auth != null && (auth.uid === $uid || root.child('admins').child(auth.uid).exists() || auth.token.admin == true)"
+        ".read": "auth != null && (auth.uid === $uid || auth.token.admin == true)",
+        ".write": "auth != null && (auth.uid === $uid || auth.token.admin == true)"
       }
     },
     "admins": {
@@ -78,13 +78,13 @@
     },
     "academic_tasks": {
       "$uid": {
-        ".read": "auth != null && (auth.uid === $uid || root.child('admins').child(auth.uid).exists() || auth.token.admin == true)",
+        ".read": "auth != null && (auth.uid === $uid || auth.token.admin == true)",
         ".write": "auth != null && auth.uid === $uid"
       }
     },
     "academic_detection_configs": {
       "$uid": {
-        ".read": "auth != null && (auth.uid === $uid || root.child('admins').child(auth.uid).exists() || auth.token.admin == true)",
+        ".read": "auth != null && (auth.uid === $uid || auth.token.admin == true)",
         ".write": "auth != null && auth.uid === $uid"
       }
     },
@@ -92,21 +92,21 @@
       ".read": "auth != null",
       "$groupId": {
         ".read": "auth != null",
-        ".write": "auth != null && ((!data.exists() && newData.child('creatorId').val() === auth.uid) || data.child('creatorId').val() === auth.uid || root.child('admins').child(auth.uid).exists() || auth.token.admin == true)"
+        ".write": "auth != null && ((!data.exists() && newData.child('creatorId').val() === auth.uid) || data.child('creatorId').val() === auth.uid || auth.token.admin == true)"
       }
     },
     "groupMembers": {
       "$groupId": {
-        ".read": "auth != null && (root.child('groupMembers').child($groupId).child(auth.uid).exists() || root.child('groups').child($groupId).child('creatorId').val() === auth.uid || root.child('admins').child(auth.uid).exists() || auth.token.admin == true)",
+        ".read": "auth != null && (root.child('groupMembers').child($groupId).child(auth.uid).exists() || root.child('groups').child($groupId).child('creatorId').val() === auth.uid || auth.token.admin == true)",
         "$userId": {
-          ".write": "auth != null && (root.child('groups').child($groupId).child('creatorId').val() === auth.uid || root.child('admins').child(auth.uid).exists() || auth.token.admin == true)"
+          ".write": "auth != null && (root.child('groups').child($groupId).child('creatorId').val() === auth.uid || auth.token.admin == true)"
         }
       }
     },
     "groupInvites": {
       "$inviteToken": {
         ".read": "auth != null && data.exists()",
-        ".write": "auth != null && ((!data.exists() && newData.child('createdBy').val() === auth.uid) || data.child('createdBy').val() === auth.uid || root.child('admins').child(auth.uid).exists() || auth.token.admin == true)"
+        ".write": "auth != null && ((!data.exists() && newData.child('createdBy').val() === auth.uid) || data.child('createdBy').val() === auth.uid || auth.token.admin == true)"
       }
     }
   }
