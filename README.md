@@ -65,3 +65,5 @@ Campus Flow is under active development. Features and documentation may evolve a
 - **Documentation reviewed:** 15 November 2026
 
 Repository creation time and latest source update are maintained by GitHub repository metadata and commit history. The documentation review date above is not a substitute for either timestamp. Third-party libraries, APIs, trademarks and platform components retain their respective owners' rights and licence terms.
+
+<!-- Trigger v1.3.2 APK build after Google Sign-In repair. -->
