@@ -313,14 +313,14 @@ fun CampusFlowApp(
                         .fillMaxWidth()
                         // Apply the system bottom inset once, outside the floating surface.
                         .navigationBarsPadding()
-                        .padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 8.dp),
+                        .padding(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 14.dp),
                     contentAlignment = Alignment.BottomCenter
                 ) {
                     Surface(
                         shape = RoundedCornerShape(30.dp),
-                        color = AppleGlassBg.copy(alpha = 0.96f),
-                        shadowElevation = 18.dp,
-                        border = androidx.compose.foundation.BorderStroke(1.dp, AppleBorderGlass),
+                        color = AppleGlassBg.copy(alpha = 0.72f),
+                        shadowElevation = 26.dp,
+                        border = androidx.compose.foundation.BorderStroke(1.dp, Color.White.copy(alpha = 0.42f)),
                         modifier = Modifier
                             .fillMaxWidth()
                             .widthIn(max = 560.dp)
@@ -329,7 +329,7 @@ fun CampusFlowApp(
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .height(72.dp)
+                                .height(76.dp)
                                 .testTag("bottom_nav_bar")
                                 .padding(horizontal = 5.dp, vertical = 5.dp),
                             horizontalArrangement = Arrangement.SpaceEvenly,
@@ -393,14 +393,23 @@ fun CampusFlowApp(
                                                 .background(pillBg),
                                             contentAlignment = Alignment.Center
                                         ) {
-                                            Icon(
-                                                imageVector = if (selected) icons.first else icons.second,
-                                                contentDescription = label,
-                                                tint = iconColor,
-                                                modifier = Modifier
-                                                    .size(22.dp)
-                                                    .scale(iconScale)
-                                            )
+                                            if (route == "chat") {
+                                                com.example.ui.components.CampusFlowIcon(
+                                                    size = 24.dp,
+                                                    hasContainer = false,
+                                                    tint = Color(0xFFFFC86B),
+                                                    modifier = Modifier.scale(iconScale)
+                                                )
+                                            } else {
+                                                Icon(
+                                                    imageVector = if (selected) icons.first else icons.second,
+                                                    contentDescription = label,
+                                                    tint = iconColor,
+                                                    modifier = Modifier
+                                                        .size(22.dp)
+                                                        .scale(iconScale)
+                                                )
+                                            }
                                         }
                                         Spacer(modifier = Modifier.height(4.dp))
                                         Text(
