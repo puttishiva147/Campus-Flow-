@@ -151,6 +151,8 @@ fun CampusFlowApp(
         }
     }
 
+    val showBottomBar = currentRoute in listOf("dashboard", "timetable", "exams", "chat", "profile")
+
     Scaffold(
         containerColor = AppleBackground,
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
@@ -317,6 +319,10 @@ fun CampusFlowApp(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding)
+                // The floating navigation is an overlay by design. Reserve its full
+                // footprint in the destination viewport so screen controls never sit
+                // underneath it (including the AI composer and timetable action row).
+                .then(if (showBottomBar) Modifier.padding(bottom = 124.dp) else Modifier)
         ) {
             composable("dashboard") {
                 DashboardScreen(
@@ -434,7 +440,6 @@ fun CampusFlowApp(
             }
         }
 
-        val showBottomBar = currentRoute in listOf("dashboard", "timetable", "exams", "chat", "profile")
         AnimatedVisibility(
             visible = showBottomBar,
             modifier = Modifier.align(Alignment.BottomCenter),
@@ -444,9 +449,10 @@ fun CampusFlowApp(
             Box(Modifier.fillMaxWidth().navigationBarsPadding().padding(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 10.dp), contentAlignment = Alignment.BottomCenter) {
                 Surface(
                     shape = RoundedCornerShape(34.dp),
-                    color = AppleGlassBg.copy(alpha = 0.58f),
+                    // Fully opaque surface: page content must never bleed through the dock.
+                    color = Color(0xFF19191F),
                     shadowElevation = 28.dp,
-                    border = androidx.compose.foundation.BorderStroke(1.dp, Color.White.copy(alpha = 0.52f)),
+                    border = androidx.compose.foundation.BorderStroke(1.dp, Color.White.copy(alpha = 0.16f)),
                     modifier = Modifier.fillMaxWidth().widthIn(max = 560.dp).testTag("floating_bottom_nav_container")
                 ) {
                     Row(Modifier.fillMaxWidth().height(78.dp).testTag("bottom_nav_bar").padding(horizontal = 5.dp, vertical = 5.dp),
