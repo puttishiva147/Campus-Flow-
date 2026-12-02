@@ -10,7 +10,7 @@ class CampusFlowMessagingService : FirebaseMessagingService() {
     override fun onNewToken(token: String) {
         try {
             super.onNewToken(token)
-            Log.d("CampusFlowFCM", "Refreshed FCM Registration Token: $token")
+            Log.d("CampusFlowFCM", "FCM registration token refreshed.")
             // Store FCM token locally or sync to Firebase Firestore for user notifications
             val prefs = getSharedPreferences("campusflow_fcm", MODE_PRIVATE)
             prefs.edit().putString("fcm_token", token).apply()
@@ -22,7 +22,7 @@ class CampusFlowMessagingService : FirebaseMessagingService() {
     override fun onMessageReceived(remoteMessage: RemoteMessage) {
         try {
             super.onMessageReceived(remoteMessage)
-            Log.d("CampusFlowFCM", "FCM Message Received from: ${remoteMessage.from}")
+            Log.d("CampusFlowFCM", "FCM message received.")
 
             // Check if message contains a notification payload or data payload
             val title = remoteMessage.notification?.title
@@ -36,7 +36,7 @@ class CampusFlowMessagingService : FirebaseMessagingService() {
             val type = remoteMessage.data["type"] ?: "fcm_reminder"
             val subject = remoteMessage.data["subject"] ?: "Class & Assignment Alert"
 
-            Log.d("CampusFlowFCM", "Triggering smart reminder notification: $title - $body")
+            Log.d("CampusFlowFCM", "Triggering smart reminder notification.")
 
             // Trigger local notification banner & sound
             ReminderNotificationService.showNotification(
