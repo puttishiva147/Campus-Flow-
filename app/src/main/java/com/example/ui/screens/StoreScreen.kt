@@ -517,7 +517,7 @@ fun StoreScreen(
                         Button(
                             onClick = {
                                 showSampleDialog = false
-                                viewModel.generateSampleStoreFile(context, "PDF")
+                                viewModel.generateSampleStoreFile(context, "PDF", selectedFolder)
                             },
                             colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFD32F2F))
                         ) {
@@ -526,7 +526,7 @@ fun StoreScreen(
                         Button(
                             onClick = {
                                 showSampleDialog = false
-                                viewModel.generateSampleStoreFile(context, "IMAGE")
+                                viewModel.generateSampleStoreFile(context, "IMAGE", selectedFolder)
                             },
                             colors = ButtonDefaults.buttonColors(containerColor = ApplePrimary)
                         ) {
