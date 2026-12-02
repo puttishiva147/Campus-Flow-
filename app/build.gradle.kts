@@ -30,14 +30,15 @@ android {
       if (uploadKeystore.exists()) {
         storeFile = uploadKeystore
         storePassword = System.getenv("STORE_PASSWORD")
+            ?: throw GradleException("STORE_PASSWORD is required for release signing.")
         keyAlias = System.getenv("KEY_ALIAS") ?: "upload"
         keyPassword = System.getenv("KEY_PASSWORD")
+            ?: throw GradleException("KEY_PASSWORD is required for release signing.")
       } else {
-        // Fallback to debug keystore when upload key is not yet provided so release builds assemble cleanly
-        storeFile = file("${rootDir}/debug.keystore")
-        storePassword = "android"
-        keyAlias = "androiddebugkey"
-        keyPassword = "android"
+        // Never produce a release APK signed with the public Android debug certificate.
+        if (gradle.startParameter.taskNames.any { it.contains("release", ignoreCase = true) }) {
+          throw GradleException("Release signing is not configured. Provide KEYSTORE_PATH, STORE_PASSWORD, KEY_ALIAS and KEY_PASSWORD.")
+        }
       }
     }
     create("debugConfig") {
