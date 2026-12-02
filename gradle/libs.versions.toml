@@ -45,6 +45,7 @@ googleid = "1.1.1"
 work = "2.10.0"
 lottieCompose = "6.6.2"
 zxing = "3.5.3"
+playServicesCodeScanner = "16.1.0"
 
 
 [libraries]
@@ -109,6 +110,7 @@ mlkit-text-recognition = { group = "com.google.mlkit", name = "text-recognition"
 androidx-work-runtime-ktx = { group = "androidx.work", name = "work-runtime-ktx", version.ref = "work" }
 lottie-compose = { group = "com.airbnb.android", name = "lottie-compose", version.ref = "lottieCompose" }
 zxing-core = { group = "com.google.zxing", name = "core", version.ref = "zxing" }
+play-services-code-scanner = { group = "com.google.android.gms", name = "play-services-code-scanner", version.ref = "playServicesCodeScanner" }
 
 
 [plugins]
