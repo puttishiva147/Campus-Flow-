@@ -89,16 +89,24 @@ fun StudyGroupFinderScreen(
 
     Scaffold(
         containerColor = AppleBackground,
+        // The parent app scaffold already positions this destination below its toolbar.
+        // Avoid applying status/navigation insets a second time on this nested screen.
+        contentWindowInsets = WindowInsets(0, 0, 0, 0),
         floatingActionButton = {
-            ExtendedFloatingActionButton(
-                onClick = { showCreateDialog = true },
-                containerColor = ApplePrimary,
-                contentColor = Color(0xFF16161C),
-                modifier = Modifier.testTag("create_study_group_fab")
-            ) {
-                Icon(Icons.Default.Add, contentDescription = null)
-                Spacer(modifier = Modifier.width(8.dp))
-                Text("Create Study Group", fontWeight = FontWeight.Bold)
+            // The empty-state card already owns the create action; avoid stacking a FAB over it.
+            if (filteredGroups.isNotEmpty()) {
+                ExtendedFloatingActionButton(
+                    onClick = { showCreateDialog = true },
+                    containerColor = ApplePrimary,
+                    contentColor = Color(0xFF16161C),
+                    modifier = Modifier
+                        .navigationBarsPadding()
+                        .testTag("create_study_group_fab")
+                ) {
+                    Icon(Icons.Default.Add, contentDescription = null)
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text("Create Study Group", fontWeight = FontWeight.Bold)
+                }
             }
         }
     ) { innerPadding ->
@@ -119,7 +127,7 @@ fun StudyGroupFinderScreen(
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Column {
+                        Column(modifier = Modifier.weight(1f)) {
                             Text(
                                 text = "Study Group Finder",
                                 fontSize = 22.sp,
@@ -133,7 +141,10 @@ fun StudyGroupFinderScreen(
                             )
                         }
 
-                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(4.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
                             IconButton(
                                 onClick = {
                                     GmsBarcodeScanning.getClient(context).startScan()
@@ -285,11 +296,12 @@ fun StudyGroupFinderScreen(
                     modifier = Modifier
                         .fillMaxWidth()
                         .weight(1f)
-                        .padding(24.dp),
+                        .padding(horizontal = 8.dp, vertical = 12.dp),
                     contentAlignment = Alignment.Center
                 ) {
                     EmptyStateCard(
                         icon = Icons.Default.Groups,
+                        modifier = Modifier.fillMaxWidth(),
                         title = "No Study Groups Found",
                         description = if (searchQuery.isNotBlank()) "No groups match \"$searchQuery\". Try another term or create one!" else "No study groups match this category filter. Tap below to create one for your class!",
                         primaryCtaText = "Create Study Group",
@@ -299,7 +311,8 @@ fun StudyGroupFinderScreen(
             } else {
                 LazyColumn(
                     modifier = Modifier
-                        .fillMaxSize()
+                        .weight(1f)
+                        .fillMaxWidth()
                         .padding(horizontal = 14.dp, vertical = 10.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
@@ -338,7 +351,7 @@ fun StudyGroupFinderScreen(
                     }
 
                     item {
-                        Spacer(modifier = Modifier.height(72.dp))
+                        Spacer(modifier = Modifier.height(88.dp))
                     }
                 }
             }
