@@ -150,6 +150,39 @@ exports.setUserAdminClaim = functions.https.onCall(async (data, context) => {
 });
 
 /**
+ * One-time bootstrap for the designated Campus Flow owner account.
+ * Requires Firebase Authentication and a verified matching email.
+ * No password is stored or accepted by this function.
+ */
+exports.bootstrapCampusFlowOwner = functions.https.onCall(async (data, context) => {
+  if (!context.auth) {
+    throw new functions.https.HttpsError("unauthenticated", "Sign in first.");
+  }
+
+  const allowedOwnerEmail = "puttishiva147@gmail.com";
+  const callerEmail = String(context.auth.token.email || "").trim().toLowerCase();
+  const emailVerified = context.auth.token.email_verified === true;
+
+  if (!emailVerified || callerEmail !== allowedOwnerEmail) {
+    throw new functions.https.HttpsError("permission-denied", "Only the verified designated owner account can be bootstrapped.");
+  }
+
+  const ownerUid = context.auth.uid;
+  const owner = await admin.auth().getUser(ownerUid);
+  if (!owner.email || owner.email.toLowerCase() !== allowedOwnerEmail) {
+    throw new functions.https.HttpsError("permission-denied", "Authenticated account does not match the owner email.");
+  }
+
+  const claims = { ...(owner.customClaims || {}), admin: true, role: "admin" };
+  await admin.auth().setCustomUserClaims(ownerUid, claims);
+  await db.collection("users").doc(ownerUid).set({ role: "admin" }, { merge: true });
+  await rtdb.ref(`users/${ownerUid}/role`).set("admin");
+  await rtdb.ref(`admins/${ownerUid}`).set(true);
+
+  return { success: true, role: "admin", email: allowedOwnerEmail };
+});
+
+/**
  * 4. Server-Side Proxy for Gemini AI
  * Proxy calls to Gemini API keeping key secure on backend.
  */
