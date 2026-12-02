@@ -254,6 +254,7 @@ fun AuthScreen(
                                 legacyGoogleLauncher.launch(legacyGoogleClient.signInIntent)
                                 errorMessage = "Could not load Google accounts. Opening the device account picker…"
                             }
+                            ""
                         }
                         else -> "Google sign-in was cancelled or could not be completed. Please try again."
                     }
