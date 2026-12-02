@@ -5159,12 +5159,8 @@ class CampusFlowViewModel(application: Application) : AndroidViewModel(applicati
     ) {
         if (uris.isEmpty()) return
 
-        // One free allowance for every student account; no subscription lookup.
-        val maxStorageBytes = 10L * 1024L * 1024L * 1024L
-        val maxSingleFileSize = 100L * 1024L * 1024L
-
-        val currentFiles = userStoreFiles.value
-        val currentStorageBytes = currentFiles.sumOf { it.sizeBytes }
+        // Files are stored only in the app's private local directory; no cloud quota applies.
+        val maxSingleFileSize = Long.MAX_VALUE
 
         viewModelScope.launch(Dispatchers.IO) {
             val ownerEmail = if (_currentUser.value.isNullOrBlank()) "student@campus.edu" else _currentUser.value!!
@@ -5220,19 +5216,12 @@ class CampusFlowViewModel(application: Application) : AndroidViewModel(applicati
                 fileItemsToUpload.add(Triple(uri, fileName, fileSize))
             }
 
-            // Check total storage quota server-side
-            if (currentStorageBytes + batchTotalSizeBytes > maxStorageBytes) {
-                val formattedCurrent = formatStoreFileSize(currentStorageBytes)
-                val formattedQuota = formatStoreFileSize(maxStorageBytes)
-                _storeErrorMessage.value = "Storage limit reached ($formattedCurrent used of $formattedQuota). Delete some files to free up space."
-                return@launch
-            }
-
             // Proceed with copying files securely
             _storeUploadProgress.value = 0.05f
             _storeUploadStatusMessage.value = "Validating & copying ${fileItemsToUpload.size} file(s)..."
 
-            val storeDir = java.io.File(context.filesDir, "user_store_files/$ownerEmail")
+            val safeFolder = subjectCategory.replace(Regex("[^a-zA-Z0-9 _-]"), "_").trim().ifBlank { "General" }
+            val storeDir = java.io.File(context.filesDir, "user_store_files/$ownerEmail/$safeFolder")
             if (!storeDir.exists()) storeDir.mkdirs()
 
             var processedCount = 0
@@ -5283,35 +5272,6 @@ class CampusFlowViewModel(application: Application) : AndroidViewModel(applicati
                     )
 
                     repository.insertUserStoreFile(storeFile)
-
-                    if (_isFirebaseInitialized.value) {
-                        try {
-                            val authUid = com.google.firebase.auth.FirebaseAuth.getInstance().currentUser?.uid 
-                                ?: ownerEmail.replace("@", "_").replace(".", "_")
-                            val storageRef = com.google.firebase.storage.FirebaseStorage.getInstance().reference
-                                .child("users/$authUid/store_files/${fileId}_$safeFileNameStr")
-                            storageRef.putFile(android.net.Uri.fromFile(destFile)).await()
-                            val downloadUrl = try { storageRef.downloadUrl.await().toString() } catch (_: Exception) { "" }
-
-                            val firestore = com.google.firebase.firestore.FirebaseFirestore.getInstance()
-                            val fileMeta = mapOf(
-                                "id" to fileId,
-                                "ownerUid" to authUid,
-                                "ownerEmail" to ownerEmail,
-                                "fileName" to originalName,
-                                "fileType" to fileType,
-                                "mimeType" to mimeType,
-                                "sizeBytes" to finalSizeBytes,
-                                "downloadUrl" to downloadUrl,
-                                "subjectCategory" to subjectCategory,
-                                "isSafe" to true,
-                                "uploadTimestamp" to System.currentTimeMillis()
-                            )
-                            firestore.collection("users").document(authUid).collection("store_files").document(fileId).set(fileMeta).await()
-                        } catch (firebaseErr: Exception) {
-                            Log.w("StoreUpload", "Firebase Storage upload deferred: ${firebaseErr.message}")
-                        }
-                    }
 
                     processedCount++
                     val progress = (processedCount.toFloat() / fileItemsToUpload.size.toFloat())
@@ -5406,22 +5366,6 @@ class CampusFlowViewModel(application: Application) : AndroidViewModel(applicati
                 }
             } catch (e: Exception) {
                 Log.e("StoreDelete", "Failed to delete file from disk", e)
-            }
-
-            if (_isFirebaseInitialized.value) {
-                try {
-                    val authUid = com.google.firebase.auth.FirebaseAuth.getInstance().currentUser?.uid 
-                        ?: email.replace("@", "_").replace(".", "_")
-                    val safeFileNameStr = file.fileName.replace(Regex("[^a-zA-Z0-9._-]"), "_")
-                    val storageRef = com.google.firebase.storage.FirebaseStorage.getInstance().reference
-                        .child("users/$authUid/store_files/${file.id}_$safeFileNameStr")
-                    storageRef.delete().await()
-
-                    val firestore = com.google.firebase.firestore.FirebaseFirestore.getInstance()
-                    firestore.collection("users").document(authUid).collection("store_files").document(file.id).delete().await()
-                } catch (firebaseErr: Exception) {
-                    Log.w("StoreDelete", "Firebase storage deletion skipped or deferred: ${firebaseErr.message}")
-                }
             }
 
             repository.deleteUserStoreFile(file.id, email)
