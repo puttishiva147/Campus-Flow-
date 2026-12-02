@@ -92,7 +92,7 @@ fun CampusFlowApp(
         val context = androidx.compose.ui.platform.LocalContext.current
 
         // Admin navigation is granted only after the ViewModel verifies the Firebase admin UID.
-        val isAdmin = viewModel.isAdmin
+        val isAdmin = BuildConfig.ADMIN_EDITION && viewModel.isAdmin
 
         // Administrative Suspension Guard overlay
         if (isUserSuspended) {
@@ -410,7 +410,7 @@ fun CampusFlowApp(
     ) { innerPadding ->
         NavHost(
             navController = navController,
-            startDestination = "dashboard",
+            startDestination = if (BuildConfig.ADMIN_EDITION) "admin" else "dashboard",
             enterTransition = { fadeIn(animationSpec = com.example.ui.theme.AppleMotion.TweenPage) + slideInHorizontally(initialOffsetX = { 40 }, animationSpec = com.example.ui.theme.AppleMotion.SpringPageOffset) },
             exitTransition = { fadeOut(animationSpec = com.example.ui.theme.AppleMotion.TweenFast) + slideOutHorizontally(targetOffsetX = { -40 }, animationSpec = com.example.ui.theme.AppleMotion.SpringPageOffset) },
             popEnterTransition = { fadeIn(animationSpec = com.example.ui.theme.AppleMotion.TweenPage) + slideInHorizontally(initialOffsetX = { -40 }, animationSpec = com.example.ui.theme.AppleMotion.SpringPageOffset) },
