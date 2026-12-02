@@ -1529,6 +1529,23 @@ class CampusFlowViewModel(application: Application) : AndroidViewModel(applicati
         authLockoutUntilMs = 0L
     }
 
+    private fun firebaseAuthErrorMessage(error: Exception, action: String): String {
+        val code = (error as? com.google.firebase.auth.FirebaseAuthException)?.errorCode
+            ?: (error.cause as? com.google.firebase.auth.FirebaseAuthException)?.errorCode
+        return when (code?.uppercase()) {
+            "ERROR_EMAIL_ALREADY_IN_USE" -> "An account already exists for this email. Sign in instead."
+            "ERROR_INVALID_EMAIL" -> "The email address is invalid. Check it and try again."
+            "ERROR_WEAK_PASSWORD" -> "Choose a stronger password with at least 6 characters."
+            "ERROR_OPERATION_NOT_ALLOWED" -> "Email/password sign-in is disabled in the Firebase project. Enable Email/Password in Firebase Authentication."
+            "ERROR_NETWORK_REQUEST_FAILED" -> "Network connection failed. Check your internet and try again."
+            "ERROR_TOO_MANY_REQUESTS" -> "Firebase temporarily blocked repeated attempts. Please wait before trying again."
+            "ERROR_USER_NOT_FOUND" -> "No Campus Flow account exists for this email. Create an account first."
+            "ERROR_WRONG_PASSWORD", "ERROR_INVALID_CREDENTIAL" -> "The email or password is incorrect."
+            "ERROR_ACCOUNT_EXISTS_WITH_DIFFERENT_CREDENTIAL" -> "This email is already linked to another sign-in method. Continue with that method."
+            else -> "Firebase " + action + " failed (" + (code ?: error.javaClass.simpleName) + "). Check Firebase Authentication provider settings and app configuration."
+        }
+    }
+
     // --- Authentication Actions (Firebase Authentication with Seamless Local Fallback) ---
     suspend fun registerNewAccount(email: String, pass: String): AuthResult {
         val (isRateLimited, remainingSec) = checkAuthRateLimit()
@@ -1580,7 +1597,7 @@ class CampusFlowViewModel(application: Application) : AndroidViewModel(applicati
         } catch (e: Exception) {
             Log.e("Firebase", "Firebase account registration failed", e)
             recordFailedAuthAttempt()
-            return AuthResult.Error("Unable to create your account. Check your details and try again.")
+            return AuthResult.Error(firebaseAuthErrorMessage(e, "account creation"))
         }
     }
 
@@ -1630,6 +1647,8 @@ class CampusFlowViewModel(application: Application) : AndroidViewModel(applicati
                 return AuthResult.Success(finalEmail)
             } catch (e: Exception) {
                 Log.e("Firebase", "Firebase sign-in failed", e)
+                recordFailedAuthAttempt()
+                return AuthResult.Error(firebaseAuthErrorMessage(e, "sign-in"))
             }
         }
 
