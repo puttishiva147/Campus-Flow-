@@ -12,7 +12,12 @@
           "package_name": "com.ezflexz.campusflow"
         }
       },
-      "oauth_client": [],
+      "oauth_client": [
+        {
+          "client_id": "892492210279-campusflow.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
       "api_key": [
         {
           "current_key": "AIzaSyBA_iWzXKcF4ogQZOqLph56ljL4hMEw7kg"
