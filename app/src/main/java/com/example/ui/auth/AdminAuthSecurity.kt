@@ -97,9 +97,8 @@ object AdminAuthSecurity {
             val isAdminClaim = claims["admin"] == true || claims["role"] == "admin"
             if (isAdminClaim) return true
 
-            // Fallback check against Firestore User document role
-            val doc = FirebaseFirestore.getInstance().collection("users").document(user.uid).get().await()
-            doc.getString("role")?.equals("admin", ignoreCase = true) == true
+            // Admin access is granted only by server-issued Firebase custom claims.
+            false
         } catch (e: Exception) {
             false
         }
