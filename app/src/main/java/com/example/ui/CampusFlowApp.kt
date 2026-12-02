@@ -92,7 +92,7 @@ fun CampusFlowApp(
         val context = androidx.compose.ui.platform.LocalContext.current
 
         // Admin navigation is granted only after the ViewModel verifies the Firebase admin UID.
-        val isAdmin = BuildConfig.ADMIN_EDITION && viewModel.isAdmin
+        val isAdmin = viewModel.isAdmin
 
         // Administrative Suspension Guard overlay
         if (isUserSuspended) {
@@ -207,7 +207,7 @@ fun CampusFlowApp(
                                 overflow = TextOverflow.Ellipsis
                             )
                         }
-                        if (BuildConfig.ADMIN_EDITION) {
+                        if (isAdmin) {
                             Spacer(modifier = Modifier.width(8.dp))
                             Surface(
                                 color = ApplePrimary.copy(alpha = 0.16f),
