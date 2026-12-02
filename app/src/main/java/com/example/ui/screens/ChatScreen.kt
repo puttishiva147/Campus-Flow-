@@ -19,8 +19,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.sp
 import com.example.ui.components.CampusFlowIcon
 import com.example.ui.theme.*
@@ -31,10 +33,14 @@ import kotlinx.coroutines.launch
 @Composable
 fun ChatScreen(
     viewModel: CampusFlowViewModel,
+    bottomNavigationHeight: Dp = 0.dp,
     modifier: Modifier = Modifier
 ) {
     val chatMessages by viewModel.chatMessages.collectAsState()
     val isAiLoading by viewModel.isAiLoading.collectAsState()
+    val density = LocalDensity.current
+    val isKeyboardVisible = WindowInsets.ime.getBottom(density) > 0
+    val chatBottomInset = if (isKeyboardVisible) 0.dp else bottomNavigationHeight
 
     var textInput by remember { mutableStateOf("") }
 
@@ -50,12 +56,19 @@ fun ChatScreen(
         }
     }
 
+    // This value is measured from the actual floating navigation container,
+    // including Android's navigation-bar safe-area inset.
     Box(
         modifier = modifier
             .fillMaxSize()
+            .imePadding()
             .background(DarkBackground)
     ) {
-        Column(modifier = Modifier.fillMaxSize()) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(bottom = chatBottomInset)
+        ) {
             // Screen Header Banner
             Card(
                 colors = CardDefaults.cardColors(containerColor = DarkSurface),
