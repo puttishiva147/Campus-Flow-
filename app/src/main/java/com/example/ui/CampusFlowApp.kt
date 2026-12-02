@@ -303,12 +303,7 @@ fun CampusFlowApp(
                     .background(AppleBackground)
             )
         },
-        bottomBar = {
-        AnimatedVisibility(
-            visible = showBottomBar,
-            modifier = Modifier.fillMaxWidth(),
-            enter = slideInVertically(initialOffsetY = { it }
-        },
+        bottomBar = {},
         modifier = modifier
             .fillMaxSize()
             .background(AppleBackground)
@@ -324,7 +319,10 @@ fun CampusFlowApp(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding)
-
+                // The floating navigation is an overlay by design. Reserve its full
+                // footprint in the destination viewport so screen controls never sit
+                // underneath it (including the AI composer and timetable action row).
+                .then(if (showBottomBar) Modifier.padding(bottom = 160.dp) else Modifier)
         ) {
             composable("dashboard") {
                 DashboardScreen(
@@ -442,7 +440,10 @@ fun CampusFlowApp(
             }
         }
 
-) + fadeIn(animationSpec = tween(300)),
+        AnimatedVisibility(
+            visible = showBottomBar,
+            modifier = Modifier.align(Alignment.BottomCenter),
+            enter = slideInVertically(initialOffsetY = { it }) + fadeIn(animationSpec = tween(300)),
             exit = slideOutVertically(targetOffsetY = { it }) + fadeOut(animationSpec = tween(300))
         ) {
             Box(Modifier.fillMaxWidth().navigationBarsPadding().padding(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 10.dp), contentAlignment = Alignment.BottomCenter) {
