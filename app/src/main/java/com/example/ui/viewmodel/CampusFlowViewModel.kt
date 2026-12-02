@@ -5218,7 +5218,7 @@ class CampusFlowViewModel(application: Application) : AndroidViewModel(applicati
 
             // Proceed with copying files securely
             _storeUploadProgress.value = 0.05f
-            _storeUploadStatusMessage.value = "Validating & copying ${fileItemsToUpload.size} file(s)..."
+            _storeUploadStatusMessage.value = "Saving ${fileItemsToUpload.size} file(s) on this device..."
 
             val safeFolder = subjectCategory.replace(Regex("[^a-zA-Z0-9 _-]"), "_").trim().ifBlank { "General" }
             val storeDir = java.io.File(context.filesDir, "user_store_files/$ownerEmail/$safeFolder")
@@ -5276,7 +5276,7 @@ class CampusFlowViewModel(application: Application) : AndroidViewModel(applicati
                     processedCount++
                     val progress = (processedCount.toFloat() / fileItemsToUpload.size.toFloat())
                     _storeUploadProgress.value = progress
-                    _storeUploadStatusMessage.value = "Uploaded $processedCount of ${fileItemsToUpload.size} file(s)"
+                    _storeUploadStatusMessage.value = "Saved $processedCount of ${fileItemsToUpload.size} file(s) locally"
                 } catch (e: Exception) {
                     Log.e("StoreUpload", "Failed to upload $originalName", e)
                     _storeErrorMessage.value = "Failed to copy file '$originalName': ${e.message}"
@@ -5291,15 +5291,6 @@ class CampusFlowViewModel(application: Application) : AndroidViewModel(applicati
     }
 
     fun generateSampleStoreFile(context: Context, fileType: String, subjectCategory: String = "General") {
-        val maxFileCount = 500
-        val maxStorageBytes = 10L * 1024 * 1024 * 1024
-
-        val currentFiles = userStoreFiles.value
-        if (currentFiles.size >= maxFileCount) {
-            _storeErrorMessage.value = "File limit reached ($maxFileCount files max)."
-            return
-        }
-
         viewModelScope.launch(Dispatchers.IO) {
             val ownerEmail = if (_currentUser.value.isNullOrBlank()) "student@campus.edu" else _currentUser.value!!
             val safeFolder = subjectCategory.replace(Regex("[^a-zA-Z0-9 _-]"), "_").trim().ifBlank { "General" }
