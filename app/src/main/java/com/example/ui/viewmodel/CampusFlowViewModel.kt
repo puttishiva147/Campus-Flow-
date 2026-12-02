@@ -1671,22 +1671,13 @@ class CampusFlowViewModel(application: Application) : AndroidViewModel(applicati
             ?: return AuthResult.Error("Secure sign-in is temporarily unavailable. Please try again.")
 
         return try {
-            val result = if (emailOrToken.contains("@")) {
-                if (password.isNullOrBlank()) {
-                    return AuthResult.Error("Enter your Campus Flow password to continue.")
-                }
-                // The account picker only supplies an email address, not a Google OAuth token.
-                // Authenticate that email with Firebase; never treat the picker result as proof of identity.
-                com.example.ui.auth.FirebaseModularSDK.signInWithEmailAndPassword(
-                    authInstance, emailOrToken.trim(), password
-                )
-            } else {
-                if (emailOrToken.isBlank()) return AuthResult.Error("Google sign-in could not be verified.")
-                com.example.ui.auth.FirebaseModularSDK.signInWithCredential(
-                    authInstance,
-                    com.example.ui.auth.FirebaseModularSDK.googleCredential(emailOrToken)
-                )
+            if (emailOrToken.isBlank() || emailOrToken.contains("@")) {
+                return AuthResult.Error("Google sign-in requires a verified Google ID token. Use Email/Password sign-in for password login.")
             }
+            val result = com.example.ui.auth.FirebaseModularSDK.signInWithCredential(
+                authInstance,
+                com.example.ui.auth.FirebaseModularSDK.googleCredential(emailOrToken)
+            )
 
             val firebaseEmail = result.user?.email
                 ?: return AuthResult.Error("Firebase did not return a verified account.")
