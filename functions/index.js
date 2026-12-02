@@ -96,39 +96,28 @@ exports.setUserAdminClaim = functions.https.onCall(async (data, context) => {
     throw new functions.https.HttpsError("unauthenticated", "Authentication required.");
   }
 
-  const callerUid = context.auth.uid;
-  // Basic rate limiting throttle (3-second cooldown)
-  const now = Date.now();
-  const rateRef = db.collection("rate_limits").doc(`${callerUid}_setUserAdminClaim`);
-  const rateDoc = await rateRef.get();
-  if (rateDoc.exists && (now - (rateDoc.data().timestamp || 0) < 3000)) {
-    throw new functions.https.HttpsError("resource-exhausted", "Please wait a few seconds before retrying.");
-  }
-  await rateRef.set({ timestamp: now });
-
-  // Verify request comes from existing Admin
-  const isCallerAdmin = context.auth.token.admin === true || context.auth.token.role === "admin";
-
-  if (!isCallerAdmin) {
-    throw new functions.https.HttpsError("permission-denied", "Only an existing server-authorized administrator can grant admin privileges.");
+  // Campus Flow has exactly one administrator: the verified owner account.
+  const ownerEmail = "puttishiva147@gmail.com";
+  const callerEmail = String(context.auth.token.email || "").trim().toLowerCase();
+  const emailVerified = context.auth.token.email_verified === true;
+  if (!emailVerified || callerEmail !== ownerEmail) {
+    throw new functions.https.HttpsError("permission-denied", "Only the verified Campus Flow owner can manage the owner role.");
   }
 
-  const { targetUid, role } = data;
-  if (typeof targetUid !== "string" || !targetUid.trim()) {
-    throw new functions.https.HttpsError("invalid-argument", "Target user ID is required.");
+  const { targetUid, role } = data || {};
+  if (typeof targetUid !== "string" || targetUid !== context.auth.uid) {
+    throw new functions.https.HttpsError("permission-denied", "Admin privileges can only belong to the authenticated owner account.");
   }
   if (!["admin", "student"].includes(role)) {
     throw new functions.https.HttpsError("invalid-argument", "Role must be admin or student.");
   }
 
-  let targetUser;
-  try {
-    targetUser = await admin.auth().getUser(targetUid);
-  } catch (_) {
-    throw new functions.https.HttpsError("not-found", "Target account was not found.");
+  const owner = await admin.auth().getUser(context.auth.uid);
+  if (!owner.email || owner.email.toLowerCase() !== ownerEmail) {
+    throw new functions.https.HttpsError("permission-denied", "Authenticated account does not match the designated owner.");
   }
 
-  const claims = { ...(targetUser.customClaims || {}) };
+  const claims = { ...(owner.customClaims || {}) };
   if (role === "admin") {
     claims.admin = true;
     claims.role = "admin";
@@ -137,16 +126,16 @@ exports.setUserAdminClaim = functions.https.onCall(async (data, context) => {
     if (claims.role === "admin") delete claims.role;
   }
 
-  await admin.auth().setCustomUserClaims(targetUid, claims);
-  await db.collection("users").doc(targetUid).set({ role }, { merge: true });
-  await rtdb.ref(`users/${targetUid}/role`).set(role);
+  await admin.auth().setCustomUserClaims(context.auth.uid, claims);
+  await db.collection("users").doc(context.auth.uid).set({ role }, { merge: true });
+  await rtdb.ref(`users/${context.auth.uid}/role`).set(role);
   if (role === "admin") {
-    await rtdb.ref(`admins/${targetUid}`).set(true);
+    await rtdb.ref(`admins/${context.auth.uid}`).set(true);
   } else {
-    await rtdb.ref(`admins/${targetUid}`).remove();
+    await rtdb.ref(`admins/${context.auth.uid}`).remove();
   }
 
-  return { success: true, targetUid, role };
+  return { success: true, targetUid: context.auth.uid, role };
 });
 
 /**
