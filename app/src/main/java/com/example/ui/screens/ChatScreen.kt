@@ -82,7 +82,7 @@ fun ChatScreen(
 
                     Column {
                         Text(
-                            text = "College Assistant",
+                            text = "CampusFlow AI",
                             fontWeight = FontWeight.Bold,
                             color = Color.White,
                             fontSize = 15.sp
@@ -138,7 +138,7 @@ fun ChatScreen(
 
                             // Feature Capabilities Cards
                             val capabilities = listOf(
-                                Pair("Schedule & Classes", "What class do I have next and in which room?"),
+                                Pair("Next Lecture", "What is my next lecture today, when does it start and where?"),
                                 Pair("Attendance Guard", "Can I skip my next lecture without dropping below 75%?"),
                                 Pair("Exams & Prep", "Summarize my upcoming assignments and test dates."),
                                 Pair("Smart Campus Advice", "Give me a study plan for my exams next week.")
@@ -257,12 +257,7 @@ fun ChatScreen(
                                     .border(1.dp, AppleBorderGlass, CircleShape),
                                 contentAlignment = Alignment.Center
                             ) {
-                                Icon(
-                                    imageVector = Icons.Default.AutoAwesome,
-                                    contentDescription = "AI",
-                                    tint = AppleTertiary,
-                                    modifier = Modifier.size(16.dp)
-                                )
+                                CampusFlowIcon(size = 20.dp, hasContainer = true, containerColor = Color(0xFF252B38), tint = Color(0xFFFFC86B))
                             }
                             Card(
                                 colors = CardDefaults.cardColors(containerColor = DarkSurface),
