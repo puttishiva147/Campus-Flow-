@@ -35,7 +35,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import com.example.data.*
 import com.example.ui.components.EmptyStateCard
 import com.example.ui.theme.*
-import com.example.ui.viewmodel.CampusFlowViewModel
+import com.example.ui.viewmodel.*
 import java.io.File
 import coil.compose.AsyncImage
 import androidx.compose.ui.layout.ContentScale
