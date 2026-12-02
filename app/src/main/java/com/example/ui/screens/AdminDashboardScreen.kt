@@ -2544,7 +2544,7 @@ fun BroadcastsTab(viewModel: CampusFlowViewModel) {
                         value = titleInput,
                         onValueChange = { titleInput = it },
                         label = { Text("Broadcast Title *") },
-                        placeholder = { Text("e.g. Annual Campus Coding Hackathon 2026") },
+                        placeholder = { Text("e.g. Annual Campus Coding Hackathon") },
                         modifier = Modifier.fillMaxWidth().testTag("broadcast_title_input"),
                         colors = OutlinedTextFieldDefaults.colors(
                             focusedTextColor = AppleTextPrimary,
