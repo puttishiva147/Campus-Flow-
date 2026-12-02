@@ -35,10 +35,10 @@ import com.example.ui.components.PremiumFeedback
 import com.example.ui.theme.*
 import com.example.ui.viewmodel.CampusFlowViewModel
 import kotlinx.coroutines.launch
-import com.google.android.gms.mlkit.codescanner.GmsBarcodeScanning
+import com.google.android.gms.mlkit.vision.codescanner.GmsBarcodeScanning
 import android.net.Uri
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class, androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
 fun StudyGroupFinderScreen(
     viewModel: CampusFlowViewModel,
