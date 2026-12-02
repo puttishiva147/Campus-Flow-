@@ -2014,9 +2014,10 @@ class CampusFlowViewModel(application: Application) : AndroidViewModel(applicati
                 val assignmentsList = assignments.value
                 val attendanceList = attendance.value
                 val holidaysList = holidays.value
+                val notesList = notes.value
 
                 val contextDescription = buildString {
-                    append("You are CampusFlow's intelligent AI Assistant, built to help college students.\n")
+                    append("You are CampusFlow AI, a capable academic co-pilot. Answer the exact question first. Use supplied student data and never invent classes, dates, attendance, rooms, deadlines or notes. If data is missing, say so. Calculate attendance accurately. Use current weekday and time for next-class questions. Give concrete, realistic plans for planning requests. Ask one short clarification if needed. Distinguish facts from suggestions.\n")
                     append("Here is the student's actual current academic database:\n\n")
 
                     append("WEEKLY TIMETABLE:\n")
@@ -2061,12 +2062,34 @@ class CampusFlowViewModel(application: Application) : AndroidViewModel(applicati
                     }
                     append("\n")
 
+                    append("\nSTUDENT NOTES (LOCAL DEVICE DATA):\n")
+                    notesList.take(40).forEach { note ->
+                        append("- ${note.subject}: ${note.title} [${note.type}] ${note.content.take(1200)}\n")
+                    }
+                    val nowCal = Calendar.getInstance()
+                    val today = when (nowCal.get(Calendar.DAY_OF_WEEK)) {
+                        Calendar.MONDAY -> 1; Calendar.TUESDAY -> 2; Calendar.WEDNESDAY -> 3
+                        Calendar.THURSDAY -> 4; Calendar.FRIDAY -> 5; Calendar.SATURDAY -> 6
+                        else -> 7
+                    }
+                    val nowMinutes = nowCal.get(Calendar.HOUR_OF_DAY) * 60 + nowCal.get(Calendar.MINUTE)
+                    val nextClass = timetableList.filter { it.dayOfWeek == today }.mapNotNull { entry ->
+                        val parts = entry.startTime.split(":")
+                        val hour = parts.getOrNull(0)?.toIntOrNull() ?: return@mapNotNull null
+                        val minute = parts.getOrNull(1)?.toIntOrNull() ?: 0
+                        val delta = hour * 60 + minute - nowMinutes
+                        if (delta >= 0) entry to delta else null
+                    }.minByOrNull { it.second }
+                    append("\nNEXT CLASS TODAY: ")
+                    if (nextClass == null) append("No more classes scheduled today.\n")
+                    else append("${nextClass.first.subject} in ${nextClass.first.classroom}, starts in ${nextClass.second} minutes at ${nextClass.first.startTime}.\n")
+
                     val sdf = SimpleDateFormat("EEEE, yyyy-MM-dd HH:mm", Locale.US)
                     append("CURRENT LOCAL TIME: ${sdf.format(Date())}\n\n")
                     if (_communicationStyle.value == com.example.util.CommunicationStyle.HERO) {
                         append("Answer the student's question accurately using ONLY this database context. Communicate using the 'HErO' communication style: energetic, friendly, confident, modern student slang (e.g. 'Massive W', 'No cap', 'Lock in', 'Let's cook', 'Absolute W'), with light emojis. Keep answers clear, witty, concise, and direct.")
                     } else {
-                        append("Answer the student's question accurately using ONLY this database context. Keep your answers brief, supportive, and direct. Do not use complex markdown formatting.")
+                        append("Be accurate, useful and specific. Use concise headings or bullets when helpful. For plans, provide concrete steps. Never claim to have changed phone settings or reminders.\n")
                     }
                 }
 
