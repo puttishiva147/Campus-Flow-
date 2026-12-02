@@ -2422,6 +2422,7 @@ fun BroadcastsTab(viewModel: CampusFlowViewModel) {
     var selectedCategory by remember { mutableStateOf("Announcement") }
     var selectedAudience by remember { mutableStateOf("All Users") }
     var customImageUrl by remember { mutableStateOf("") }
+    var videoUrlInput by remember { mutableStateOf("") }
     var selectedImagePreset by remember { mutableStateOf<String?>(null) }
     var actionButtonTextInput by remember { mutableStateOf("") }
     var actionLinkUrlInput by remember { mutableStateOf("") }
@@ -2671,6 +2672,21 @@ fun BroadcastsTab(viewModel: CampusFlowViewModel) {
                         )
                     }
 
+                    OutlinedTextField(
+                        value = videoUrlInput,
+                        onValueChange = { videoUrlInput = it },
+                        label = { Text("Video URL (Optional — MP4 / hosted video)") },
+                        placeholder = { Text("https://.../announcement.mp4") },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth().testTag("broadcast_video_url_input"),
+                        colors = OutlinedTextFieldDefaults.colors(
+                            focusedTextColor = AppleTextPrimary,
+                            unfocusedTextColor = AppleTextPrimary,
+                            focusedBorderColor = ApplePrimary,
+                            unfocusedBorderColor = AppleBorderLight
+                        )
+                    )
+
                     // Call-To-Action Button & Clickable Link Configuration
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
                         OutlinedTextField(
@@ -2798,6 +2814,7 @@ fun BroadcastsTab(viewModel: CampusFlowViewModel) {
                                     title = titleInput.trim(),
                                     description = descriptionInput.trim(),
                                     imageUrl = activeImage.trim(),
+                                    videoUrl = videoUrlInput.trim(),
                                     category = selectedCategory,
                                     targetAudience = selectedAudience,
                                     actionButtonText = actionButtonTextInput.trim(),
@@ -2815,6 +2832,7 @@ fun BroadcastsTab(viewModel: CampusFlowViewModel) {
                                 titleInput = ""
                                 descriptionInput = ""
                                 customImageUrl = ""
+                                videoUrlInput = ""
                                 selectedImagePreset = null
                                 actionButtonTextInput = ""
                                 actionLinkUrlInput = ""
