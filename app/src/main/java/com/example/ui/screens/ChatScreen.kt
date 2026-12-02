@@ -19,6 +19,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.Dp
@@ -37,6 +38,9 @@ fun ChatScreen(
 ) {
     val chatMessages by viewModel.chatMessages.collectAsState()
     val isAiLoading by viewModel.isAiLoading.collectAsState()
+    val density = LocalDensity.current
+    val isKeyboardVisible = WindowInsets.ime.getBottom(density) > 0
+    val chatBottomInset = if (isKeyboardVisible) 0.dp else bottomNavigationHeight
 
     var textInput by remember { mutableStateOf("") }
 
@@ -63,7 +67,7 @@ fun ChatScreen(
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(bottom = bottomNavigationHeight)
+                .padding(bottom = chatBottomInset)
         ) {
             // Screen Header Banner
             Card(
