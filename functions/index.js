@@ -168,7 +168,26 @@ exports.bootstrapCampusFlowOwner = functions.https.onCall(async (data, context) 
   await rtdb.ref(`users/${ownerUid}/role`).set("admin");
   await rtdb.ref(`admins/${ownerUid}`).set(true);
 
-  return { success: true, role: "admin", email: allowedOwnerEmail };
+  // Enforce the single-owner policy: remove any legacy admin claims from every other account.
+  let pageToken;
+  do {
+    const page = await admin.auth().listUsers(1000, pageToken);
+    for (const account of page.users) {
+      if (account.uid === ownerUid) continue;
+      const otherClaims = { ...(account.customClaims || {}) };
+      const hadAdminClaim = otherClaims.admin === true || otherClaims.role === "admin";
+      if (!hadAdminClaim) continue;
+      delete otherClaims.admin;
+      if (otherClaims.role === "admin") delete otherClaims.role;
+      await admin.auth().setCustomUserClaims(account.uid, otherClaims);
+      await db.collection("users").doc(account.uid).set({ role: "student" }, { merge: true });
+      await rtdb.ref(`users/${account.uid}/role`).set("student");
+      await rtdb.ref(`admins/${account.uid}`).remove();
+    }
+    pageToken = page.pageToken;
+  } while (pageToken);
+
+  return { success: true, role: "admin", email: allowedOwnerEmail, singleOwnerPolicy: true };
 });
 
 /**
