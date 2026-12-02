@@ -107,8 +107,7 @@ exports.setUserAdminClaim = functions.https.onCall(async (data, context) => {
   await rateRef.set({ timestamp: now });
 
   // Verify request comes from existing Admin
-  const isCallerAdmin = context.auth.token.admin === true || 
-    (await db.collection("users").doc(callerUid).get()).data()?.role === "admin";
+  const isCallerAdmin = context.auth.token.admin === true || context.auth.token.role === "admin";
 
   if (!isCallerAdmin) {
     throw new functions.https.HttpsError("permission-denied", "Only an existing server-authorized administrator can grant admin privileges.");
