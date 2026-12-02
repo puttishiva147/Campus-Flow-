@@ -5290,7 +5290,7 @@ class CampusFlowViewModel(application: Application) : AndroidViewModel(applicati
         }
     }
 
-    fun generateSampleStoreFile(context: Context, fileType: String) {
+    fun generateSampleStoreFile(context: Context, fileType: String, subjectCategory: String = "General") {
         val maxFileCount = 500
         val maxStorageBytes = 10L * 1024 * 1024 * 1024
 
@@ -5302,7 +5302,8 @@ class CampusFlowViewModel(application: Application) : AndroidViewModel(applicati
 
         viewModelScope.launch(Dispatchers.IO) {
             val ownerEmail = if (_currentUser.value.isNullOrBlank()) "student@campus.edu" else _currentUser.value!!
-            val storeDir = java.io.File(context.filesDir, "user_store_files/$ownerEmail")
+            val safeFolder = subjectCategory.replace(Regex("[^a-zA-Z0-9 _-]"), "_").trim().ifBlank { "General" }
+            val storeDir = java.io.File(context.filesDir, "user_store_files/$ownerEmail/$safeFolder")
             if (!storeDir.exists()) storeDir.mkdirs()
 
             val fileId = java.util.UUID.randomUUID().toString()
@@ -5339,6 +5340,7 @@ class CampusFlowViewModel(application: Application) : AndroidViewModel(applicati
                 mimeType = if (isPdf) "application/pdf" else "image/png",
                 sizeBytes = sizeBytes,
                 localPath = destFile.absolutePath,
+                subjectCategory = subjectCategory,
                 uploadTimestamp = timestamp
             )
 
