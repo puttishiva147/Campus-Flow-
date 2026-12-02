@@ -1,6 +1,11 @@
 package com.example.ui.screens
 
-import android.accounts.AccountManager
+import androidx.credentials.CredentialManager
+import androidx.credentials.CustomCredential
+import androidx.credentials.GetCredentialRequest
+import androidx.credentials.exceptions.GetCredentialException
+import com.google.android.libraries.identity.googleid.GetGoogleIdOption
+import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential
 import android.view.autofill.AutofillManager
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -126,65 +131,60 @@ fun AuthScreen(
 
     val scope = rememberCoroutineScope()
 
-    // Native Android Google Account Picker Launcher
-    val googleAccountPickerLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.StartActivityForResult()
-    ) { result ->
-        if (result.resultCode == android.app.Activity.RESULT_OK && result.data != null) {
-            val accountName = result.data?.getStringExtra(AccountManager.KEY_ACCOUNT_NAME)
-            if (!accountName.isNullOrBlank()) {
-                val googleEmail = accountName.trim().lowercase()
-                verifiedGoogleEmail = googleEmail
-                com.example.ui.components.AppleHapticFeedback.notification(context, com.example.ui.components.HapticNotification.SUCCESS)
-                com.example.ui.components.PremiumFeedback.playChime(context, com.example.ui.components.ChimeType.SUCCESS)
-
-                val existingPass = viewModel.getStoredPasswordForEmail(googleEmail)
-                if (!existingPass.isNullOrBlank()) {
-                    isGoogleLoading = true
-                    scope.launch {
-                        val authRes = viewModel.loginWithGoogle(googleEmail, existingPass)
-                        if (authRes is com.example.ui.viewmodel.AuthResult.Success) {
-                            successMessage = "Signed in with Google as $googleEmail!"
-                        } else {
-                            errorMessage = "Google Sign-In failed."
-                        }
-                        isGoogleLoading = false
-                    }
-                } else {
-                    showPasswordCreationModal = true
-                    isGoogleLoading = false
-                }
-            } else {
-                isGoogleLoading = false
-            }
-        } else {
-            isGoogleLoading = false
-        }
-    }
-
+    // Secure Google sign-in: obtain a Google ID token through Credential Manager.
     val triggerGoogleSignInFlow = {
         if (!isLoading && !isGoogleLoading) {
-            com.example.ui.components.AppleHapticFeedback.impact(context, com.example.ui.components.HapticImpact.MEDIUM)
             isGoogleLoading = true
             errorMessage = ""
             successMessage = ""
 
-            try {
-                val intent = AccountManager.newChooseAccountIntent(
-                    null,
-                    null,
-                    arrayOf("com.google"),
-                    false,
-                    null,
-                    null,
-                    null,
-                    null
-                )
-                googleAccountPickerLauncher.launch(intent)
-            } catch (e: Exception) {
-                android.util.Log.e("AuthScreen", "Native Account Chooser fallback triggered", e)
-                showGoogleChooser = true
-                isGoogleLoading = false
+            scope.launch {
+                try {
+                    val clientId = context.getString(com.example.R.string.default_web_client_id)
+                    val googleOption = GetGoogleIdOption.Builder()
+                        .setFilterByAuthorizedAccounts(false)
+                        .setServerClientId(clientId)
+                        .setAutoSelectEnabled(false)
+                        .build()
+                    val request = GetCredentialRequest.Builder()
+                        .addCredentialOption(googleOption)
+                        .build()
+                    val credentialManager = CredentialManager.create(context)
+                    val credentialResult = credentialManager.getCredential(context, request)
+                    val credential = credentialResult.credential
+
+                    if (credential is CustomCredential &&
+                        credential.type == GoogleIdTokenCredential.TYPE_GOOGLE_ID_TOKEN_CREDENTIAL
+                    ) {
+                        val googleCredential = GoogleIdTokenCredential.createFrom(credential.data)
+                        val authResult = viewModel.loginWithGoogle(googleCredential.idToken)
+                        if (authResult is com.example.ui.viewmodel.AuthResult.Success) {
+                            com.example.ui.components.PremiumFeedback.playChime(
+                                context, com.example.ui.components.ChimeType.SUCCESS
+                            )
+                            com.example.ui.components.AppleHapticFeedback.notification(
+                                context, com.example.ui.components.HapticNotification.SUCCESS
+                            )
+                            successMessage = "Signed in with Google as ${authResult.email}!"
+                        } else {
+                            errorMessage = (authResult as com.example.ui.viewmodel.AuthResult.Error).message
+                        }
+                    } else {
+                        errorMessage = "Google returned an unsupported sign-in credential. Please try again."
+                    }
+                } catch (e: GetCredentialException) {
+                    android.util.Log.e("AuthScreen", "Google Credential Manager sign-in failed", e)
+                    errorMessage = when (e) {
+                        is androidx.credentials.exceptions.NoCredentialException ->
+                            "No Google account is available on this device. Add a Google account and try again."
+                        else -> "Google sign-in was cancelled or could not be completed. Please try again."
+                    }
+                } catch (e: Exception) {
+                    android.util.Log.e("AuthScreen", "Google sign-in failed", e)
+                    errorMessage = "Google sign-in is temporarily unavailable. Please try again."
+                } finally {
+                    isGoogleLoading = false
+                }
             }
         }
     }
