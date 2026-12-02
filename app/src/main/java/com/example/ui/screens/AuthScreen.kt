@@ -6,6 +6,9 @@ import androidx.credentials.GetCredentialRequest
 import androidx.credentials.exceptions.GetCredentialException
 import com.google.android.libraries.identity.googleid.GetGoogleIdOption
 import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential
+import com.google.android.gms.auth.api.signin.GoogleSignIn
+import com.google.android.gms.auth.api.signin.GoogleSignInOptions
+import com.google.android.gms.common.api.ApiException
 import android.view.autofill.AutofillManager
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -130,8 +133,51 @@ fun AuthScreen(
     }
 
     val scope = rememberCoroutineScope()
+    val legacyGoogleClient = remember(context) {
+        val options = GoogleSignInOptions.Builder(GoogleSignInOptions.DEFAULT_SIGN_IN)
+            .requestIdToken(context.getString(com.example.R.string.default_web_client_id))
+            .requestEmail()
+            .build()
+        GoogleSignIn.getClient(context, options)
+    }
+    val legacyGoogleLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.StartActivityForResult()
+    ) { result ->
+        if (result.resultCode == android.app.Activity.RESULT_OK) {
+            try {
+                val account = GoogleSignIn.getSignedInAccountFromIntent(result.data)
+                    .getResult(ApiException::class.java)
+                val token = account.idToken
+                if (token.isNullOrBlank()) {
+                    errorMessage = "Google did not return an ID token. Check the app's OAuth configuration."
+                } else {
+                    isGoogleLoading = true
+                    scope.launch {
+                        try {
+                            when (val authResult = viewModel.loginWithGoogle(token)) {
+                                is com.example.ui.viewmodel.AuthResult.Success -> {
+                                    successMessage = "Signed in with Google as ${authResult.email}!"
+                                }
+                                is com.example.ui.viewmodel.AuthResult.Error -> errorMessage = authResult.message
+                            }
+                        } finally {
+                            isGoogleLoading = false
+                        }
+                    }
+                }
+            } catch (e: ApiException) {
+                errorMessage = when (e.statusCode) {
+                    10 -> "Google OAuth configuration is invalid. The Android app SHA-1/SHA-256 must be registered in Firebase."
+                    else -> "Google account selection failed (code ${e.statusCode}). Please try again."
+                }
+            }
+        } else {
+            isGoogleLoading = false
+            errorMessage = "Google sign-in was cancelled."
+        }
+    }
 
-    // Secure Google sign-in: obtain a Google ID token through Credential Manager.
+    // Secure Google sign-in: Credential Manager first, then the device account picker if no credential is surfaced.
     val triggerGoogleSignInFlow = {
         if (!isLoading && !isGoogleLoading) {
             isGoogleLoading = true
@@ -175,8 +221,12 @@ fun AuthScreen(
                 } catch (e: GetCredentialException) {
                     android.util.Log.e("AuthScreen", "Google Credential Manager sign-in failed", e)
                     errorMessage = when (e) {
-                        is androidx.credentials.exceptions.NoCredentialException ->
-                            "No Google account is available on this device. Add a Google account and try again."
+                        is androidx.credentials.exceptions.NoCredentialException -> {
+                            // Some devices have Google accounts configured but Credential Manager
+                            // does not expose them. Fall back to the native account chooser.
+                            legacyGoogleLauncher.launch(legacyGoogleClient.signInIntent)
+                            "Opening the Google account picker…"
+                        }
                         else -> "Google sign-in was cancelled or could not be completed. Please try again."
                     }
                 } catch (e: Exception) {
