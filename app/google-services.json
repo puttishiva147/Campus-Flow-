@@ -15,6 +15,14 @@
       },
       "oauth_client": [
         {
+          "client_id": "636723220142-25pbic0cdecq86ktbb5glvciu6et3p1h.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.ezflexz.campusflow",
+            "certificate_hash": "f4013e8cfb4349f1b4dcc9f217aa0846eed7f5ee"
+          }
+        },
+        {
           "client_id": "636723220142-lmahd2q3hjo36neim9ca0tum3get305a.apps.googleusercontent.com",
           "client_type": 3
         }
