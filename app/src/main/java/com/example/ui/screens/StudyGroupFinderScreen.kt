@@ -35,6 +35,8 @@ import com.example.ui.components.PremiumFeedback
 import com.example.ui.theme.*
 import com.example.ui.viewmodel.CampusFlowViewModel
 import kotlinx.coroutines.launch
+import com.google.android.gms.mlkit.codescanner.GmsBarcodeScanning
+import android.net.Uri
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
@@ -42,6 +44,7 @@ fun StudyGroupFinderScreen(
     viewModel: CampusFlowViewModel,
     onNavigateToGroupChat: (String) -> Unit,
     onNavigateBack: () -> Unit = {},
+    onNavigateToInvite: (String) -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
@@ -128,18 +131,43 @@ fun StudyGroupFinderScreen(
                             )
                         }
 
-                        IconButton(
-                            onClick = { showPreferencesDialog = true },
-                            modifier = Modifier
-                                .clip(CircleShape)
-                                .background(AppleCardBg)
-                                .testTag("study_pairing_preferences_button")
-                        ) {
-                            Icon(
-                                Icons.Default.Tune,
-                                contentDescription = "Study Pairing Preferences",
-                                tint = ApplePrimary
-                            )
+                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            IconButton(
+                                onClick = {
+                                    GmsBarcodeScanning.getClient(context).startScan()
+                                        .addOnSuccessListener { barcode ->
+                                            val raw = barcode.rawValue.orEmpty().trim()
+                                            val token = runCatching {
+                                                val uri = Uri.parse(raw)
+                                                uri.lastPathSegment?.takeIf { it.isNotBlank() }
+                                                    ?: raw.substringAfterLast("/").takeIf { it.isNotBlank() }
+                                            }.getOrNull()?.uppercase().orEmpty()
+                                            if (token.matches(Regex("[23456789ABCDEFGHJKLMNPQRSTUVWXYZ]{6}"))) {
+                                                onNavigateToInvite(token)
+                                            } else {
+                                                Toast.makeText(context, "This QR code is not a valid Campus Flow group invite.", Toast.LENGTH_LONG).show()
+                                            }
+                                        }
+                                        .addOnFailureListener {
+                                            Toast.makeText(context, "QR scanning could not start. Please update Google Play services and try again.", Toast.LENGTH_LONG).show()
+                                        }
+                                },
+                                modifier = Modifier
+                                    .clip(CircleShape)
+                                    .background(AppleCardBg)
+                                    .testTag("scan_group_qr_button")
+                            ) {
+                                Icon(Icons.Default.QrCodeScanner, contentDescription = "Scan group invite QR", tint = ApplePrimary)
+                            }
+                            IconButton(
+                                onClick = { showPreferencesDialog = true },
+                                modifier = Modifier
+                                    .clip(CircleShape)
+                                    .background(AppleCardBg)
+                                    .testTag("study_pairing_preferences_button")
+                            ) {
+                                Icon(Icons.Default.Tune, contentDescription = "Study Pairing Preferences", tint = ApplePrimary)
+                            }
                         }
                     }
 
