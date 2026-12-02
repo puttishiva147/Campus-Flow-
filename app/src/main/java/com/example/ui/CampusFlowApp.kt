@@ -189,6 +189,22 @@ fun CampusFlowApp(
                                 hasContainerForIcon = false,
                                 spacing = 8.dp
                             )
+                            if (BuildConfig.ADMIN_EDITION) {
+                                Spacer(modifier = Modifier.width(8.dp))
+                                Surface(
+                                    color = ApplePrimary.copy(alpha = 0.16f),
+                                    shape = RoundedCornerShape(6.dp)
+                                ) {
+                                    Text(
+                                        text = "ADMIN",
+                                        color = ApplePrimary,
+                                        fontSize = 9.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        letterSpacing = 0.8.sp,
+                                        modifier = Modifier.padding(horizontal = 7.dp, vertical = 4.dp)
+                                    )
+                                }
+                            }
                         } else {
                             com.example.ui.components.CampusFlowIcon(
                                 size = 30.dp,
