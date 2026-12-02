@@ -644,7 +644,6 @@ class CampusFlowViewModel(application: Application) : AndroidViewModel(applicati
             holidays.collect { syncAllToFirestore() }
         }
         viewModelScope.launch {
-            notes.collect { syncAllToFirestore() }
         }
 
         // Automatic background reminder scheduling engine integration
@@ -845,21 +844,7 @@ class CampusFlowViewModel(application: Application) : AndroidViewModel(applicati
                 }
                 userRef.document("holidays").set(mapOf("entries" to hlEntriesMap)).await()
 
-                // 6. Notes
-                val ntList = notes.value
-                val ntEntriesMap = ntList.map {
-                    mapOf(
-                        "id" to it.id,
-                        "subject" to it.subject,
-                        "title" to it.title,
-                        "content" to it.content,
-                        "type" to it.type,
-                        "linkUrl" to it.linkUrl,
-                        "filePath" to it.filePath,
-                        "timestamp" to it.timestamp
-                    )
-                }
-                userRef.document("notes").set(mapOf("entries" to ntEntriesMap)).await()
+                // Student notes remain device-local in Room; never upload note contents.
 
                 // 7. User Profile & Settings
                 val profileMap = mapOf(
@@ -906,7 +891,6 @@ class CampusFlowViewModel(application: Application) : AndroidViewModel(applicati
                 val atSnap = userRef.document("attendance").get().await()
                 val atTopSnap = db.collection("attendance").document(email).get().await()
                 val hlSnap = userRef.document("holidays").get().await()
-                val ntSnap = userRef.document("notes").get().await()
 
                 // 1. Classes / Timetable
                 val rawTtEntries = (ttSnap.get("entries") as? List<Map<String, Any>>)
@@ -994,24 +978,7 @@ class CampusFlowViewModel(application: Application) : AndroidViewModel(applicati
                     repository.dao.insertHolidays(hlEntries)
                 }
 
-                // 6. Notes
-                val ntEntries = (ntSnap.get("entries") as? List<Map<String, Any>>)?.map {
-                    SubjectNote(
-                        id = (it["id"] as? Long)?.toInt() ?: 0,
-                        subject = it["subject"] as? String ?: "",
-                        title = it["title"] as? String ?: "",
-                        content = it["content"] as? String ?: "",
-                        type = it["type"] as? String ?: "Text",
-                        linkUrl = it["linkUrl"] as? String,
-                        filePath = it["filePath"] as? String,
-                        timestamp = (it["timestamp"] as? Long) ?: System.currentTimeMillis()
-                    )
-                }
-                if (!ntEntries.isNullOrEmpty()) {
-                    for (note in ntEntries) {
-                        repository.dao.insertNote(note)
-                    }
-                }
+                // Student notes are device-local and are not restored from cloud.
 
                 // 7. Profile Settings
                 val profileSnap = userRef.document("profile").get().await()
