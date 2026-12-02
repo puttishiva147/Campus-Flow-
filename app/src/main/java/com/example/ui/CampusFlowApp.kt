@@ -444,7 +444,7 @@ fun CampusFlowApp(
             Box(Modifier.fillMaxWidth().navigationBarsPadding().padding(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 10.dp), contentAlignment = Alignment.BottomCenter) {
                 Surface(
                     shape = RoundedCornerShape(34.dp),
-                    color = AppleGlassBg.copy(alpha = 0.58f),
+                    color = AppleGlassBg.copy(alpha = 0.95f),
                     shadowElevation = 28.dp,
                     border = androidx.compose.foundation.BorderStroke(1.dp, Color.White.copy(alpha = 0.52f)),
                     modifier = Modifier.fillMaxWidth().widthIn(max = 560.dp).testTag("floating_bottom_nav_container")
