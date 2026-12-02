@@ -17,8 +17,8 @@ android {
     applicationId = "com.ezflexz.campusflow"
     minSdk = 24
     targetSdk = 36
-    versionCode = 12
-    versionName = "1.3.1"
+    versionCode = 13
+    versionName = "1.3.2"
 
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
   }
