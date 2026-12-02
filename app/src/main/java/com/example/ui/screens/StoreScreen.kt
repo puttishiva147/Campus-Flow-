@@ -131,225 +131,46 @@ fun StoreScreen(
             contentPadding = PaddingValues(top = 16.dp, bottom = 100.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            // Section 1: Top Storage Quota Dashboard Card
+            // Local-only student workspace. No cloud quota or subscription storage.
             item {
                 Card(
                     shape = RoundedCornerShape(24.dp),
                     colors = CardDefaults.cardColors(containerColor = AppleSurface),
                     border = androidx.compose.foundation.BorderStroke(1.dp, AppleBorderLight),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .testTag("store_quota_card")
+                    modifier = Modifier.fillMaxWidth().testTag("store_local_workspace_card")
                 ) {
                     Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(20.dp),
-                        verticalArrangement = Arrangement.spacedBy(16.dp)
+                        modifier = Modifier.fillMaxWidth().padding(20.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
-                        // Header row: Title & Plan Badge
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(10.dp)
-                            ) {
-                                Box(
-                                    modifier = Modifier
-                                        .size(42.dp)
-                                        .clip(CircleShape)
-                                        .background(
-                                            Brush.linearGradient(
-                                                colors = listOf(ApplePrimary, Color(0xFF0055B8))
-                                            )
-                                        ),
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Default.CloudQueue,
-                                        contentDescription = null,
-                                        tint = Color.White,
-                                        modifier = Modifier.size(22.dp)
-                                    )
-                                }
-                                Column {
-                                    Text(
-                                        text = "Private Store Vault",
-                                        fontSize = 18.sp,
-                                        fontWeight = FontWeight.Bold,
-                                        color = AppleTextPrimary
-                                    )
-                                    Text(
-                                        text = "Free Storage — 10 GB",
-                                        fontSize = 12.sp,
-                                        color = AppleTextSecondary
-                                    )
-                                }
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Icon(Icons.Default.FolderOpen, contentDescription = null, tint = ApplePrimary, modifier = Modifier.size(28.dp))
+                            Spacer(Modifier.width(10.dp))
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text("My Study Files", fontSize = 18.sp, fontWeight = FontWeight.Bold, color = AppleTextPrimary)
+                                Text("Saved privately on this device", fontSize = 12.sp, color = AppleTextSecondary)
                             }
-
-                            Surface(
-                                shape = RoundedCornerShape(50),
-                                color = AppleSystemGray
-                            ) {
-                                Text(
-                                    text = "FREE",
-                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
-                                    fontSize = 11.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    color = ApplePrimary
-                                )
-                            }
+                            Text("${files.size} items", fontSize = 12.sp, color = AppleTextSecondary)
                         }
-
-                        // Storage Usage Meter
-                        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Text(
-                                    text = "$formattedUsedStorage / $formattedTotalStorage",
-                                    fontSize = 14.sp,
-                                    fontWeight = FontWeight.SemiBold,
-                                    color = AppleTextPrimary
-                                )
-                                Text(
-                                    text = "$storagePercentStr used",
-                                    fontSize = 13.sp,
-                                    fontWeight = FontWeight.Medium,
-                                    color = if (storageFraction > 0.9f) ColorError else AppleTextSecondary
-                                )
-                            }
-
-                            // Animated Progress Bar
-                            LinearProgressIndicator(
-                                progress = { storageFraction },
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .height(10.dp)
-                                    .clip(RoundedCornerShape(5.dp)),
-                                color = when {
-                                    storageFraction > 0.9f -> ColorError
-                                    storageFraction > 0.75f -> Color(0xFFFF9500)
-                                    else -> ApplePrimary
-                                },
-                                trackColor = AppleSystemGray
-                            )
-                        }
-
-                        // Metrics Summary Grid
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .background(AppleCardBg, RoundedCornerShape(16.dp))
-                                .padding(12.dp),
-                            horizontalArrangement = Arrangement.SpaceAround
-                        ) {
-                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                Text("Total Files", fontSize = 11.sp, color = AppleTextTertiary)
-                                Text(
-                                    text = "$currentFileCount / $maxFileCount",
-                                    fontSize = 14.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    color = AppleTextPrimary
-                                )
-                            }
-                            Divider(
-                                modifier = Modifier
-                                    .height(30.dp)
-                                    .width(1.dp),
-                                color = AppleBorderLight
-                            )
-                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                Text("Max File Size", fontSize = 11.sp, color = AppleTextTertiary)
-                                Text(
-                                    text = maxFileSizeFormatted,
-                                    fontSize = 14.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    color = AppleTextPrimary
-                                )
-                            }
-                            Divider(
-                                modifier = Modifier
-                                    .height(30.dp)
-                                    .width(1.dp),
-                                color = AppleBorderLight
-                            )
-                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                Text("Upload Type", fontSize = 11.sp, color = AppleTextTertiary)
-                                Text(
-                                    text = "Multi-File",
-                                    fontSize = 14.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    color = ApplePrimary
-                                )
-                            }
-                        }
-
-                        // Upload Action Buttons Row
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
                             Button(
-                                onClick = {
-                                    multiFileLauncher.launch("*/*")
-                                },
+                                onClick = { multiFileLauncher.launch("*/*") },
                                 colors = ButtonDefaults.buttonColors(containerColor = ApplePrimary),
-                                shape = RoundedCornerShape(16.dp),
-                                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp),
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .heightIn(min = 48.dp)
-                                    .testTag("upload_files_button")
+                                shape = RoundedCornerShape(14.dp),
+                                modifier = Modifier.weight(1f).heightIn(min = 48.dp).testTag("upload_files_button")
                             ) {
-                                Row(
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.Center
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Default.FileUpload,
-                                        contentDescription = null,
-                                        modifier = Modifier.size(18.dp)
-                                    )
-                                    Spacer(modifier = Modifier.width(4.dp))
-                                    Text(
-                                        text = "Upload Files",
-                                        fontWeight = FontWeight.Bold,
-                                        fontSize = 13.sp,
-                                        maxLines = 2,
-                                        softWrap = true,
-                                        textAlign = TextAlign.Center
-                                    )
-                                }
+                                Icon(Icons.Default.FileUpload, contentDescription = null, modifier = Modifier.size(18.dp))
+                                Spacer(Modifier.width(6.dp))
+                                Text("Add Files", fontWeight = FontWeight.Bold)
                             }
-
-                            // Quick option menu for image / demo file
                             OutlinedButton(
                                 onClick = { showSampleDialog = true },
-                                shape = RoundedCornerShape(16.dp),
-                                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp),
-                                modifier = Modifier
-                                    .heightIn(min = 48.dp)
-                                    .testTag("sample_upload_button")
+                                shape = RoundedCornerShape(14.dp),
+                                modifier = Modifier.heightIn(min = 48.dp).testTag("sample_upload_button")
                             ) {
-                                Row(
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.Center
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Default.Add,
-                                        contentDescription = "Quick Sample",
-                                        modifier = Modifier.size(18.dp)
-                                    )
-                                    Spacer(modifier = Modifier.width(4.dp))
-                                    Text("Demo", fontSize = 13.sp, maxLines = 1)
-                                }
+                                Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(18.dp))
+                                Spacer(Modifier.width(4.dp))
+                                Text("Demo")
                             }
                         }
                     }
@@ -540,13 +361,13 @@ fun StoreScreen(
                                 )
                             }
                             Text(
-                                text = if (searchQuery.isNotBlank()) "No files match '$searchQuery'" else "Your Private Vault is Empty",
+                                text = if (searchQuery.isNotBlank()) "No files match '$searchQuery'" else "Your Study Files Are Empty",
                                 fontSize = 16.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = AppleTextPrimary
                             )
                             Text(
-                                text = if (searchQuery.isNotBlank()) "Try clearing search or filter chips" else "Safely upload and store your PDFs, assignments and campus diagrams.",
+                                text = if (searchQuery.isNotBlank()) "Try clearing search or filter chips" else "Add PDFs, images and study documents. Files stay on this device.",
                                 fontSize = 13.sp,
                                 color = AppleTextSecondary
                             )
@@ -595,12 +416,12 @@ fun StoreScreen(
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         Icon(Icons.Default.Warning, contentDescription = null, tint = ColorError)
-                        Text("Upload Quota Notice", fontWeight = FontWeight.Bold, fontSize = 17.sp)
+                        Text("Local File Notice", fontWeight = FontWeight.Bold, fontSize = 17.sp)
                     }
                 },
                 text = {
                     Text(
-                        text = errorMessage ?: "Storage limit exceeded.",
+                        text = errorMessage ?: "Could not save this file locally.",
                         fontSize = 14.sp,
                         color = AppleTextPrimary
                     )
@@ -708,7 +529,7 @@ fun StoreScreen(
             AlertDialog(
                 onDismissRequest = { deleteConfirmFile = null },
                 title = { Text("Delete File", fontWeight = FontWeight.Bold) },
-                text = { Text("Are you sure you want to permanently delete '${file.fileName}'? This will free up ${viewModel.formatStoreFileSize(file.sizeBytes)} of storage.") },
+                text = { Text("Are you sure you want to permanently delete '${file.fileName}'? This will remove the local copy from this device.") },
                 confirmButton = {
                     Button(
                         onClick = {
@@ -965,7 +786,7 @@ fun FilePreviewModalDialog(
                         modifier = Modifier.padding(12.dp),
                         verticalArrangement = Arrangement.spacedBy(4.dp)
                     ) {
-                        Text("Storage Path: ${file.localPath}", fontSize = 11.sp, color = AppleTextTertiary, maxLines = 2)
+                        Text("On-device file: ${file.localPath}", fontSize = 11.sp, color = AppleTextTertiary, maxLines = 2)
                         Text("Uploaded: ${SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.getDefault()).format(Date(file.uploadTimestamp))}", fontSize = 11.sp, color = AppleTextTertiary)
                     }
                 }
