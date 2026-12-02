@@ -1,4 +1,4 @@
-name: Build Campus Flow APK
+name: Build Campus Flow APK (Single App)
 
 on:
   push:
@@ -42,21 +42,13 @@ jobs:
             -keyalg RSA -keysize 2048 -validity 10000 \
             -dname "CN=Android Debug,O=Android,C=US"
 
-      - name: Build Public and Admin APKs
-        run: gradle --no-daemon assemblePublicDebug assembleAdminDebug --stacktrace
+      - name: Build single Campus Flow APK
+        run: gradle --no-daemon assembleDebug --stacktrace
 
-      - name: Upload Public APK
+      - name: Upload Campus Flow APK
         uses: actions/upload-artifact@v4
         with:
-          name: Campus-Flow-Public-v1.3.0
-          path: app/build/outputs/apk/public/debug/app-public-debug.apk
-          if-no-files-found: error
-          retention-days: 30
-
-      - name: Upload Admin APK
-        uses: actions/upload-artifact@v4
-        with:
-          name: Campus-Flow-Admin-v1.3.0
-          path: app/build/outputs/apk/admin/debug/app-admin-debug.apk
+          name: Campus-Flow-v1.3.0
+          path: app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 30
