@@ -625,9 +625,12 @@ fun TimetableScreen(
                                     ) {
                                         Text(
                                             text = lecture.subject,
+                                            modifier = Modifier.weight(1f),
                                             fontWeight = FontWeight.Bold,
-                                            fontSize = 16.sp,
-                                            color = Color.White
+                                            fontSize = 15.sp,
+                                            color = Color.White,
+                                            maxLines = 2,
+                                            overflow = TextOverflow.Ellipsis
                                         )
                                         // Tag
                                         val tagColor = when (lecture.type) {
@@ -645,7 +648,9 @@ fun TimetableScreen(
                                                 text = lecture.type,
                                                 color = tagColor,
                                                 fontSize = 10.sp,
-                                                fontWeight = FontWeight.Bold
+                                                fontWeight = FontWeight.Bold,
+                                                maxLines = 1,
+                                                softWrap = false
                                             )
                                         }
                                     }
@@ -658,7 +663,9 @@ fun TimetableScreen(
                                                 if (lecture.teacher.isNotEmpty()) append(lecture.teacher)
                                             },
                                             fontSize = 12.sp,
-                                            color = DarkTextSecondary
+                                            color = DarkTextSecondary,
+                                            maxLines = 2,
+                                            overflow = TextOverflow.Ellipsis
                                         )
                                     }
                                 }
