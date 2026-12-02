@@ -14,10 +14,10 @@ import com.example.data.CampusFlowDatabaseHelper
 
 object ReminderNotificationService {
 
-    private const val CHANNEL_ID_NOTIFICATION = "campusflow_task_notifications"
+    private const val CHANNEL_ID_NOTIFICATION = "campusflow_task_notifications_v2"
     private const val CHANNEL_NAME_NOTIFICATION = "CampusFlow Task Notifications"
 
-    private const val CHANNEL_ID_ALARM = "campusflow_alarm_reminders"
+    private const val CHANNEL_ID_ALARM = "campusflow_alarm_reminders_v2"
     private const val CHANNEL_NAME_ALARM = "CampusFlow Loud Alarm Alerts"
 
     private const val GROUP_KEY_LECTURES = "com.example.receiver.LECTURES"
@@ -79,11 +79,12 @@ object ReminderNotificationService {
                 channelName,
                 NotificationManager.IMPORTANCE_HIGH
             ).apply {
-                description = if (isAlarm) "High priority loud alarm alerts with persistent sound for important tasks & exams" else "Standard task and assignment push notifications"
+                description = if (isAlarm) "CampusFlow high-priority alarm reminders" else "CampusFlow lecture, assignment and exam reminders. Notifications remain visible when your phone is silent or vibrating."
                 enableLights(true)
                 enableVibration(true)
                 vibrationPattern = if (isAlarm) longArrayOf(0, 800, 400, 800, 400, 800) else longArrayOf(0, 400, 200, 400)
                 setSound(soundUri, audioAttributes)
+                setShowBadge(true)
                 lockscreenVisibility = android.app.Notification.VISIBILITY_PUBLIC
             }
             notificationManager.createNotificationChannel(channel)
@@ -163,8 +164,7 @@ object ReminderNotificationService {
             .setContentText(finalMessage)
             .setAutoCancel(true)
             .setColor(colorAccent)
-            .setSound(soundUri)
-            .setPriority(NotificationCompat.PRIORITY_HIGH)
+            .setPriority(NotificationCompat.PRIORITY_MAX)
             .setCategory(category)
             .setContentIntent(openPendingIntent)
             .setVibrate(if (isAlarm) longArrayOf(0, 800, 400, 800, 400, 800) else longArrayOf(0, 400, 200, 400))
