@@ -17,10 +17,26 @@ android {
     applicationId = "com.ezflexz.campusflow"
     minSdk = 24
     targetSdk = 36
-    versionCode = 10
-    versionName = "1.2.7"
+    versionCode = 11
+    versionName = "1.3.0"
 
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+  }
+
+  flavorDimensions += "edition"
+  productFlavors {
+    create("public") {
+      dimension = "edition"
+      applicationIdSuffix = ".public"
+      resValue("string", "app_name", "Campus Flow Public")
+      buildConfigField("boolean", "ADMIN_EDITION", "false")
+    }
+    create("admin") {
+      dimension = "edition"
+      applicationIdSuffix = ".admin"
+      resValue("string", "app_name", "Campus Flow Admin")
+      buildConfigField("boolean", "ADMIN_EDITION", "true")
+    }
   }
 
   signingConfigs {
