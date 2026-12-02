@@ -312,7 +312,7 @@ fun CampusFlowApp(
                     modifier = Modifier
                         .fillMaxWidth()
                         .navigationBarsPadding()
-                        .padding(horizontal = 16.dp, vertical = 10.dp),
+                        .padding(horizontal = 12.dp, vertical = 8.dp),
                     contentAlignment = Alignment.Center
                 ) {
                     Surface(
@@ -327,9 +327,9 @@ fun CampusFlowApp(
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .height(68.dp)
+                                .height(72.dp)
                                 .testTag("bottom_nav_bar")
-                                .padding(horizontal = 8.dp, vertical = 5.dp),
+                                .padding(horizontal = 5.dp, vertical = 5.dp),
                             horizontalArrangement = Arrangement.SpaceEvenly,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
@@ -337,7 +337,7 @@ fun CampusFlowApp(
                                 Triple("dashboard", "Home", Pair(Icons.Filled.Home, Icons.Outlined.Home)),
                                 Triple("timetable", "Timetable", Pair(Icons.Filled.Schedule, Icons.Outlined.Schedule)),
                                 Triple("exams", "Calendar", Pair(Icons.Filled.DateRange, Icons.Outlined.DateRange)),
-                                Triple("chat", "AI Assistant", Pair(Icons.Filled.AutoAwesome, Icons.Outlined.AutoAwesome)),
+                                Triple("chat", "AI", Pair(Icons.Filled.AutoAwesome, Icons.Outlined.AutoAwesome)),
                                 Triple("profile", "Profile", Pair(Icons.Filled.Person, Icons.Outlined.Person))
                             )
 
@@ -405,7 +405,7 @@ fun CampusFlowApp(
                                         Spacer(modifier = Modifier.height(4.dp))
                                         Text(
                                             text = label,
-                                            fontSize = 11.5.sp,
+                                            fontSize = 10.sp,
                                             fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
                                             color = if (selected) ApplePrimary else AppleTextTertiary,
                                             maxLines = 1,
