@@ -93,8 +93,4 @@ INSERT INTO attendance (subject, total_lectures, attended, missed) VALUES
 ('Operating Systems', 8, 8, 0),
 ('Cybersecurity Seminar', 2, 2, 0);
 
--- Populate Sample Impending Assignments
-INSERT INTO assignments (subject, title, description, due_date, is_completed, priority) VALUES
-('Database Management', 'Term Project Phase 1', 'Design SQL schema & execute relational normalization diagrams.', '2026-07-25', 0, 'High'),
-('Computer Networks', 'Socket Programming Lab', 'Implement a reliable multi-threaded client-server TCP file transfer utility.', '2026-07-28', 0, 'Medium'),
-('Software Engineering', 'Weekly Sprint Retrospective', 'Submit the individual team contribution report on GitHub Projects board.', '2026-07-20', 1, 'Low');
+-- No fixed-date sample assignments are bundled. Students create assignments with their own due dates.
