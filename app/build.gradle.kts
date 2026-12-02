@@ -117,6 +117,7 @@ dependencies {
   implementation(libs.firebase.storage)
   implementation(libs.firebase.messaging)
   implementation(libs.zxing.core)
+  implementation(libs.play.services.code.scanner)
 
   // Firebase Auth with Google Sign-In requires all of the following to be uncommented together.
   // If you are using Firebase Auth with other providers (e.g. Email/Password), you may only need
