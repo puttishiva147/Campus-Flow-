@@ -248,13 +248,34 @@ fun AuthScreen(
                                 errorMessage = "Google account was selected, but Google did not return a valid sign-in token. Check Firebase Google provider and OAuth client configuration."
                             }
                         } catch (chooserError: Exception) {
-                            android.util.Log.e("AuthScreen", "Google account chooser failed", chooserError)
-                            errorMessage = "Google sign-in could not finish: ${chooserError.localizedMessage ?: chooserError.javaClass.simpleName}. Check internet access and Firebase Google sign-in configuration."
+                            android.util.Log.e("AuthScreen", "Credential Manager Google chooser failed; trying Google Play services fallback", chooserError)
+                            // Some devices return Account reauth failed / status 16 from Credential Manager.
+                            // Fall back to the already-configured GoogleSignIn client, which requests
+                            // the same server client ID and returns an ID token for Firebase Auth.
+                            try {
+                                legacyGoogleLauncher.launch(legacyGoogleClient.signInIntent)
+                            } catch (fallbackError: Exception) {
+                                android.util.Log.e("AuthScreen", "Legacy Google sign-in fallback could not launch", fallbackError)
+                                errorMessage = "Google sign-in could not start. Please update Google Play services and try again."
+                                isGoogleLoading = false
+                            }
                         }
                     } else {
-                        errorMessage = when (e) {
-                            is androidx.credentials.exceptions.GetCredentialCancellationException -> "Google sign-in was cancelled."
-                            else -> "Google sign-in failed: ${e.localizedMessage ?: e.javaClass.simpleName}"
+                        when (e) {
+                            is androidx.credentials.exceptions.GetCredentialCancellationException -> {
+                                errorMessage = "Google sign-in was cancelled."
+                                isGoogleLoading = false
+                            }
+                            else -> {
+                                android.util.Log.w("AuthScreen", "Credential Manager failed; trying Google Play services fallback", e)
+                                try {
+                                    legacyGoogleLauncher.launch(legacyGoogleClient.signInIntent)
+                                } catch (fallbackError: Exception) {
+                                    android.util.Log.e("AuthScreen", "Legacy Google sign-in fallback could not launch", fallbackError)
+                                    errorMessage = "Google sign-in could not start. Please update Google Play services and try again."
+                                    isGoogleLoading = false
+                                }
+                            }
                         }
                     }
                 } catch (e: Exception) {
