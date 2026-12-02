@@ -311,9 +311,10 @@ fun CampusFlowApp(
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
+                        // Apply the system bottom inset once, outside the floating surface.
                         .navigationBarsPadding()
-                        .padding(horizontal = 12.dp, vertical = 8.dp),
-                    contentAlignment = Alignment.Center
+                        .padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 8.dp),
+                    contentAlignment = Alignment.BottomCenter
                 ) {
                     Surface(
                         shape = RoundedCornerShape(30.dp),
@@ -322,6 +323,7 @@ fun CampusFlowApp(
                         border = androidx.compose.foundation.BorderStroke(1.dp, AppleBorderGlass),
                         modifier = Modifier
                             .fillMaxWidth()
+                            .widthIn(max = 560.dp)
                             .testTag("floating_bottom_nav_container")
                     ) {
                         Row(
@@ -370,8 +372,6 @@ fun CampusFlowApp(
                                         ) {
                                             com.example.ui.components.PremiumFeedback.triggerHaptic(context, 10)
                                             if (currentRoute != route) {
-                                                // Avoid restoring a stale saved destination over the
-                                                // selected tab; a singleTop navigation responds on first tap.
                                                 navController.navigate(route) {
                                                     launchSingleTop = true
                                                 }
