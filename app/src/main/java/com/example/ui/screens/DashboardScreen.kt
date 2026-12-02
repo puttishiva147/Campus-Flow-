@@ -86,6 +86,68 @@ fun DashboardScreen(
     val activeBroadcasts by viewModel.activeBroadcasts.collectAsState()
     val adminAnnouncements by viewModel.adminAnnouncements.collectAsState()
 
+    var popupBroadcast by remember { mutableStateOf<BroadcastItem?>(null) }
+    LaunchedEffect(activeBroadcasts, user) {
+        val signedIn = user?.lowercase().orEmpty()
+        if (signedIn.isNotBlank()) {
+            val prefs = context.getSharedPreferences("campusflow_broadcast_seen", android.content.Context.MODE_PRIVATE)
+            popupBroadcast = activeBroadcasts.firstOrNull { item ->
+                val audienceMatches = item.targetAudience.equals("All Users", true) ||
+                    item.targetAudience.equals("Students", true)
+                audienceMatches && !prefs.getBoolean("${signedIn}_${item.id}", false)
+            }
+        }
+    }
+    popupBroadcast?.let { item ->
+        AlertDialog(
+            onDismissRequest = {
+                context.getSharedPreferences("campusflow_broadcast_seen", android.content.Context.MODE_PRIVATE)
+                    .edit().putBoolean("${user?.lowercase()}_${item.id}", true).apply()
+                popupBroadcast = null
+            },
+            title = { Text(item.title, fontWeight = FontWeight.Bold) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    if (item.videoUrl.isNotBlank()) {
+                        androidx.compose.ui.viewinterop.AndroidView(
+                            factory = { viewContext ->
+                                android.widget.VideoView(viewContext).apply {
+                                    setVideoURI(android.net.Uri.parse(item.videoUrl))
+                                    setOnPreparedListener { player -> player.isLooping = true; start() }
+                                }
+                            },
+                            modifier = Modifier.fillMaxWidth().height(180.dp).clip(RoundedCornerShape(12.dp))
+                        )
+                    } else if (item.imageUrl.isNotBlank()) {
+                        AsyncImage(
+                            model = item.imageUrl,
+                            contentDescription = item.title,
+                            contentScale = ContentScale.Crop,
+                            modifier = Modifier.fillMaxWidth().height(150.dp).clip(RoundedCornerShape(12.dp))
+                        )
+                    }
+                    Text(item.description)
+                }
+            },
+            confirmButton = {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    if (item.actionLinkUrl.startsWith("https://") || item.actionLinkUrl.startsWith("http://")) {
+                        TextButton(onClick = {
+                            runCatching {
+                                context.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(item.actionLinkUrl)))
+                            }
+                        }) { Text(item.actionButtonText.ifBlank { "Open link" }) }
+                    }
+                    TextButton(onClick = {
+                        context.getSharedPreferences("campusflow_broadcast_seen", android.content.Context.MODE_PRIVATE)
+                            .edit().putBoolean("${user?.lowercase()}_${item.id}", true).apply()
+                        popupBroadcast = null
+                    }) { Text("Dismiss") }
+                }
+            }
+        )
+    }
+
     val availableSubjects = remember(timetableList) {
         timetableList.map { it.subject }.distinct().ifEmpty { listOf("General") }
     }
