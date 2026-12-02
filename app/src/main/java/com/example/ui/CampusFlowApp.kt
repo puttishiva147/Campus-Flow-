@@ -308,27 +308,28 @@ fun CampusFlowApp(
                 enter = slideInVertically(initialOffsetY = { it }) + fadeIn(animationSpec = tween(300)),
                 exit = slideOutVertically(targetOffsetY = { it }) + fadeOut(animationSpec = tween(300))
             ) {
-                Surface(
-                    shape = androidx.compose.ui.graphics.RectangleShape,
-                    color = AppleGlassBg,
-                    shadowElevation = 8.dp,
-                    modifier = Modifier.fillMaxWidth()
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .navigationBarsPadding()
+                        .padding(horizontal = 16.dp, vertical = 10.dp),
+                    contentAlignment = Alignment.Center
                 ) {
-                    Column(
+                    Surface(
+                        shape = RoundedCornerShape(30.dp),
+                        color = AppleGlassBg.copy(alpha = 0.96f),
+                        shadowElevation = 18.dp,
+                        border = androidx.compose.foundation.BorderStroke(1.dp, AppleBorderGlass),
                         modifier = Modifier
                             .fillMaxWidth()
-                            .windowInsetsPadding(WindowInsets.navigationBars)
+                            .testTag("floating_bottom_nav_container")
                     ) {
-                        HorizontalDivider(
-                            thickness = 1.dp,
-                            color = AppleBorderGlass
-                        )
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .height(72.dp)
+                                .height(68.dp)
                                 .testTag("bottom_nav_bar")
-                                .padding(horizontal = 8.dp, vertical = 6.dp),
+                                .padding(horizontal = 8.dp, vertical = 5.dp),
                             horizontalArrangement = Arrangement.SpaceEvenly,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
