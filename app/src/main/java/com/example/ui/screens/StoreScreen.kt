@@ -88,21 +88,6 @@ fun StoreScreen(
         }
     }
 
-    // Quota limits calculations based on active subscription plan
-    val maxStorageBytes = 10240L * 1024L * 1024L
-    val maxSingleFileSize = 100L * 1024L * 1024L
-    val maxFileSizeFormatted = viewModel.formatStoreFileSize(maxSingleFileSize)
-    val maxFileCount = 500
-
-    val currentStorageBytes = remember(files) { files.sumOf { it.sizeBytes } }
-    val currentFileCount = remember(files) { files.size }
-
-    val storageFraction = (currentStorageBytes.toFloat() / maxStorageBytes.toFloat()).coerceIn(0f, 1f)
-    val storagePercentStr = String.format(Locale.US, "%.1f%%", storageFraction * 100)
-
-    val formattedUsedStorage = viewModel.formatStoreFileSize(currentStorageBytes)
-    val formattedTotalStorage = viewModel.formatStoreFileSize(maxStorageBytes)
-
     // Filter and sort files
     val filteredFiles = remember(files, searchQuery, selectedFilter, selectedSort) {
         files.filter { file ->
