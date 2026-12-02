@@ -50,12 +50,23 @@ fun ChatScreen(
         }
     }
 
+    // The floating app navigation occupies 96dp above the Android navigation inset:
+    // 78dp bar + 8dp top spacing + 10dp bottom spacing. Reserve that space here so
+    // the suggestions and composer never render underneath the floating navigation.
+    val bottomNavigationReservedSpace =
+        96.dp + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+
     Box(
         modifier = modifier
             .fillMaxSize()
+            .imePadding()
             .background(DarkBackground)
     ) {
-        Column(modifier = Modifier.fillMaxSize()) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(bottom = bottomNavigationReservedSpace)
+        ) {
             // Screen Header Banner
             Card(
                 colors = CardDefaults.cardColors(containerColor = DarkSurface),
