@@ -1244,6 +1244,21 @@ fun DashboardScreen(
                                     modifier = Modifier.padding(14.dp),
                                     verticalArrangement = Arrangement.spacedBy(10.dp)
                                 ) {
+                                    if (broadcast.videoUrl.isNotBlank()) {
+                                        androidx.compose.ui.viewinterop.AndroidView(
+                                            factory = { viewContext ->
+                                                android.widget.VideoView(viewContext).apply {
+                                                    setVideoURI(android.net.Uri.parse(broadcast.videoUrl))
+                                                    setOnPreparedListener { player ->
+                                                        player.isLooping = true
+                                                        start()
+                                                    }
+                                                }
+                                            },
+                                            modifier = Modifier.fillMaxWidth().height(190.dp).clip(RoundedCornerShape(12.dp))
+                                        )
+                                    }
+
                                     if (broadcast.imageUrl.isNotBlank()) {
                                         AsyncImage(
                                             model = broadcast.imageUrl,
