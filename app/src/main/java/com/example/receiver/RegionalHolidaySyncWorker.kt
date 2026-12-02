@@ -48,54 +48,12 @@ class RegionalHolidaySyncWorker(
     companion object {
         const val WORK_NAME = "campusflow_regional_holiday_sync"
 
-        fun getRegionalHolidaysFor(region: String): List<Holiday> {
-            return when (region) {
-                "US Academic" -> listOf(
-                    Holiday(name = "New Year's Day (Academic Recess)", dateString = "2026-01-01", isCustom = false),
-                    Holiday(name = "Martin Luther King Jr. Day", dateString = "2026-01-19", isCustom = false),
-                    Holiday(name = "Presidents' Day (College Holiday)", dateString = "2026-02-16", isCustom = false),
-                    Holiday(name = "Spring Recess / Break", dateString = "2026-03-16", isCustom = false),
-                    Holiday(name = "Good Friday Holiday", dateString = "2026-04-03", isCustom = false),
-                    Holiday(name = "Memorial Day", dateString = "2026-05-25", isCustom = false),
-                    Holiday(name = "Juneteenth National Holiday", dateString = "2026-06-19", isCustom = false),
-                    Holiday(name = "Independence Day Recess", dateString = "2026-07-04", isCustom = false),
-                    Holiday(name = "Labor Day Break", dateString = "2026-09-07", isCustom = false),
-                    Holiday(name = "Indigenous Peoples' Day", dateString = "2026-10-12", isCustom = false),
-                    Holiday(name = "Veterans Day Holiday", dateString = "2026-11-11", isCustom = false),
-                    Holiday(name = "Thanksgiving University Recess", dateString = "2026-11-26", isCustom = false),
-                    Holiday(name = "Winter Vacation Break", dateString = "2026-12-24", isCustom = false)
-                )
-                "UK & European Academic" -> listOf(
-                    Holiday(name = "New Year's Day Recess", dateString = "2026-01-01", isCustom = false),
-                    Holiday(name = "Epiphany Academic Holiday", dateString = "2026-01-06", isCustom = false),
-                    Holiday(name = "Good Friday University Break", dateString = "2026-04-03", isCustom = false),
-                    Holiday(name = "Easter Monday Recess", dateString = "2026-04-06", isCustom = false),
-                    Holiday(name = "Early May Bank Holiday", dateString = "2026-05-04", isCustom = false),
-                    Holiday(name = "Spring Bank Holiday Break", dateString = "2026-05-25", isCustom = false),
-                    Holiday(name = "Summer Academic Vacation", dateString = "2026-07-20", isCustom = false),
-                    Holiday(name = "Autumn Mid-Term Break", dateString = "2026-10-26", isCustom = false),
-                    Holiday(name = "St Andrew's Day Holiday", dateString = "2026-11-30", isCustom = false),
-                    Holiday(name = "Christmas & Boxing Day Recess", dateString = "2026-12-25", isCustom = false)
-                )
-                else -> listOf( // "India Regional Academic"
-                    Holiday(name = "New Year's Day", dateString = "2026-01-01", isCustom = false),
-                    Holiday(name = "Republic Day (College Assembly)", dateString = "2026-01-26", isCustom = false),
-                    Holiday(name = "Maha Shivratri", dateString = "2026-02-15", isCustom = false),
-                    Holiday(name = "Holi Spring Festival Break", dateString = "2026-03-25", isCustom = false),
-                    Holiday(name = "Good Friday", dateString = "2026-04-10", isCustom = false),
-                    Holiday(name = "Ambedkar Jayanti", dateString = "2026-04-14", isCustom = false),
-                    Holiday(name = "Eid-ul-Fitr Festival", dateString = "2026-05-18", isCustom = false),
-                    Holiday(name = "Summer University Vacation", dateString = "2026-06-01", isCustom = false),
-                    Holiday(name = "Independence Day (National Holiday)", dateString = "2026-08-15", isCustom = false),
-                    Holiday(name = "Ganesh Chaturthi Holiday", dateString = "2026-09-14", isCustom = false),
-                    Holiday(name = "Gandhi Jayanti", dateString = "2026-10-02", isCustom = false),
-                    Holiday(name = "Dussehra Cultural Break", dateString = "2026-10-19", isCustom = false),
-                    Holiday(name = "Diwali Festive Break", dateString = "2026-11-08", isCustom = false),
-                    Holiday(name = "Guru Nanak Jayanti", dateString = "2026-11-24", isCustom = false),
-                    Holiday(name = "Christmas & Winter Break", dateString = "2026-12-25", isCustom = false)
-                )
-            }
-        }
+        /**
+         * No calendar dates are bundled in the APK. College holidays differ by institution
+         * and year, so this returns no fabricated/static dates until an official calendar
+         * feed is configured. Students can still add their own holidays in the app.
+         */
+        fun getRegionalHolidaysFor(region: String): List<Holiday> = emptyList()
 
         fun enqueuePeriodicSync(context: Context) {
             val constraints = Constraints.Builder()
