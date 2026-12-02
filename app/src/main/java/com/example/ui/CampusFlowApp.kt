@@ -353,10 +353,10 @@ fun CampusFlowApp(
                                         ) {
                                             com.example.ui.components.PremiumFeedback.triggerHaptic(context, 10)
                                             if (currentRoute != route) {
+                                                // Avoid restoring a stale saved destination over the
+                                                // selected tab; a singleTop navigation responds on first tap.
                                                 navController.navigate(route) {
-                                                    popUpTo("dashboard") { saveState = true }
                                                     launchSingleTop = true
-                                                    restoreState = true
                                                 }
                                             }
                                         }
