@@ -64,6 +64,14 @@ fun StoreScreen(
     var selectedSort by remember { mutableStateOf("NEWEST") } // NEWEST, OLDEST, SIZE_DESC, SIZE_ASC, NAME
     var showSortMenu by remember { mutableStateOf(false) }
     var showSampleDialog by remember { mutableStateOf(false) }
+    var showCreateFolderDialog by remember { mutableStateOf(false) }
+    var newFolderName by remember { mutableStateOf("") }
+    val folderPrefs = remember(context) { context.getSharedPreferences("student_local_folders", Context.MODE_PRIVATE) }
+    val folderNames = remember(context) { mutableStateListOf<String>().apply {
+        add("General")
+        addAll(folderPrefs.getStringSet("folders", emptySet()).orEmpty().filter { it.isNotBlank() && it != "General" }.sorted())
+    } }
+    var selectedFolder by remember { mutableStateOf("General") }
 
     // Dialog state for viewing/renaming/deleting files
     var previewFile by remember { mutableStateOf<UserStoreFile?>(null) }
@@ -76,7 +84,7 @@ fun StoreScreen(
         contract = ActivityResultContracts.GetMultipleContents()
     ) { uris: List<Uri> ->
         if (uris.isNotEmpty()) {
-            viewModel.uploadStoreFiles(context, uris)
+            viewModel.uploadStoreFiles(context, uris, selectedFolder)
         }
     }
 
@@ -107,7 +115,7 @@ fun StoreScreen(
                 "TXT" -> file.fileType.equals("TXT", ignoreCase = true)
                 else -> true
             }
-            matchesSearch && matchesFilter
+            matchesSearch && matchesFilter && file.subjectCategory.equals(selectedFolder, ignoreCase = true)
         }.sortedWith { a, b ->
             when (selectedSort) {
                 "OLDEST" -> a.uploadTimestamp.compareTo(b.uploadTimestamp)
@@ -173,11 +181,31 @@ fun StoreScreen(
                                 Text("Demo")
                             }
                         }
+                        OutlinedButton(
+                            onClick = { newFolderName = ""; showCreateFolderDialog = true },
+                            shape = RoundedCornerShape(14.dp),
+                            modifier = Modifier.fillMaxWidth().testTag("create_local_folder_button")
+                        ) {
+                            Icon(Icons.Default.CreateNewFolder, contentDescription = null, modifier = Modifier.size(18.dp))
+                            Spacer(Modifier.width(8.dp))
+                            Text("Create Folder")
+                        }
+                        androidx.compose.foundation.lazy.LazyRow(
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            items(folderNames) { folder ->
+                                FilterChip(
+                                    selected = selectedFolder == folder,
+                                    onClick = { selectedFolder = folder },
+                                    label = { Text(folder, maxLines = 1) }
+                                )
+                            }
+                        }
                     }
                 }
             }
 
-            // Section 2: Uploading Progress Bar Banner
+            // Section 2: Local save progress banner
             if (uploadProgress != null) {
                 item {
                     Card(
@@ -438,6 +466,43 @@ fun StoreScreen(
                 },
                 shape = RoundedCornerShape(20.dp),
                 containerColor = AppleSurface
+            )
+        }
+
+        if (showCreateFolderDialog) {
+            AlertDialog(
+                onDismissRequest = { showCreateFolderDialog = false },
+                title = { Text("Create Folder", fontWeight = FontWeight.Bold) },
+                text = {
+                    OutlinedTextField(
+                        value = newFolderName,
+                        onValueChange = { newFolderName = it },
+                        label = { Text("Folder name") },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                },
+                confirmButton = {
+                    Button(
+                        onClick = {
+                            val name = newFolderName.trim()
+                            if (name.isNotBlank() && name.length <= 40 && folderNames.none { it.equals(name, true) }) {
+                                folderNames.add(name)
+                                folderPrefs.edit().putStringSet("folders", folderNames.filter { it != "General" }.toSet()).apply()
+                                selectedFolder = name
+                                showCreateFolderDialog = false
+                            } else {
+                                Toast.makeText(context, "Enter a unique folder name (1–40 characters).", Toast.LENGTH_SHORT).show()
+                            }
+                        },
+                        colors = ButtonDefaults.buttonColors(containerColor = ApplePrimary)
+                    ) { Text("Create") }
+                },
+                dismissButton = {
+                    TextButton(onClick = { showCreateFolderDialog = false }) { Text("Cancel") }
+                },
+                containerColor = AppleSurface,
+                shape = RoundedCornerShape(20.dp)
             )
         }
 
