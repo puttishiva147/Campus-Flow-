@@ -1724,6 +1724,7 @@ class CampusFlowViewModel(application: Application) : AndroidViewModel(applicati
         _isGuest.value = false
         prefs.edit().remove("logged_in_user").commit()
         stopStudentDataListeners()
+        stopPublicBroadcastListener()
         stopAdminListeners()
     }
 
@@ -4344,6 +4345,23 @@ class CampusFlowViewModel(application: Application) : AndroidViewModel(applicati
                     val rtdb = com.google.firebase.database.FirebaseDatabase.getInstance().reference
                     rtdb.child("app_updates").child("latest").setValue(updateMap).await()
                     rtdb.child("app_releases").child(releaseId).setValue(updateMap).await()
+                    val releaseBroadcast = mapOf(
+                        "id" to releaseId,
+                        "title" to "CampusFlow v$cleanVer is available",
+                        "description" to (releaseNotes.ifBlank { "A new CampusFlow version is ready to download." }),
+                        "imageUrl" to "",
+                        "videoUrl" to "",
+                        "category" to "Important Update",
+                        "targetAudience" to "All Users",
+                        "actionButtonText" to "Download APK",
+                        "actionLinkUrl" to apkUrl.trim(),
+                        "scheduledTime" to now,
+                        "isScheduled" to false,
+                        "status" to "active",
+                        "createdBy" to adminEmail,
+                        "timestamp" to now
+                    )
+                    rtdb.child("broadcasts").child(releaseId).setValue(releaseBroadcast).await()
 
                     val firestore = com.google.firebase.firestore.FirebaseFirestore.getInstance()
                     firestore.collection("system_config").document("app_release").set(updateMap).await()
@@ -4838,7 +4856,7 @@ class CampusFlowViewModel(application: Application) : AndroidViewModel(applicati
     }
 
     fun updateBroadcastStatus(id: String, newStatus: String) {
-        if (_currentUserRole.value != "Admin") {
+        if (!isAdmin) {
             Log.e("AdminBroadcast", "Security Violation: Non-admin account attempted to update broadcast status!")
             return
         }
