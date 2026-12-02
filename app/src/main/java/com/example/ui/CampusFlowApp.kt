@@ -438,7 +438,8 @@ fun CampusFlowApp(
                     onNavigateToGroupChat = { groupId ->
                         navController.navigate("study_group_chat/$groupId")
                     },
-                    onNavigateBack = { navController.popBackStack() }
+                    onNavigateBack = { navController.popBackStack() },
+                    onNavigateToInvite = { token -> navController.navigate("join/group/$token") }
                 )
             }
             composable(
