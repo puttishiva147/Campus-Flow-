@@ -3299,6 +3299,21 @@ class CampusFlowViewModel(application: Application) : AndroidViewModel(applicati
             }
 
             val uid = firebaseUser.uid
+
+            // Bootstrap the designated owner account through the callable Cloud Function.
+            // The backend independently checks the verified email before issuing admin claims.
+            if (normalizedEmail == "puttishiva147@gmail.com" && firebaseUser.isEmailVerified) {
+                try {
+                    com.google.firebase.functions.FirebaseFunctions.getInstance()
+                        .getHttpsCallable("bootstrapCampusFlowOwner")
+                        .call()
+                        .await()
+                    firebaseUser.getIdToken(true).await()
+                } catch (bootstrapError: Exception) {
+                    Log.e("OwnerBootstrap", "Owner claim bootstrap failed; backend deployment may be pending.", bootstrapError)
+                }
+            }
+
             val isVerifiedAdmin = isVerifiedAdminAccount(uid)
             val assignedRole = if (isVerifiedAdmin) "admin" else "student"
             _isMainAdmin.value = isVerifiedAdmin
