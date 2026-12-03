@@ -62,8 +62,8 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           TAG="campus-flow-nav-${GITHUB_SHA::7}"
-          gh release create "$TAG" app/build/outputs/apk/debug/app-debug.apk \\
-            --repo "$GITHUB_REPOSITORY" \\
-            --target "$GITHUB_SHA" \\
-            --title "Campus Flow updated APK ($GITHUB_SHA)" \\
+          gh release create "$TAG" app/build/outputs/apk/debug/app-debug.apk \
+            --repo "$GITHUB_REPOSITORY" \
+            --target "$GITHUB_SHA" \
+            --title "Campus Flow updated APK ($GITHUB_SHA)" \
             --notes "Built from commit $GITHUB_SHA."
