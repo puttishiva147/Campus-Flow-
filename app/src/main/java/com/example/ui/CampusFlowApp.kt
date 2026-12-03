@@ -310,16 +310,15 @@ fun CampusFlowApp(
             enter = slideInVertically(initialOffsetY = { it }) + fadeIn(animationSpec = tween(300)),
             exit = slideOutVertically(targetOffsetY = { it }) + fadeOut(animationSpec = tween(300))
         ) {
-            Box(Modifier.fillMaxWidth().navigationBarsPadding().padding(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 10.dp), contentAlignment = Alignment.BottomCenter) {
+            Box(Modifier.fillMaxWidth().navigationBarsPadding().padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 16.dp), contentAlignment = Alignment.BottomCenter) {
                 Surface(
                     shape = RoundedCornerShape(34.dp),
                     // Fully opaque surface: page content must never bleed through the dock.
                     color = Color(0xFF19191F),
-                    shadowElevation = 28.dp,
-                    border = androidx.compose.foundation.BorderStroke(1.dp, Color.White.copy(alpha = 0.16f)),
+                    shadowElevation = 12.dp,
                     modifier = Modifier.fillMaxWidth().widthIn(max = 560.dp).testTag("floating_bottom_nav_container")
                 ) {
-                    Row(Modifier.fillMaxWidth().height(78.dp).testTag("bottom_nav_bar").padding(horizontal = 5.dp, vertical = 5.dp),
+                    Row(Modifier.fillMaxWidth().height(56.dp).testTag("bottom_nav_bar").padding(horizontal = 4.dp, vertical = 3.dp),
                         horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
                         val navItems = listOf(
                             Triple("dashboard", "Home", Pair(Icons.Filled.Home, Icons.Outlined.Home)),
@@ -339,14 +338,14 @@ fun CampusFlowApp(
                                     if (currentRoute != route) navController.navigate(route) { launchSingleTop = true }
                                 }.testTag("nav_$route"), contentAlignment = Alignment.Center) {
                                 Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center, modifier = Modifier.fillMaxWidth()) {
-                                    Box(Modifier.width(54.dp).height(34.dp).clip(RoundedCornerShape(18.dp)).background(pillBg), contentAlignment = Alignment.Center) {
+                                    Box(Modifier.width(44.dp).height(28.dp).clip(RoundedCornerShape(16.dp)).background(pillBg), contentAlignment = Alignment.Center) {
                                         if (route == "chat") {
                                             com.example.ui.components.CampusFlowIcon(size = 25.dp, hasContainer = false, tint = Color(0xFFFFC86B), modifier = Modifier.scale(iconScale))
                                         } else {
                                             Icon(if (selected) icons.first else icons.second, label, tint = iconColor, modifier = Modifier.size(23.dp).scale(iconScale))
                                         }
                                     }
-                                    Spacer(Modifier.height(4.dp))
+                                    Spacer(Modifier.height(2.dp))
                                     Text(label, fontSize = 10.sp, fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
                                         color = if (selected) ApplePrimary else AppleTextTertiary, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
                                 }
