@@ -32,6 +32,7 @@ import coil.compose.AsyncImage
 import com.example.service.FloatingOverlayService
 import com.example.ui.theme.*
 import com.example.ui.viewmodel.CampusFlowViewModel
+import com.example.ui.util.rememberHapticHelper
 import com.example.util.OverlayPermissionHelper
 import com.example.util.OverlayPermissionRationaleDialog
 import java.io.File
@@ -45,6 +46,7 @@ fun ProfileScreen(
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
+    val haptic = rememberHapticHelper()
     @Suppress("DEPRECATION")
     val installedPackageInfo = remember(context) {
         runCatching { context.packageManager.getPackageInfo(context.packageName, 0) }.getOrNull()
@@ -621,6 +623,7 @@ fun ProfileScreen(
                     Switch(
                         checked = smartNotificationsEnabled,
                         onCheckedChange = { isChecked ->
+                            haptic.click()
                             if (isChecked && timetableList.isEmpty()) {
                                 smartNotificationsEnabled = false
                                 Toast.makeText(context, "Add timetable entries first to enable lecture alarms!", Toast.LENGTH_SHORT).show()
@@ -674,7 +677,7 @@ fun ProfileScreen(
                             ) {
                                 FilterChip(
                                     selected = defaultReminderMode == "Notification",
-                                    onClick = { viewModel.setDefaultReminderMode("Notification") },
+                                    onClick = { haptic.click(); viewModel.setDefaultReminderMode("Notification") },
                                     label = { Text("Task Notification", fontSize = 11.sp, fontWeight = FontWeight.SemiBold) },
                                     colors = FilterChipDefaults.filterChipColors(
                                         selectedContainerColor = ApplePrimary,
@@ -686,7 +689,7 @@ fun ProfileScreen(
                                 )
                                 FilterChip(
                                     selected = defaultReminderMode == "Alarm",
-                                    onClick = { viewModel.setDefaultReminderMode("Alarm") },
+                                    onClick = { haptic.click(); viewModel.setDefaultReminderMode("Alarm") },
                                     label = { Text("Loud Alarm", fontSize = 11.sp, fontWeight = FontWeight.SemiBold) },
                                     colors = FilterChipDefaults.filterChipColors(
                                         selectedContainerColor = ApplePrimary,
@@ -824,7 +827,7 @@ fun ProfileScreen(
                 ) {
                     FilterChip(
                         selected = communicationStyle == com.example.util.CommunicationStyle.DEFAULT,
-                        onClick = { viewModel.setCommunicationStyle(com.example.util.CommunicationStyle.DEFAULT) },
+                        onClick = { haptic.click(); viewModel.setCommunicationStyle(com.example.util.CommunicationStyle.DEFAULT) },
                         label = {
                             Text("Default", fontWeight = FontWeight.SemiBold, fontSize = 12.sp)
                         },
@@ -839,7 +842,7 @@ fun ProfileScreen(
 
                     FilterChip(
                         selected = communicationStyle == com.example.util.CommunicationStyle.HERO,
-                        onClick = { viewModel.setCommunicationStyle(com.example.util.CommunicationStyle.HERO) },
+                        onClick = { haptic.click(); viewModel.setCommunicationStyle(com.example.util.CommunicationStyle.HERO) },
                         label = {
                             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                                 Icon(Icons.Default.AutoAwesome, contentDescription = null, modifier = Modifier.size(14.dp))
@@ -1314,7 +1317,7 @@ fun ProfileScreen(
                             Text("Mandatory Update", fontSize = 12.sp, color = AppleTextPrimary)
                             Switch(
                                 checked = quickMandatory,
-                                onCheckedChange = { quickMandatory = it },
+                                onCheckedChange = { haptic.click(); quickMandatory = it },
                                 colors = SwitchDefaults.colors(checkedThumbColor = Color(0xFF0C0C0E), checkedTrackColor = ApplePrimary)
                             )
                         }
