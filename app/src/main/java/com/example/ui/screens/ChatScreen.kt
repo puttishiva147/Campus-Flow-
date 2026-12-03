@@ -149,6 +149,7 @@ fun ChatScreen(
                             capabilities.forEach { (title, query) ->
                                 Card(
                                     onClick = {
+                                        haptic.click()
                                         viewModel.sendChatMessage(query)
                                     },
                                     colors = CardDefaults.cardColors(containerColor = AppleCardBg),
