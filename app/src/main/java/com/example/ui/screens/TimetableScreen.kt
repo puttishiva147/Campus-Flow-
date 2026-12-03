@@ -1220,7 +1220,7 @@ fun TimetableScreen(
                 contentColor = Color.Black,
                 modifier = Modifier
                     .align(Alignment.BottomEnd)
-                    .padding(end = 16.dp, bottom = 160.dp)
+                    .padding(end = 16.dp, bottom = 16.dp)
                     .testTag("add_lecture_fab")
             ) {
                 Icon(Icons.Default.Add, contentDescription = "Add Lecture Manually")
