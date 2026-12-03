@@ -13,12 +13,25 @@ android {
   namespace = "com.example"
   compileSdk { version = release(36) { minorApiLevel = 1 } }
 
+  flavorDimensions += "edition"
+
+  productFlavors {
+    create("public") {
+      dimension = "edition"
+      buildConfigField("boolean", "IS_PERSONAL_EDITION", "false")
+    }
+    create("personal") {
+      dimension = "edition"
+      buildConfigField("boolean", "IS_PERSONAL_EDITION", "true")
+    }
+  }
+
   defaultConfig {
     applicationId = "com.ezflexz.campusflow"
     minSdk = 24
     targetSdk = 36
-    versionCode = 16
-    versionName = "1.3.5"
+    versionCode = 17
+    versionName = "1.3.6"
 
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
   }
