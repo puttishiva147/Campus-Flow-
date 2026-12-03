@@ -26,6 +26,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.data.Assignment
 import com.example.data.Exam
+import com.example.ui.CampusFlowSpacing
 import com.example.ui.components.*
 import com.example.ui.theme.*
 import com.example.ui.viewmodel.CampusFlowViewModel
@@ -138,8 +139,9 @@ fun ExamAssignmentScreen(
                         modifier = Modifier
                             .weight(1f)
                             .fillMaxWidth()
-                            .padding(16.dp),
-                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                             .padding(CampusFlowSpacing.PageHorizontal),
+                        contentPadding = PaddingValues(bottom = CampusFlowSpacing.ScrollBottomClearance),
+                        verticalArrangement = Arrangement.spacedBy(CampusFlowSpacing.CardGap)
                     ) {
                         items(assignmentsList) { item ->
                             Card(
@@ -342,8 +344,9 @@ fun ExamAssignmentScreen(
                         modifier = Modifier
                             .weight(1f)
                             .fillMaxWidth()
-                            .padding(16.dp),
-                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                             .padding(CampusFlowSpacing.PageHorizontal),
+                        contentPadding = PaddingValues(bottom = CampusFlowSpacing.ScrollBottomClearance),
+                        verticalArrangement = Arrangement.spacedBy(CampusFlowSpacing.CardGap)
                     ) {
                         items(examsList) { exam ->
                             // Calculate days left

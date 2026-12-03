@@ -29,6 +29,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.data.TimetableEntry
+import com.example.ui.CampusFlowSpacing
 import com.example.ui.components.*
 import com.example.ui.theme.*
 import com.example.ui.util.rememberHapticHelper
@@ -573,8 +574,9 @@ fun TimetableScreen(
                     modifier = Modifier
                         .weight(1f)
                         .fillMaxWidth()
-                        .padding(horizontal = 16.dp, vertical = 8.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                         .padding(horizontal = CampusFlowSpacing.PageHorizontal, vertical = 8.dp),
+                    contentPadding = PaddingValues(bottom = CampusFlowSpacing.ScrollBottomClearance),
+                    verticalArrangement = Arrangement.spacedBy(CampusFlowSpacing.CardGap)
                 ) {
                     items(currentDayClasses) { lecture ->
                         Card(

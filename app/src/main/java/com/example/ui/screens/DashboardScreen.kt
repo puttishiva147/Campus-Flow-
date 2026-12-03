@@ -33,6 +33,7 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import com.example.data.*
+import com.example.ui.CampusFlowSpacing
 import com.example.ui.components.EmptyStateCard
 import com.example.ui.theme.*
 import com.example.ui.viewmodel.*
@@ -597,9 +598,9 @@ fun DashboardScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .background(AppleBackground)
-                .padding(16.dp),
-            contentPadding = PaddingValues(bottom = 24.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
+                .padding(horizontal = CampusFlowSpacing.PageHorizontal, vertical = CampusFlowSpacing.PageVertical),
+            contentPadding = PaddingValues(bottom = CampusFlowSpacing.ScrollBottomClearance),
+            verticalArrangement = Arrangement.spacedBy(CampusFlowSpacing.SectionGap)
         ) {
         // Welcome Header
         item {

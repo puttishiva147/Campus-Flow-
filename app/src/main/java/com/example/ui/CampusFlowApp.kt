@@ -44,6 +44,19 @@ import com.example.ui.viewmodel.CampusFlowViewModel
 import com.example.ui.viewmodel.AppLaunchState
 import com.example.util.LocalCommunicationStyle
 
+/** Shared spacing and navigation metrics used by every primary screen. */
+object CampusFlowSpacing {
+    val PageHorizontal = 16.dp
+    val PageVertical = 16.dp
+    val CardGap = 12.dp
+    val SectionGap = 20.dp
+    val ScrollBottomClearance = 36.dp
+    val NavDockHeight = 72.dp
+    val NavDockHorizontal = 16.dp
+    val NavDockTop = 8.dp
+    val NavDockBottom = 8.dp
+}
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun CampusFlowApp(
@@ -310,7 +323,7 @@ fun CampusFlowApp(
             enter = slideInVertically(initialOffsetY = { it }) + fadeIn(animationSpec = tween(300)),
             exit = slideOutVertically(targetOffsetY = { it }) + fadeOut(animationSpec = tween(300))
         ) {
-            Box(Modifier.fillMaxWidth().navigationBarsPadding().padding(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 10.dp), contentAlignment = Alignment.BottomCenter) {
+            Box(Modifier.fillMaxWidth().navigationBarsPadding().padding(start = CampusFlowSpacing.NavDockHorizontal, end = CampusFlowSpacing.NavDockHorizontal, top = CampusFlowSpacing.NavDockTop, bottom = CampusFlowSpacing.NavDockBottom), contentAlignment = Alignment.BottomCenter) {
                 Surface(
                     shape = RoundedCornerShape(34.dp),
                     // Fully opaque surface: page content must never bleed through the dock.
@@ -319,7 +332,7 @@ fun CampusFlowApp(
                     border = androidx.compose.foundation.BorderStroke(1.dp, Color.White.copy(alpha = 0.16f)),
                     modifier = Modifier.fillMaxWidth().widthIn(max = 560.dp).testTag("floating_bottom_nav_container")
                 ) {
-                    Row(Modifier.fillMaxWidth().height(78.dp).testTag("bottom_nav_bar").padding(horizontal = 5.dp, vertical = 5.dp),
+                    Row(Modifier.fillMaxWidth().height(CampusFlowSpacing.NavDockHeight).testTag("bottom_nav_bar").padding(horizontal = 5.dp, vertical = 5.dp),
                         horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
                         val navItems = listOf(
                             Triple("dashboard", "Home", Pair(Icons.Filled.Home, Icons.Outlined.Home)),
@@ -339,7 +352,7 @@ fun CampusFlowApp(
                                     if (currentRoute != route) navController.navigate(route) { launchSingleTop = true }
                                 }.testTag("nav_$route"), contentAlignment = Alignment.Center) {
                                 Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center, modifier = Modifier.fillMaxWidth()) {
-                                    Box(Modifier.width(54.dp).height(34.dp).clip(RoundedCornerShape(18.dp)).background(pillBg), contentAlignment = Alignment.Center) {
+                                    Box(Modifier.width(50.dp).height(32.dp).clip(RoundedCornerShape(18.dp)).background(pillBg), contentAlignment = Alignment.Center) {
                                         if (route == "chat") {
                                             com.example.ui.components.CampusFlowIcon(size = 25.dp, hasContainer = false, tint = Color(0xFFFFC86B), modifier = Modifier.scale(iconScale))
                                         } else {
@@ -347,7 +360,7 @@ fun CampusFlowApp(
                                         }
                                     }
                                     Spacer(Modifier.height(4.dp))
-                                    Text(label, fontSize = 10.sp, fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
+                                    Text(label, fontSize = 11.sp, fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
                                         color = if (selected) ApplePrimary else AppleTextTertiary, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
                                 }
                             }
