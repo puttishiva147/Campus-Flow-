@@ -11,7 +11,6 @@ import androidx.compose.animation.*
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.navigationBars
@@ -294,8 +293,7 @@ fun CampusFlowApp(
                 }
             }
         }
-            // Top app bar overlays the page. The gradient remains translucent so
-            // scrolling content can be seen softly beneath the toolbar.
+
             Box(
                 modifier = Modifier
                     .align(Alignment.TopCenter)
@@ -311,155 +309,155 @@ fun CampusFlowApp(
                     )
                     .statusBarsPadding()
             ) {
-                TopAppBar(
-                title = {
-                    val pageTitle = when {
-                        currentRoute.startsWith("study_group_chat") -> "Group Chat"
-                        else -> when (currentRoute) {
-                            "timetable" -> "Schedule"
-                            "exams" -> "Calendar"
-                            "chat" -> "AI Assistant"
-                            "profile" -> "Profile"
-                            "mail" -> "Messages"
-                            "admin" -> "Admin"
-                            "store" -> "Store Vault"
-                            "attendance" -> "Attendance"
-                            "planner" -> "Notes & Tasks"
-                            "academic_privacy" -> "Privacy Shield"
-                            "study_groups" -> "Study Groups"
-                            else -> ""
-                        }
-                    }
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.Start,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(start = 4.dp)
-                    ) {
-                        if (currentRoute == "dashboard") {
-                            com.example.ui.components.CampusFlowPrimaryBrandLogo(
-                                iconSize = 32.dp,
-                                fontSize = 19.sp,
-                                textColor = Color.White,
-                                hasContainerForIcon = false,
-                                spacing = 8.dp
-                            )
-                        } else {
-                            com.example.ui.components.CampusFlowIcon(
-                                size = 30.dp,
-                                hasContainer = false,
-                                tint = Color.White
-                            )
-                            Spacer(modifier = Modifier.width(8.dp))
-                            Text(
-                                text = pageTitle,
-                                modifier = Modifier.weight(1f),
-                                fontWeight = FontWeight.Medium,
-                                fontSize = 14.sp,
-                                color = AppleTextSecondary,
-                                maxLines = 1,
-                                softWrap = false,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                        }
-                        if (isAdmin) {
-                            Spacer(modifier = Modifier.width(8.dp))
-                            Surface(
-                                color = ApplePrimary.copy(alpha = 0.16f),
-                                shape = RoundedCornerShape(6.dp)
-                            ) {
-                                Text(
-                                    text = "ADMIN",
-                                    color = ApplePrimary,
-                                    fontSize = 9.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    letterSpacing = 0.8.sp,
-                                    modifier = Modifier.padding(horizontal = 7.dp, vertical = 4.dp)
-                                )
-                            }
-                        }
-                    }
-                },
-                navigationIcon = {
-                    if (currentRoute in listOf("mail", "store", "attendance", "planner", "academic_privacy", "study_groups") || currentRoute.startsWith("study_group_chat")) {
-                        IconButton(onClick = { navController.popBackStack() }) {
-                            Icon(
-                                imageVector = Icons.Default.ArrowBack,
-                                contentDescription = "Back",
-                                tint = ApplePrimary
-                            )
-                        }
-                    }
-                },
-                actions = {
-                    IconButton(
-                        onClick = {
-                            if (currentRoute == "study_groups") {
-                                navController.popBackStack()
-                            } else {
-                                navController.navigate("study_groups")
-                            }
-                        },
-                        modifier = Modifier.testTag("top_app_bar_study_groups_button")
-                    ) {
-                        Icon(
-                            imageVector = if (currentRoute == "study_groups") Icons.Default.Groups else Icons.Outlined.Groups,
-                            contentDescription = "Study Groups",
-                            tint = ApplePrimary
-                        )
-                    }
-
-                    IconButton(
-                        onClick = {
-                            if (currentRoute == "store") {
-                                navController.popBackStack()
-                            } else {
-                                navController.navigate("store")
-                            }
-                        },
-                        modifier = Modifier.testTag("top_app_bar_store_button")
-                    ) {
-                        Icon(
-                            imageVector = if (currentRoute == "store") Icons.Default.FolderOpen else Icons.Outlined.FolderSpecial,
-                            contentDescription = "Private Store Vault",
-                            tint = ApplePrimary
-                        )
-                    }
-
-                    if (isAdmin) {
-                        IconButton(
-                            onClick = {
-                                if (currentRoute == "admin") {
-                                    navController.navigate("dashboard") {
-                                        popUpTo("dashboard") { inclusive = false }
+                
+                            TopAppBar(
+                                title = {
+                                    val pageTitle = when {
+                                        currentRoute.startsWith("study_group_chat") -> "Group Chat"
+                                        else -> when (currentRoute) {
+                                            "timetable" -> "Schedule"
+                                            "exams" -> "Calendar"
+                                            "chat" -> "AI Assistant"
+                                            "profile" -> "Profile"
+                                            "mail" -> "Messages"
+                                            "admin" -> "Admin"
+                                            "store" -> "Store Vault"
+                                            "attendance" -> "Attendance"
+                                            "planner" -> "Notes & Tasks"
+                                            "academic_privacy" -> "Privacy Shield"
+                                            "study_groups" -> "Study Groups"
+                                            else -> ""
+                                        }
                                     }
-                                } else {
-                                    navController.navigate("admin")
-                                }
-                            },
-                            modifier = Modifier.testTag("admin_portal_button")
-                        ) {
-                            Icon(
-                                imageVector = if (currentRoute == "admin") Icons.Default.Dashboard else Icons.Default.AdminPanelSettings,
-                                contentDescription = "Admin Portal",
-                                tint = ApplePrimary
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.Start,
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .padding(start = 4.dp)
+                                    ) {
+                                        if (currentRoute == "dashboard") {
+                                            com.example.ui.components.CampusFlowPrimaryBrandLogo(
+                                                iconSize = 32.dp,
+                                                fontSize = 19.sp,
+                                                textColor = Color.White,
+                                                hasContainerForIcon = false,
+                                                spacing = 8.dp
+                                            )
+                                        } else {
+                                            com.example.ui.components.CampusFlowIcon(
+                                                size = 30.dp,
+                                                hasContainer = false,
+                                                tint = Color.White
+                                            )
+                                            Spacer(modifier = Modifier.width(8.dp))
+                                            Text(
+                                                text = pageTitle,
+                                                modifier = Modifier.weight(1f),
+                                                fontWeight = FontWeight.Medium,
+                                                fontSize = 14.sp,
+                                                color = AppleTextSecondary,
+                                                maxLines = 1,
+                                                softWrap = false,
+                                                overflow = TextOverflow.Ellipsis
+                                            )
+                                        }
+                                        if (isAdmin) {
+                                            Spacer(modifier = Modifier.width(8.dp))
+                                            Surface(
+                                                color = ApplePrimary.copy(alpha = 0.16f),
+                                                shape = RoundedCornerShape(6.dp)
+                                            ) {
+                                                Text(
+                                                    text = "ADMIN",
+                                                    color = ApplePrimary,
+                                                    fontSize = 9.sp,
+                                                    fontWeight = FontWeight.Bold,
+                                                    letterSpacing = 0.8.sp,
+                                                    modifier = Modifier.padding(horizontal = 7.dp, vertical = 4.dp)
+                                                )
+                                            }
+                                        }
+                                    }
+                                },
+                                navigationIcon = {
+                                    if (currentRoute in listOf("mail", "store", "attendance", "planner", "academic_privacy", "study_groups") || currentRoute.startsWith("study_group_chat")) {
+                                        IconButton(onClick = { navController.popBackStack() }) {
+                                            Icon(
+                                                imageVector = Icons.Default.ArrowBack,
+                                                contentDescription = "Back",
+                                                tint = ApplePrimary
+                                            )
+                                        }
+                                    }
+                                },
+                                actions = {
+                                    IconButton(
+                                        onClick = {
+                                            if (currentRoute == "study_groups") {
+                                                navController.popBackStack()
+                                            } else {
+                                                navController.navigate("study_groups")
+                                            }
+                                        },
+                                        modifier = Modifier.testTag("top_app_bar_study_groups_button")
+                                    ) {
+                                        Icon(
+                                            imageVector = if (currentRoute == "study_groups") Icons.Default.Groups else Icons.Outlined.Groups,
+                                            contentDescription = "Study Groups",
+                                            tint = ApplePrimary
+                                        )
+                                    }
+                
+                                    IconButton(
+                                        onClick = {
+                                            if (currentRoute == "store") {
+                                                navController.popBackStack()
+                                            } else {
+                                                navController.navigate("store")
+                                            }
+                                        },
+                                        modifier = Modifier.testTag("top_app_bar_store_button")
+                                    ) {
+                                        Icon(
+                                            imageVector = if (currentRoute == "store") Icons.Default.FolderOpen else Icons.Outlined.FolderSpecial,
+                                            contentDescription = "Private Store Vault",
+                                            tint = ApplePrimary
+                                        )
+                                    }
+                
+                                    if (isAdmin) {
+                                        IconButton(
+                                            onClick = {
+                                                if (currentRoute == "admin") {
+                                                    navController.navigate("dashboard") {
+                                                        popUpTo("dashboard") { inclusive = false }
+                                                    }
+                                                } else {
+                                                    navController.navigate("admin")
+                                                }
+                                            },
+                                            modifier = Modifier.testTag("admin_portal_button")
+                                        ) {
+                                            Icon(
+                                                imageVector = if (currentRoute == "admin") Icons.Default.Dashboard else Icons.Default.AdminPanelSettings,
+                                                contentDescription = "Admin Portal",
+                                                tint = ApplePrimary
+                                            )
+                                        }
+                                    }
+                                },
+                                colors = TopAppBarDefaults.topAppBarColors(
+                                    containerColor = Color.Transparent,
+                                    titleContentColor = AppleTextPrimary
+                                ),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .testTag("top_app_bar")
                             )
-                        }
-                    }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = AppleBackground,
-                    titleContentColor = AppleTextPrimary
-                ),
-                modifier = Modifier
-                    .testTag("top_app_bar")
-                    .background(AppleBackground)
-            )
+                        
             }
 
-            // Only the rounded dock has a solid surface. A full-width fade,
-            // not a background strip, gently fades content beneath it.
             AnimatedVisibility(
                 visible = showBottomBar,
                 modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth(),
@@ -489,61 +487,52 @@ fun CampusFlowApp(
                             .padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 16.dp),
                         contentAlignment = Alignment.BottomCenter
                     ) {
-                        AnimatedVisibility(
-            visible = showBottomBar,
-            modifier = Modifier.fillMaxWidth(),
-            enter = slideInVertically(initialOffsetY = { it }) + fadeIn(animationSpec = tween(300)),
-            exit = slideOutVertically(targetOffsetY = { it }) + fadeOut(animationSpec = tween(300))
-        ) {
-            Box(Modifier.fillMaxWidth().navigationBarsPadding().padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 16.dp), contentAlignment = Alignment.BottomCenter) {
-                Surface(
-                    shape = RoundedCornerShape(34.dp),
-                    // Keep the dock fully opaque and remove the dark shadow seam around its rounded edge.
-                    color = Color(0xFF19191F),
-                    tonalElevation = 0.dp,
-                    shadowElevation = 0.dp,
-                    border = null,
-                    modifier = Modifier.fillMaxWidth().widthIn(max = 560.dp)
-                        .clip(RoundedCornerShape(34.dp))
-                        .testTag("floating_bottom_nav_container")
-                ) {
-                    Row(Modifier.fillMaxWidth().height(56.dp).testTag("bottom_nav_bar").padding(horizontal = 4.dp, vertical = 3.dp),
-                        horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
-                        val navItems = listOf(
-                            Triple("dashboard", "Home", Pair(Icons.Filled.Home, Icons.Outlined.Home)),
-                            Triple("timetable", "Timetable", Pair(Icons.Filled.Schedule, Icons.Outlined.Schedule)),
-                            Triple("exams", "Calendar", Pair(Icons.Filled.DateRange, Icons.Outlined.DateRange)),
-                            Triple("chat", "AI", Pair(Icons.Filled.AutoAwesome, Icons.Outlined.AutoAwesome)),
-                            Triple("profile", "Profile", Pair(Icons.Filled.Person, Icons.Outlined.Person))
-                        )
-                        navItems.forEach { (route, label, icons) ->
-                            val selected = currentRoute == route
-                            val pillBg by animateColorAsState(if (selected) Color.White.copy(alpha = 0.17f) else Color.Transparent, tween(220), label = "pill_$route")
-                            val iconColor by animateColorAsState(if (selected) ApplePrimary else AppleTextTertiary, tween(220), label = "icon_$route")
-                            val iconScale by animateFloatAsState(if (selected) 1.08f else 1f, spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessLow), label = "scale_$route")
-                            Box(Modifier.weight(1f).fillMaxHeight().clip(RoundedCornerShape(22.dp))
-                                .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {
-                                    com.example.ui.components.PremiumFeedback.triggerHaptic(context, 10)
-                                    if (currentRoute != route) navController.navigate(route) { launchSingleTop = true }
-                                }.testTag("nav_$route"), contentAlignment = Alignment.Center) {
-                                Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center, modifier = Modifier.fillMaxWidth()) {
-                                    Box(Modifier.width(44.dp).height(28.dp).clip(RoundedCornerShape(16.dp)).background(pillBg), contentAlignment = Alignment.Center) {
-                                        if (route == "chat") {
-                                            com.example.ui.components.CampusFlowIcon(size = 25.dp, hasContainer = false, tint = Color(0xFFFFC86B), modifier = Modifier.scale(iconScale))
-                                        } else {
-                                            Icon(if (selected) icons.first else icons.second, label, tint = iconColor, modifier = Modifier.size(23.dp).scale(iconScale))
+                        Surface(
+                                            shape = RoundedCornerShape(34.dp),
+                                            // Keep the dock fully opaque and remove the dark shadow seam around its rounded edge.
+                                            color = Color(0xFF19191F),
+                                            tonalElevation = 0.dp,
+                                            shadowElevation = 0.dp,
+                                            border = null,
+                                            modifier = Modifier.fillMaxWidth().widthIn(max = 560.dp)
+                                                .clip(RoundedCornerShape(34.dp))
+                                                .testTag("floating_bottom_nav_container")
+                                        ) {
+                                            Row(Modifier.fillMaxWidth().height(56.dp).testTag("bottom_nav_bar").padding(horizontal = 4.dp, vertical = 3.dp),
+                                                horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
+                                                val navItems = listOf(
+                                                    Triple("dashboard", "Home", Pair(Icons.Filled.Home, Icons.Outlined.Home)),
+                                                    Triple("timetable", "Timetable", Pair(Icons.Filled.Schedule, Icons.Outlined.Schedule)),
+                                                    Triple("exams", "Calendar", Pair(Icons.Filled.DateRange, Icons.Outlined.DateRange)),
+                                                    Triple("chat", "AI", Pair(Icons.Filled.AutoAwesome, Icons.Outlined.AutoAwesome)),
+                                                    Triple("profile", "Profile", Pair(Icons.Filled.Person, Icons.Outlined.Person))
+                                                )
+                                                navItems.forEach { (route, label, icons) ->
+                                                    val selected = currentRoute == route
+                                                    val pillBg by animateColorAsState(if (selected) Color.White.copy(alpha = 0.17f) else Color.Transparent, tween(220), label = "pill_$route")
+                                                    val iconColor by animateColorAsState(if (selected) ApplePrimary else AppleTextTertiary, tween(220), label = "icon_$route")
+                                                    val iconScale by animateFloatAsState(if (selected) 1.08f else 1f, spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessLow), label = "scale_$route")
+                                                    Box(Modifier.weight(1f).fillMaxHeight().clip(RoundedCornerShape(22.dp))
+                                                        .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {
+                                                            com.example.ui.components.PremiumFeedback.triggerHaptic(context, 10)
+                                                            if (currentRoute != route) navController.navigate(route) { launchSingleTop = true }
+                                                        }.testTag("nav_$route"), contentAlignment = Alignment.Center) {
+                                                        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center, modifier = Modifier.fillMaxWidth()) {
+                                                            Box(Modifier.width(44.dp).height(28.dp).clip(RoundedCornerShape(16.dp)).background(pillBg), contentAlignment = Alignment.Center) {
+                                                                if (route == "chat") {
+                                                                    com.example.ui.components.CampusFlowIcon(size = 25.dp, hasContainer = false, tint = Color.Unspecified, modifier = Modifier.scale(iconScale))
+                                                                } else {
+                                                                    Icon(if (selected) icons.first else icons.second, label, tint = iconColor, modifier = Modifier.size(23.dp).scale(iconScale))
+                                                                }
+                                                            }
+                                                            Spacer(Modifier.height(2.dp))
+                                                            Text(label, fontSize = 10.sp, fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
+                                                                color = if (selected) ApplePrimary else AppleTextTertiary, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
+                                                        }
+                                                    }
+                                                }
+                                            }
                                         }
-                                    }
-                                    Spacer(Modifier.height(2.dp))
-                                    Text(label, fontSize = 10.sp, fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
-                                        color = if (selected) ApplePrimary else AppleTextTertiary, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-        }
                     }
                 }
             }
