@@ -22,6 +22,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.ui.CampusFlowSpacing
 import com.example.ui.components.CampusFlowIcon
 import com.example.ui.theme.*
 import com.example.ui.viewmodel.CampusFlowViewModel
@@ -102,9 +103,9 @@ fun ChatScreen(
                 modifier = Modifier
                     .weight(1f)
                     .fillMaxWidth()
-                    .padding(horizontal = 16.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
-                contentPadding = PaddingValues(top = 16.dp, bottom = 16.dp)
+                    .padding(horizontal = CampusFlowSpacing.PageHorizontal),
+                verticalArrangement = Arrangement.spacedBy(CampusFlowSpacing.CardGap),
+                contentPadding = PaddingValues(top = CampusFlowSpacing.PageVertical, bottom = CampusFlowSpacing.ScrollBottomClearance)
             ) {
                 if (chatMessages.isEmpty() && !isAiLoading) {
                     item {

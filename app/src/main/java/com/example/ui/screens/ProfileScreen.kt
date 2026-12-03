@@ -30,6 +30,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import com.example.service.FloatingOverlayService
+import com.example.ui.CampusFlowSpacing
 import com.example.ui.theme.*
 import com.example.ui.viewmodel.CampusFlowViewModel
 import com.example.util.OverlayPermissionHelper
@@ -173,7 +174,7 @@ fun ProfileScreen(
             .fillMaxSize()
             .background(AppleBackground)
             .verticalScroll(rememberScrollState())
-            .padding(start = 20.dp, end = 20.dp, top = 16.dp, bottom = 24.dp),
+            .padding(start = CampusFlowSpacing.PageHorizontal, end = CampusFlowSpacing.PageHorizontal, top = CampusFlowSpacing.PageVertical, bottom = CampusFlowSpacing.ScrollBottomClearance),
         verticalArrangement = Arrangement.spacedBy(18.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
