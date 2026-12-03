@@ -811,7 +811,11 @@ fun ProfileScreen(
                             .padding(horizontal = 8.dp, vertical = 2.dp)
                     ) {
                         Text(
-                            text = if (communicationStyle == com.example.util.CommunicationStyle.HERO) "HErO Active 🔥" else "Default",
+                            text = when (communicationStyle) {
+                                com.example.util.CommunicationStyle.HERO -> "HErO Active 🔥"
+                                com.example.util.CommunicationStyle.HINGLISH -> "Hinglish Active"
+                                else -> "Default"
+                            },
                             fontSize = 11.sp,
                             fontWeight = FontWeight.Bold,
                             color = if (communicationStyle == com.example.util.CommunicationStyle.HERO) Color(0xFFFF9500) else AppleSecondary
@@ -860,6 +864,19 @@ fun ProfileScreen(
                             labelColor = AppleSecondary
                         ),
                         modifier = Modifier.weight(1f).testTag("select_hero_style_button")
+                    )
+
+                    FilterChip(
+                        selected = communicationStyle == com.example.util.CommunicationStyle.HINGLISH,
+                        onClick = { haptic.click(); viewModel.setCommunicationStyle(com.example.util.CommunicationStyle.HINGLISH) },
+                        label = { Text("Hinglish", fontWeight = FontWeight.Bold, fontSize = 12.sp) },
+                        colors = FilterChipDefaults.filterChipColors(
+                            selectedContainerColor = Color(0xFFB9A6FF),
+                            selectedLabelColor = Color(0xFF16161C),
+                            containerColor = Color.White.copy(alpha = 0.08f),
+                            labelColor = AppleSecondary
+                        ),
+                        modifier = Modifier.weight(1f).testTag("select_hinglish_style_button")
                     )
                 }
             }
