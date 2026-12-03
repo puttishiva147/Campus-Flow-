@@ -688,7 +688,10 @@ class CampusFlowViewModel(application: Application) : AndroidViewModel(applicati
         if (hasCompletedOnboarding || !savedUser.isNullOrBlank() || _currentUser.value != null) {
             _launchState.value = AppLaunchState.Main
         } else {
-            _launchState.value = AppLaunchState.FromEzflexz
+            // Skip the optional branded intro during startup. Go straight to the
+            // existing onboarding flow to avoid running extra audio/haptic work
+            // while the app is transitioning out of its loading screen.
+            _launchState.value = AppLaunchState.Welcome
         }
     }
 
