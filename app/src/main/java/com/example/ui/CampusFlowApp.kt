@@ -184,7 +184,6 @@ fun CampusFlowApp(
                     onNavigateToAttendance = { navController.navigate("attendance") },
                     onNavigateToMail = { navController.navigate("mail") },
                     onNavigateToStore = { navController.navigate("store") },
-                    onNavigateToAcademicPrivacy = { navController.navigate("academic_privacy") },
                     onNavigateToStudyGroups = { navController.navigate("study_groups") }
                 )
             }
@@ -236,12 +235,6 @@ fun CampusFlowApp(
                     }
                 )
             }
-            composable("academic_privacy") {
-                AcademicPrivacyDashboardScreen(
-                    viewModel = viewModel,
-                    onNavigateBack = { navController.popBackStack() }
-                )
-            }
             composable("store") {
                 com.example.ui.screens.StoreScreen(
                     viewModel = viewModel,
@@ -262,7 +255,6 @@ fun CampusFlowApp(
             composable("profile") {
                 ProfileScreen(
                     viewModel = viewModel,
-                    onNavigateToAcademicPrivacy = { navController.navigate("academic_privacy") }
                 )
             }
             composable("planner") {
@@ -321,7 +313,6 @@ fun CampusFlowApp(
                                             "store" -> "Store Vault"
                                             "attendance" -> "Attendance"
                                             "planner" -> "Notes & Tasks"
-                                            "academic_privacy" -> "Privacy Shield"
                                             "study_groups" -> "Study Groups"
                                             else -> ""
                                         }
@@ -378,7 +369,7 @@ fun CampusFlowApp(
                                     }
                                 },
                                 navigationIcon = {
-                                    if (currentRoute in listOf("mail", "store", "attendance", "planner", "academic_privacy", "study_groups") || currentRoute.startsWith("study_group_chat")) {
+                                    if (currentRoute in listOf("mail", "store", "attendance", "planner", "study_groups") || currentRoute.startsWith("study_group_chat")) {
                                         IconButton(onClick = { navController.popBackStack() }) {
                                             Icon(
                                                 imageVector = Icons.Default.ArrowBack,
