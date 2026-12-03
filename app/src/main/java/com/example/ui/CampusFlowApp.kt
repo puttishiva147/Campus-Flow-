@@ -160,8 +160,6 @@ fun CampusFlowApp(
     Scaffold(
         containerColor = AppleBackground,
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
-        ,
-        ,
         modifier = modifier
             .fillMaxSize()
             .background(AppleBackground)
@@ -176,7 +174,6 @@ fun CampusFlowApp(
             popExitTransition = { fadeOut(animationSpec = com.example.ui.theme.AppleMotion.TweenFast) + slideOutHorizontally(targetOffsetX = { 40 }, animationSpec = com.example.ui.theme.AppleMotion.SpringPageOffset) },
             modifier = Modifier
                 .fillMaxSize()
-                
         ) {
             composable("dashboard") {
                 DashboardScreen(
