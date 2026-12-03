@@ -91,7 +91,14 @@ fun ExamAssignmentScreen(
             .fillMaxSize()
             .background(DarkBackground)
     ) {
-        Column(modifier = Modifier.fillMaxSize()) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(
+                    top = WindowInsets.statusBars.asPaddingValues().calculateTopPadding() + 64.dp,
+                    bottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() + 56.dp + 16.dp
+                )
+        ) {
             // Tabs Row
             TabRow(
                 selectedTabIndex = activeTab,

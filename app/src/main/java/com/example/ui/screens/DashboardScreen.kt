@@ -598,7 +598,7 @@ fun DashboardScreen(
                 .fillMaxSize()
                 .background(AppleBackground)
                 .padding(16.dp),
-            contentPadding = PaddingValues(bottom = 24.dp),
+            contentPadding = PaddingValues(top = WindowInsets.statusBars.asPaddingValues().calculateTopPadding() + 64.dp, bottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() + 56.dp + 16.dp + 24.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
         // Welcome Header

@@ -57,7 +57,15 @@ fun ChatScreen(
             .fillMaxSize()
             .background(DarkBackground)
     ) {
-        Column(modifier = Modifier.fillMaxSize().imePadding()) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(
+                    top = WindowInsets.statusBars.asPaddingValues().calculateTopPadding() + 64.dp,
+                    bottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() + 56.dp + 16.dp
+                )
+                .imePadding()
+        ) {
             // Screen Header Banner
             Card(
                 colors = CardDefaults.cardColors(containerColor = DarkSurface),
