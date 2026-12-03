@@ -300,7 +300,7 @@ fun TimetableScreen(
                     val isToday = index + 1 == todayDayNumber
                     Tab(
                         selected = selectedDay == index + 1,
-                        onClick = { selectedDay = index + 1 },
+                        onClick = { haptic.click(); selectedDay = index + 1 },
                         text = {
                             Row(
                                 verticalAlignment = Alignment.CenterVertically,
@@ -715,13 +715,14 @@ fun TimetableScreen(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 104.dp),
+                    .padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 16.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 // AI Scanner Button
                 Button(
                     onClick = {
+                        haptic.click()
                         showScanDialog = true
                         scannerFeedbackMessage = ""
                     },
@@ -743,8 +744,8 @@ fun TimetableScreen(
                             text = "AI Scan",
                             fontWeight = FontWeight.Bold,
                             fontSize = 12.sp,
-                            maxLines = 2,
-                            softWrap = true,
+                            maxLines = 1,
+                            softWrap = false,
                             textAlign = TextAlign.Center
                         )
                     }
