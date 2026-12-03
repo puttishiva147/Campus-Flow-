@@ -462,15 +462,7 @@ fun CampusFlowApp(
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(96.dp + navigationInset)
-                        .background(
-                            Brush.verticalGradient(
-                                colorStops = arrayOf(
-                                    0.0f to Color.Transparent,
-                                    0.42f to AppleBackground.copy(alpha = 0.05f),
-                                    1.0f to AppleBackground.copy(alpha = 0.18f)
-                                )
-                            )
-                        )
+                        // Transparent outside the floating pill: do not paint a full-width backdrop.
                 ) {
                     Box(
                         modifier = Modifier
