@@ -178,112 +178,20 @@ fun AuthScreen(
         }
     }
 
-    // Secure Google sign-in: Credential Manager first, then the device account picker if no credential is surfaced.
+    // Use the Activity Result Google Sign-In flow directly.
+    // This avoids the Credential Manager chooser returning a credential exception
+    // after the account picker closes without delivering a token to Firebase Auth.
     val triggerGoogleSignInFlow = {
         if (!isLoading && !isGoogleLoading) {
-            isGoogleLoading = true
             errorMessage = ""
             successMessage = ""
-
-            scope.launch {
-                try {
-                    val clientId = context.getString(com.example.R.string.default_web_client_id)
-                    val googleOption = GetGoogleIdOption.Builder()
-                        .setFilterByAuthorizedAccounts(false)
-                        .setServerClientId(clientId)
-                        .setAutoSelectEnabled(false)
-                        .build()
-                    val request = GetCredentialRequest.Builder()
-                        .addCredentialOption(googleOption)
-                        .build()
-                    val credentialManager = CredentialManager.create(context)
-                    val credentialResult = credentialManager.getCredential(context, request)
-                    val credential = credentialResult.credential
-
-                    if (credential is CustomCredential &&
-                        credential.type == GoogleIdTokenCredential.TYPE_GOOGLE_ID_TOKEN_CREDENTIAL
-                    ) {
-                        val googleCredential = GoogleIdTokenCredential.createFrom(credential.data)
-                        val authResult = viewModel.loginWithGoogle(googleCredential.idToken)
-                        if (authResult is com.example.ui.viewmodel.AuthResult.Success) {
-                            com.example.ui.components.PremiumFeedback.playChime(
-                                context, com.example.ui.components.ChimeType.SUCCESS
-                            )
-                            com.example.ui.components.AppleHapticFeedback.notification(
-                                context, com.example.ui.components.HapticNotification.SUCCESS
-                            )
-                            successMessage = "Signed in with Google as ${authResult.email}!"
-                        } else {
-                            errorMessage = (authResult as com.example.ui.viewmodel.AuthResult.Error).message
-                        }
-                    } else {
-                        errorMessage = "Google returned an unsupported sign-in credential. Please try again."
-                    }
-                } catch (e: GetCredentialException) {
-                    android.util.Log.e("AuthScreen", "Google Credential Manager sign-in failed", e)
-                    if (e is androidx.credentials.exceptions.NoCredentialException) {
-                        // Explicit Google chooser is used when no saved credential is available.
-                        try {
-                            val chooserOption = GetSignInWithGoogleOption.Builder(
-                                context.getString(com.example.R.string.default_web_client_id)
-                            ).build()
-                            val chooserRequest = GetCredentialRequest.Builder()
-                                .addCredentialOption(chooserOption)
-                                .build()
-                            val chooserResult = CredentialManager.create(context)
-                                .getCredential(context, chooserRequest)
-                            val chooserCredential = chooserResult.credential
-                            if (chooserCredential is CustomCredential &&
-                                chooserCredential.type == GoogleIdTokenCredential.TYPE_GOOGLE_ID_TOKEN_CREDENTIAL
-                            ) {
-                                val googleCredential = GoogleIdTokenCredential.createFrom(chooserCredential.data)
-                                when (val authResult = viewModel.loginWithGoogle(googleCredential.idToken)) {
-                                    is com.example.ui.viewmodel.AuthResult.Success -> {
-                                        successMessage = "Signed in with Google as ${authResult.email}!"
-                                        errorMessage = ""
-                                    }
-                                    is com.example.ui.viewmodel.AuthResult.Error -> errorMessage = authResult.message
-                                }
-                            } else {
-                                errorMessage = "Google account was selected, but Google did not return a valid sign-in token. Check Firebase Google provider and OAuth client configuration."
-                            }
-                        } catch (chooserError: Exception) {
-                            android.util.Log.e("AuthScreen", "Credential Manager Google chooser failed; trying Google Play services fallback", chooserError)
-                            // Some devices return Account reauth failed / status 16 from Credential Manager.
-                            // Fall back to the already-configured GoogleSignIn client, which requests
-                            // the same server client ID and returns an ID token for Firebase Auth.
-                            try {
-                                legacyGoogleLauncher.launch(legacyGoogleClient.signInIntent)
-                            } catch (fallbackError: Exception) {
-                                android.util.Log.e("AuthScreen", "Legacy Google sign-in fallback could not launch", fallbackError)
-                                errorMessage = "Google sign-in could not start. Please update Google Play services and try again."
-                                isGoogleLoading = false
-                            }
-                        }
-                    } else {
-                        when (e) {
-                            is androidx.credentials.exceptions.GetCredentialCancellationException -> {
-                                errorMessage = "Google sign-in was cancelled."
-                                isGoogleLoading = false
-                            }
-                            else -> {
-                                android.util.Log.w("AuthScreen", "Credential Manager failed; trying Google Play services fallback", e)
-                                try {
-                                    legacyGoogleLauncher.launch(legacyGoogleClient.signInIntent)
-                                } catch (fallbackError: Exception) {
-                                    android.util.Log.e("AuthScreen", "Legacy Google sign-in fallback could not launch", fallbackError)
-                                    errorMessage = "Google sign-in could not start. Please update Google Play services and try again."
-                                    isGoogleLoading = false
-                                }
-                            }
-                        }
-                    }
-                } catch (e: Exception) {
-                    android.util.Log.e("AuthScreen", "Google sign-in failed", e)
-                    errorMessage = "Google sign-in is temporarily unavailable. Please try again."
-                } finally {
-                    isGoogleLoading = false
-                }
+            isGoogleLoading = true
+            try {
+                legacyGoogleLauncher.launch(legacyGoogleClient.signInIntent)
+            } catch (e: Exception) {
+                android.util.Log.e("AuthScreen", "Could not launch Google Sign-In", e)
+                isGoogleLoading = false
+                errorMessage = "Google sign-in could not start. Please check Google Play services and try again."
             }
         }
     }
