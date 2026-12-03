@@ -25,6 +25,7 @@ import androidx.compose.ui.unit.sp
 import com.example.ui.components.CampusFlowIcon
 import com.example.ui.theme.*
 import com.example.ui.viewmodel.CampusFlowViewModel
+import com.example.ui.util.rememberHapticHelper
 import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -40,6 +41,7 @@ fun ChatScreen(
 
     val lazyListState = rememberLazyListState()
     val scope = rememberCoroutineScope()
+    val haptic = rememberHapticHelper()
 
     // Scroll to bottom when new messages arrive
     LaunchedEffect(chatMessages.size) {
@@ -55,7 +57,7 @@ fun ChatScreen(
             .fillMaxSize()
             .background(DarkBackground)
     ) {
-        Column(modifier = Modifier.fillMaxSize()) {
+        Column(modifier = Modifier.fillMaxSize().imePadding()) {
             // Screen Header Banner
             Card(
                 colors = CardDefaults.cardColors(containerColor = DarkSurface),
@@ -306,6 +308,7 @@ fun ChatScreen(
                     Card(
                         onClick = {
                             if (!isAiLoading) {
+                                haptic.click()
                                 viewModel.sendChatMessage(prompt)
                             }
                         },
@@ -330,7 +333,7 @@ fun ChatScreen(
                 modifier = Modifier
                     .fillMaxWidth()
                     .background(DarkSurface)
-                    .padding(start = 12.dp, end = 12.dp, top = 8.dp, bottom = 104.dp),
+                    .padding(start = 12.dp, end = 12.dp, top = 8.dp, bottom = 12.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
@@ -355,6 +358,7 @@ fun ChatScreen(
                     onClick = {
                         val trimmed = textInput.trim()
                         if (trimmed.isNotEmpty()) {
+                            haptic.click()
                             viewModel.sendChatMessage(trimmed)
                             textInput = ""
                         }
