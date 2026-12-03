@@ -54,12 +54,20 @@ jobs:
         run: keytool -list -v -keystore debug.keystore -storepass android -alias androiddebugkey | grep -E "SHA1:|SHA256:"
 
       - name: Build single Campus Flow APK
-        run: gradle --no-daemon assemblePersonalDebug --stacktrace
+        run: gradle --no-daemon assemblePersonalDebug assemblePublicDebug --stacktrace
 
-      - name: Upload single Campus Flow APK
+      - name: Upload personal Campus Flow APK
         uses: actions/upload-artifact@v4
         with:
           name: Campus-Flow-Personal-v1.3.6
           path: app/build/outputs/apk/personal/debug/app-personal-debug.apk
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Upload public Campus Flow APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: Campus-Flow-Public-v1.3.6
+          path: app/build/outputs/apk/public/debug/app-public-debug.apk
           if-no-files-found: error
           retention-days: 30
