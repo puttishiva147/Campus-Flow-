@@ -298,8 +298,8 @@ fun CampusFlowApp(
                     .background(
                         Brush.verticalGradient(
                             colorStops = arrayOf(
-                                0.0f to AppleBackground.copy(alpha = 0.78f),
-                                0.68f to AppleBackground.copy(alpha = 0.72f),
+                                0.0f to AppleBackground.copy(alpha = 0.22f),
+                                0.68f to AppleBackground.copy(alpha = 0.08f),
                                 1.0f to Color.Transparent
                             )
                         )
@@ -465,13 +465,13 @@ fun CampusFlowApp(
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(144.dp + navigationInset)
+                        .height(120.dp + navigationInset)
                         .background(
                             Brush.verticalGradient(
                                 colorStops = arrayOf(
                                     0.0f to Color.Transparent,
-                                    0.42f to AppleBackground.copy(alpha = 0.34f),
-                                    1.0f to AppleBackground.copy(alpha = 0.85f)
+                                    0.42f to AppleBackground.copy(alpha = 0.05f),
+                                    1.0f to AppleBackground.copy(alpha = 0.18f)
                                 )
                             )
                         )
