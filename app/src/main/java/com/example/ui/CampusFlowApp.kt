@@ -372,10 +372,6 @@ fun CampusFlowApp(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding)
-                // The floating navigation is an overlay by design. Reserve its full
-                // footprint in the destination viewport so screen controls never sit
-                // underneath it (including the AI composer and timetable action row).
-
         ) {
             composable("dashboard") {
                 DashboardScreen(
