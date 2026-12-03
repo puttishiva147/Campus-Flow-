@@ -52,7 +52,7 @@ fun ProfileScreen(
     val installedVersionName = installedPackageInfo?.versionName ?: "Unavailable"
     val installedVersionCode = installedPackageInfo?.let { info ->
         if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.P) info.longVersionCode
-        else @Suppress("DEPRECATION") info.versionCode.toLong()
+        else info.versionCode.toLong()
     } ?: 0L
     val user by viewModel.currentUser.collectAsState()
     val timetableList by viewModel.timetable.collectAsState()
