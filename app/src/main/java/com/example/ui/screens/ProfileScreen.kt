@@ -1,7 +1,6 @@
 package com.example.ui.screens
 
 import android.widget.Toast
-import android.content.pm.PackageManager
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
@@ -51,7 +50,10 @@ fun ProfileScreen(
         runCatching { context.packageManager.getPackageInfo(context.packageName, 0) }.getOrNull()
     }
     val installedVersionName = installedPackageInfo?.versionName ?: "Unavailable"
-    val installedVersionCode = installedPackageInfo?.longVersionCode ?: 0L
+    val installedVersionCode = installedPackageInfo?.let { info ->
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.P) info.longVersionCode
+        else @Suppress("DEPRECATION") info.versionCode.toLong()
+    } ?: 0L
     val user by viewModel.currentUser.collectAsState()
     val timetableList by viewModel.timetable.collectAsState()
     val assignmentList by viewModel.assignments.collectAsState()
