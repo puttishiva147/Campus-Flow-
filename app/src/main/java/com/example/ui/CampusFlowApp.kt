@@ -493,7 +493,6 @@ fun CampusFlowApp(
                                 )
                                 Box(
                                     modifier = Modifier.height(46.dp)
-                                        .animateContentSize(animationSpec = tween(110))
                                         .clip(RoundedCornerShape(23.dp))
                                         .clickable(
                                             interactionSource = remember { MutableInteractionSource() },
