@@ -69,7 +69,7 @@ object HeroLanguageSystem {
                 return if (name.isBlank()) "Welcome back!" else "Welcome back, $name! Kaise ho?"
             }
             if (trimmed.contains("Your attendance is", ignoreCase = true)) {
-                val percentage = Regex("""\\d+""").find(trimmed)?.value
+                val percentage = Regex("""\d+""").find(trimmed)?.value
                 return if (percentage != null) "Tumhari attendance $percentage% hai." else "Tumhari attendance update ho gayi."
             }
             if (trimmed.contains("due today", ignoreCase = true)) return "Aaj deadline hai. Time par submit kar dena!"
