@@ -313,10 +313,14 @@ fun CampusFlowApp(
             Box(Modifier.fillMaxWidth().navigationBarsPadding().padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 16.dp), contentAlignment = Alignment.BottomCenter) {
                 Surface(
                     shape = RoundedCornerShape(34.dp),
-                    // Fully opaque surface: page content must never bleed through the dock.
+                    // Keep the dock fully opaque and remove the dark shadow seam around its rounded edge.
                     color = Color(0xFF19191F),
-                    shadowElevation = 12.dp,
-                    modifier = Modifier.fillMaxWidth().widthIn(max = 560.dp).testTag("floating_bottom_nav_container")
+                    tonalElevation = 0.dp,
+                    shadowElevation = 0.dp,
+                    border = null,
+                    modifier = Modifier.fillMaxWidth().widthIn(max = 560.dp)
+                        .clip(RoundedCornerShape(34.dp))
+                        .testTag("floating_bottom_nav_container")
                 ) {
                     Row(Modifier.fillMaxWidth().height(56.dp).testTag("bottom_nav_bar").padding(horizontal = 4.dp, vertical = 3.dp),
                         horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
