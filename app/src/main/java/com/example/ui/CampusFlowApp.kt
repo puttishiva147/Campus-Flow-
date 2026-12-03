@@ -169,10 +169,10 @@ fun CampusFlowApp(
         NavHost(
             navController = navController,
             startDestination = "dashboard",
-            enterTransition = { fadeIn(animationSpec = tween(120)) + slideInHorizontally(initialOffsetX = { 24 }, animationSpec = tween(120)) },
-            exitTransition = { fadeOut(animationSpec = tween(100)) + slideOutHorizontally(targetOffsetX = { -24 }, animationSpec = tween(100)) },
-            popEnterTransition = { fadeIn(animationSpec = tween(120)) + slideInHorizontally(initialOffsetX = { -24 }, animationSpec = tween(120)) },
-            popExitTransition = { fadeOut(animationSpec = tween(100)) + slideOutHorizontally(targetOffsetX = { 24 }, animationSpec = tween(100)) },
+            enterTransition = { EnterTransition.None },
+            exitTransition = { ExitTransition.None },
+            popEnterTransition = { EnterTransition.None },
+            popExitTransition = { ExitTransition.None },
             modifier = Modifier.fillMaxSize()
         ) {
             composable("dashboard") {
