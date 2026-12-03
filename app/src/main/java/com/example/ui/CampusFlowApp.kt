@@ -303,7 +303,60 @@ fun CampusFlowApp(
                     .background(AppleBackground)
             )
         },
-        bottomBar = {},
+        bottomBar = {
+        AnimatedVisibility(
+            visible = showBottomBar,
+            modifier = Modifier.fillMaxWidth(),
+            enter = slideInVertically(initialOffsetY = { it }) + fadeIn(animationSpec = tween(300)),
+            exit = slideOutVertically(targetOffsetY = { it }) + fadeOut(animationSpec = tween(300))
+        ) {
+            Box(Modifier.fillMaxWidth().navigationBarsPadding().padding(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 10.dp), contentAlignment = Alignment.BottomCenter) {
+                Surface(
+                    shape = RoundedCornerShape(34.dp),
+                    // Fully opaque surface: page content must never bleed through the dock.
+                    color = Color(0xFF19191F),
+                    shadowElevation = 28.dp,
+                    border = androidx.compose.foundation.BorderStroke(1.dp, Color.White.copy(alpha = 0.16f)),
+                    modifier = Modifier.fillMaxWidth().widthIn(max = 560.dp).testTag("floating_bottom_nav_container")
+                ) {
+                    Row(Modifier.fillMaxWidth().height(78.dp).testTag("bottom_nav_bar").padding(horizontal = 5.dp, vertical = 5.dp),
+                        horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
+                        val navItems = listOf(
+                            Triple("dashboard", "Home", Pair(Icons.Filled.Home, Icons.Outlined.Home)),
+                            Triple("timetable", "Timetable", Pair(Icons.Filled.Schedule, Icons.Outlined.Schedule)),
+                            Triple("exams", "Calendar", Pair(Icons.Filled.DateRange, Icons.Outlined.DateRange)),
+                            Triple("chat", "AI", Pair(Icons.Filled.AutoAwesome, Icons.Outlined.AutoAwesome)),
+                            Triple("profile", "Profile", Pair(Icons.Filled.Person, Icons.Outlined.Person))
+                        )
+                        navItems.forEach { (route, label, icons) ->
+                            val selected = currentRoute == route
+                            val pillBg by animateColorAsState(if (selected) Color.White.copy(alpha = 0.17f) else Color.Transparent, tween(220), label = "pill_$route")
+                            val iconColor by animateColorAsState(if (selected) ApplePrimary else AppleTextTertiary, tween(220), label = "icon_$route")
+                            val iconScale by animateFloatAsState(if (selected) 1.08f else 1f, spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessLow), label = "scale_$route")
+                            Box(Modifier.weight(1f).fillMaxHeight().clip(RoundedCornerShape(22.dp))
+                                .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {
+                                    com.example.ui.components.PremiumFeedback.triggerHaptic(context, 10)
+                                    if (currentRoute != route) navController.navigate(route) { launchSingleTop = true }
+                                }.testTag("nav_$route"), contentAlignment = Alignment.Center) {
+                                Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center, modifier = Modifier.fillMaxWidth()) {
+                                    Box(Modifier.width(54.dp).height(34.dp).clip(RoundedCornerShape(18.dp)).background(pillBg), contentAlignment = Alignment.Center) {
+                                        if (route == "chat") {
+                                            com.example.ui.components.CampusFlowIcon(size = 25.dp, hasContainer = false, tint = Color(0xFFFFC86B), modifier = Modifier.scale(iconScale))
+                                        } else {
+                                            Icon(if (selected) icons.first else icons.second, label, tint = iconColor, modifier = Modifier.size(23.dp).scale(iconScale))
+                                        }
+                                    }
+                                    Spacer(Modifier.height(4.dp))
+                                    Text(label, fontSize = 10.sp, fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
+                                        color = if (selected) ApplePrimary else AppleTextTertiary, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        },
         modifier = modifier
             .fillMaxSize()
             .background(AppleBackground)
@@ -322,7 +375,7 @@ fun CampusFlowApp(
                 // The floating navigation is an overlay by design. Reserve its full
                 // footprint in the destination viewport so screen controls never sit
                 // underneath it (including the AI composer and timetable action row).
-                .then(if (showBottomBar) Modifier.padding(bottom = 160.dp) else Modifier)
+
         ) {
             composable("dashboard") {
                 DashboardScreen(
@@ -440,58 +493,7 @@ fun CampusFlowApp(
             }
         }
 
-        AnimatedVisibility(
-            visible = showBottomBar,
-            modifier = Modifier.align(Alignment.BottomCenter),
-            enter = slideInVertically(initialOffsetY = { it }) + fadeIn(animationSpec = tween(300)),
-            exit = slideOutVertically(targetOffsetY = { it }) + fadeOut(animationSpec = tween(300))
-        ) {
-            Box(Modifier.fillMaxWidth().navigationBarsPadding().padding(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 10.dp), contentAlignment = Alignment.BottomCenter) {
-                Surface(
-                    shape = RoundedCornerShape(34.dp),
-                    // Fully opaque surface: page content must never bleed through the dock.
-                    color = Color(0xFF19191F),
-                    shadowElevation = 28.dp,
-                    border = androidx.compose.foundation.BorderStroke(1.dp, Color.White.copy(alpha = 0.16f)),
-                    modifier = Modifier.fillMaxWidth().widthIn(max = 560.dp).testTag("floating_bottom_nav_container")
-                ) {
-                    Row(Modifier.fillMaxWidth().height(78.dp).testTag("bottom_nav_bar").padding(horizontal = 5.dp, vertical = 5.dp),
-                        horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
-                        val navItems = listOf(
-                            Triple("dashboard", "Home", Pair(Icons.Filled.Home, Icons.Outlined.Home)),
-                            Triple("timetable", "Timetable", Pair(Icons.Filled.Schedule, Icons.Outlined.Schedule)),
-                            Triple("exams", "Calendar", Pair(Icons.Filled.DateRange, Icons.Outlined.DateRange)),
-                            Triple("chat", "AI", Pair(Icons.Filled.AutoAwesome, Icons.Outlined.AutoAwesome)),
-                            Triple("profile", "Profile", Pair(Icons.Filled.Person, Icons.Outlined.Person))
-                        )
-                        navItems.forEach { (route, label, icons) ->
-                            val selected = currentRoute == route
-                            val pillBg by animateColorAsState(if (selected) Color.White.copy(alpha = 0.17f) else Color.Transparent, tween(220), label = "pill_$route")
-                            val iconColor by animateColorAsState(if (selected) ApplePrimary else AppleTextTertiary, tween(220), label = "icon_$route")
-                            val iconScale by animateFloatAsState(if (selected) 1.08f else 1f, spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessLow), label = "scale_$route")
-                            Box(Modifier.weight(1f).fillMaxHeight().clip(RoundedCornerShape(22.dp))
-                                .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {
-                                    com.example.ui.components.PremiumFeedback.triggerHaptic(context, 10)
-                                    if (currentRoute != route) navController.navigate(route) { launchSingleTop = true }
-                                }.testTag("nav_$route"), contentAlignment = Alignment.Center) {
-                                Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center, modifier = Modifier.fillMaxWidth()) {
-                                    Box(Modifier.width(54.dp).height(34.dp).clip(RoundedCornerShape(18.dp)).background(pillBg), contentAlignment = Alignment.Center) {
-                                        if (route == "chat") {
-                                            com.example.ui.components.CampusFlowIcon(size = 25.dp, hasContainer = false, tint = Color(0xFFFFC86B), modifier = Modifier.scale(iconScale))
-                                        } else {
-                                            Icon(if (selected) icons.first else icons.second, label, tint = iconColor, modifier = Modifier.size(23.dp).scale(iconScale))
-                                        }
-                                    }
-                                    Spacer(Modifier.height(4.dp))
-                                    Text(label, fontSize = 10.sp, fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
-                                        color = if (selected) ApplePrimary else AppleTextTertiary, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-        }
+
     }
 }
 }
