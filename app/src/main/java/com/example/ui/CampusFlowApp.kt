@@ -11,6 +11,10 @@ import androidx.compose.animation.*
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.draw.shadow
@@ -22,6 +26,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.platform.testTag
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -156,8 +161,157 @@ fun CampusFlowApp(
     Scaffold(
         containerColor = AppleBackground,
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
-        topBar = {
-            TopAppBar(
+        ,
+        ,
+        modifier = modifier
+            .fillMaxSize()
+            .background(AppleBackground)
+    ) { _ ->
+        Box(modifier = Modifier.fillMaxSize()) {
+        NavHost(
+            navController = navController,
+            startDestination = "dashboard",
+            enterTransition = { fadeIn(animationSpec = com.example.ui.theme.AppleMotion.TweenPage) + slideInHorizontally(initialOffsetX = { 40 }, animationSpec = com.example.ui.theme.AppleMotion.SpringPageOffset) },
+            exitTransition = { fadeOut(animationSpec = com.example.ui.theme.AppleMotion.TweenFast) + slideOutHorizontally(targetOffsetX = { -40 }, animationSpec = com.example.ui.theme.AppleMotion.SpringPageOffset) },
+            popEnterTransition = { fadeIn(animationSpec = com.example.ui.theme.AppleMotion.TweenPage) + slideInHorizontally(initialOffsetX = { -40 }, animationSpec = com.example.ui.theme.AppleMotion.SpringPageOffset) },
+            popExitTransition = { fadeOut(animationSpec = com.example.ui.theme.AppleMotion.TweenFast) + slideOutHorizontally(targetOffsetX = { 40 }, animationSpec = com.example.ui.theme.AppleMotion.SpringPageOffset) },
+            modifier = Modifier
+                .fillMaxSize()
+                
+        ) {
+            composable("dashboard") {
+                DashboardScreen(
+                    viewModel = viewModel,
+                    onNavigateToChat = { navController.navigate("chat") },
+                    onNavigateToTimetable = { navController.navigate("timetable") },
+                    onNavigateToExams = { navController.navigate("exams") },
+                    onNavigateToAttendance = { navController.navigate("attendance") },
+                    onNavigateToMail = { navController.navigate("mail") },
+                    onNavigateToStore = { navController.navigate("store") },
+                    onNavigateToAcademicPrivacy = { navController.navigate("academic_privacy") },
+                    onNavigateToStudyGroups = { navController.navigate("study_groups") }
+                )
+            }
+            composable("study_groups") {
+                com.example.ui.screens.StudyGroupFinderScreen(
+                    viewModel = viewModel,
+                    onNavigateToGroupChat = { groupId ->
+                        navController.navigate("study_group_chat/$groupId")
+                    },
+                    onNavigateBack = { navController.popBackStack() },
+                    onNavigateToInvite = { token -> navController.navigate("join/group/$token") }
+                )
+            }
+            composable(
+                route = "study_group_chat/{groupId}",
+                arguments = listOf(androidx.navigation.navArgument("groupId") { type = androidx.navigation.NavType.StringType })
+            ) { backStackEntry ->
+                val groupId = backStackEntry.arguments?.getString("groupId") ?: ""
+                com.example.ui.screens.StudyGroupChatScreen(
+                    groupId = groupId,
+                    viewModel = viewModel,
+                    onNavigateBack = { navController.popBackStack() }
+                )
+            }
+            composable(
+                route = "join/group/{inviteToken}",
+                arguments = listOf(androidx.navigation.navArgument("inviteToken") { type = androidx.navigation.NavType.StringType }),
+                deepLinks = listOf(
+                    androidx.navigation.navDeepLink { uriPattern = "https://campusflow.app/join/group/{inviteToken}" },
+                    androidx.navigation.navDeepLink { uriPattern = "campusflow://join/group/{inviteToken}" }
+                )
+            ) { backStackEntry ->
+                val inviteToken = backStackEntry.arguments?.getString("inviteToken") ?: ""
+                com.example.ui.screens.JoinGroupScreen(
+                    inviteToken = inviteToken,
+                    viewModel = viewModel,
+                    onNavigateToGroupChat = { groupId ->
+                        navController.navigate("study_group_chat/$groupId") {
+                            popUpTo("dashboard") { inclusive = false }
+                        }
+                    },
+                    onNavigateBack = {
+                        if (!navController.popBackStack()) {
+                            navController.navigate("dashboard")
+                        }
+                    },
+                    onRequireAuth = {
+                        navController.navigate("profile")
+                    }
+                )
+            }
+            composable("academic_privacy") {
+                AcademicPrivacyDashboardScreen(
+                    viewModel = viewModel,
+                    onNavigateBack = { navController.popBackStack() }
+                )
+            }
+            composable("store") {
+                com.example.ui.screens.StoreScreen(
+                    viewModel = viewModel,
+                )
+            }
+            composable("attendance") {
+                com.example.ui.screens.AttendanceScreen(viewModel = viewModel)
+            }
+            composable("timetable") {
+                TimetableScreen(viewModel = viewModel)
+            }
+            composable("exams") {
+                ExamAssignmentScreen(viewModel = viewModel)
+            }
+            composable("chat") {
+                ChatScreen(viewModel = viewModel)
+            }
+            composable("profile") {
+                ProfileScreen(
+                    viewModel = viewModel,
+                    onNavigateToAcademicPrivacy = { navController.navigate("academic_privacy") }
+                )
+            }
+            composable("planner") {
+                NotesPlannerScreen(
+                    viewModel = viewModel,
+                )
+            }
+            composable("mail") {
+                CampusMailScreen(viewModel = viewModel)
+            }
+            composable("admin") {
+                if (isAdmin) {
+                    com.example.ui.screens.AdminDashboardScreen(
+                        viewModel = viewModel,
+                        onNavigateBack = {
+                            navController.navigate("dashboard") {
+                                popUpTo("dashboard") { inclusive = false }
+                            }
+                        }
+                    )
+                } else {
+                    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                        Text("Access Denied", color = ColorError, fontWeight = FontWeight.Bold)
+                    }
+                }
+            }
+        }
+            // Top app bar overlays the page. The gradient remains translucent so
+            // scrolling content can be seen softly beneath the toolbar.
+            Box(
+                modifier = Modifier
+                    .align(Alignment.TopCenter)
+                    .fillMaxWidth()
+                    .background(
+                        Brush.verticalGradient(
+                            colorStops = arrayOf(
+                                0.0f to AppleBackground.copy(alpha = 0.78f),
+                                0.68f to AppleBackground.copy(alpha = 0.72f),
+                                1.0f to Color.Transparent
+                            )
+                        )
+                    )
+                    .statusBarsPadding()
+            ) {
+                TopAppBar(
                 title = {
                     val pageTitle = when {
                         currentRoute.startsWith("study_group_chat") -> "Group Chat"
@@ -302,9 +456,40 @@ fun CampusFlowApp(
                     .testTag("top_app_bar")
                     .background(AppleBackground)
             )
-        },
-        bottomBar = {
-        AnimatedVisibility(
+            }
+
+            // Only the rounded dock has a solid surface. A full-width fade,
+            // not a background strip, gently fades content beneath it.
+            AnimatedVisibility(
+                visible = showBottomBar,
+                modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth(),
+                enter = slideInVertically(initialOffsetY = { it }) + fadeIn(animationSpec = tween(300)),
+                exit = slideOutVertically(targetOffsetY = { it }) + fadeOut(animationSpec = tween(300))
+            ) {
+                val navigationInset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(144.dp + navigationInset)
+                        .background(
+                            Brush.verticalGradient(
+                                colorStops = arrayOf(
+                                    0.0f to Color.Transparent,
+                                    0.42f to AppleBackground.copy(alpha = 0.34f),
+                                    1.0f to AppleBackground.copy(alpha = 0.85f)
+                                )
+                            )
+                        )
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .align(Alignment.BottomCenter)
+                            .fillMaxWidth()
+                            .navigationBarsPadding()
+                            .padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 16.dp),
+                        contentAlignment = Alignment.BottomCenter
+                    ) {
+                        AnimatedVisibility(
             visible = showBottomBar,
             modifier = Modifier.fillMaxWidth(),
             enter = slideInVertically(initialOffsetY = { it }) + fadeIn(animationSpec = tween(300)),
@@ -359,139 +544,9 @@ fun CampusFlowApp(
                 }
             }
         }
-        },
-        modifier = modifier
-            .fillMaxSize()
-            .background(AppleBackground)
-    ) { innerPadding ->
-        Box(modifier = Modifier.fillMaxSize()) {
-        NavHost(
-            navController = navController,
-            startDestination = "dashboard",
-            enterTransition = { fadeIn(animationSpec = com.example.ui.theme.AppleMotion.TweenPage) + slideInHorizontally(initialOffsetX = { 40 }, animationSpec = com.example.ui.theme.AppleMotion.SpringPageOffset) },
-            exitTransition = { fadeOut(animationSpec = com.example.ui.theme.AppleMotion.TweenFast) + slideOutHorizontally(targetOffsetX = { -40 }, animationSpec = com.example.ui.theme.AppleMotion.SpringPageOffset) },
-            popEnterTransition = { fadeIn(animationSpec = com.example.ui.theme.AppleMotion.TweenPage) + slideInHorizontally(initialOffsetX = { -40 }, animationSpec = com.example.ui.theme.AppleMotion.SpringPageOffset) },
-            popExitTransition = { fadeOut(animationSpec = com.example.ui.theme.AppleMotion.TweenFast) + slideOutHorizontally(targetOffsetX = { 40 }, animationSpec = com.example.ui.theme.AppleMotion.SpringPageOffset) },
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(innerPadding)
-        ) {
-            composable("dashboard") {
-                DashboardScreen(
-                    viewModel = viewModel,
-                    onNavigateToChat = { navController.navigate("chat") },
-                    onNavigateToTimetable = { navController.navigate("timetable") },
-                    onNavigateToExams = { navController.navigate("exams") },
-                    onNavigateToAttendance = { navController.navigate("attendance") },
-                    onNavigateToMail = { navController.navigate("mail") },
-                    onNavigateToStore = { navController.navigate("store") },
-                    onNavigateToAcademicPrivacy = { navController.navigate("academic_privacy") },
-                    onNavigateToStudyGroups = { navController.navigate("study_groups") }
-                )
-            }
-            composable("study_groups") {
-                com.example.ui.screens.StudyGroupFinderScreen(
-                    viewModel = viewModel,
-                    onNavigateToGroupChat = { groupId ->
-                        navController.navigate("study_group_chat/$groupId")
-                    },
-                    onNavigateBack = { navController.popBackStack() },
-                    onNavigateToInvite = { token -> navController.navigate("join/group/$token") }
-                )
-            }
-            composable(
-                route = "study_group_chat/{groupId}",
-                arguments = listOf(androidx.navigation.navArgument("groupId") { type = androidx.navigation.NavType.StringType })
-            ) { backStackEntry ->
-                val groupId = backStackEntry.arguments?.getString("groupId") ?: ""
-                com.example.ui.screens.StudyGroupChatScreen(
-                    groupId = groupId,
-                    viewModel = viewModel,
-                    onNavigateBack = { navController.popBackStack() }
-                )
-            }
-            composable(
-                route = "join/group/{inviteToken}",
-                arguments = listOf(androidx.navigation.navArgument("inviteToken") { type = androidx.navigation.NavType.StringType }),
-                deepLinks = listOf(
-                    androidx.navigation.navDeepLink { uriPattern = "https://campusflow.app/join/group/{inviteToken}" },
-                    androidx.navigation.navDeepLink { uriPattern = "campusflow://join/group/{inviteToken}" }
-                )
-            ) { backStackEntry ->
-                val inviteToken = backStackEntry.arguments?.getString("inviteToken") ?: ""
-                com.example.ui.screens.JoinGroupScreen(
-                    inviteToken = inviteToken,
-                    viewModel = viewModel,
-                    onNavigateToGroupChat = { groupId ->
-                        navController.navigate("study_group_chat/$groupId") {
-                            popUpTo("dashboard") { inclusive = false }
-                        }
-                    },
-                    onNavigateBack = {
-                        if (!navController.popBackStack()) {
-                            navController.navigate("dashboard")
-                        }
-                    },
-                    onRequireAuth = {
-                        navController.navigate("profile")
-                    }
-                )
-            }
-            composable("academic_privacy") {
-                AcademicPrivacyDashboardScreen(
-                    viewModel = viewModel,
-                    onNavigateBack = { navController.popBackStack() }
-                )
-            }
-            composable("store") {
-                com.example.ui.screens.StoreScreen(
-                    viewModel = viewModel,
-                )
-            }
-            composable("attendance") {
-                com.example.ui.screens.AttendanceScreen(viewModel = viewModel)
-            }
-            composable("timetable") {
-                TimetableScreen(viewModel = viewModel)
-            }
-            composable("exams") {
-                ExamAssignmentScreen(viewModel = viewModel)
-            }
-            composable("chat") {
-                ChatScreen(viewModel = viewModel)
-            }
-            composable("profile") {
-                ProfileScreen(
-                    viewModel = viewModel,
-                    onNavigateToAcademicPrivacy = { navController.navigate("academic_privacy") }
-                )
-            }
-            composable("planner") {
-                NotesPlannerScreen(
-                    viewModel = viewModel,
-                )
-            }
-            composable("mail") {
-                CampusMailScreen(viewModel = viewModel)
-            }
-            composable("admin") {
-                if (isAdmin) {
-                    com.example.ui.screens.AdminDashboardScreen(
-                        viewModel = viewModel,
-                        onNavigateBack = {
-                            navController.navigate("dashboard") {
-                                popUpTo("dashboard") { inclusive = false }
-                            }
-                        }
-                    )
-                } else {
-                    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                        Text("Access Denied", color = ColorError, fontWeight = FontWeight.Bold)
                     }
                 }
             }
-        }
-
 
     }
 }
