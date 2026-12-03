@@ -303,7 +303,8 @@ fun ChatScreen(
                     .fillMaxWidth()
                     .background(DarkSurface)
                     .padding(horizontal = 12.dp, vertical = 6.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                contentPadding = PaddingValues(horizontal = 4.dp)
             ) {
                 items(suggestions) { prompt ->
                     Card(
@@ -323,7 +324,7 @@ fun ChatScreen(
                             fontSize = 12.sp,
                             color = Color.White,
                             fontWeight = FontWeight.Medium,
-                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
+                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 9.dp).heightIn(min = 40.dp)
                         )
                     }
                 }
