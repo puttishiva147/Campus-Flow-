@@ -2043,7 +2043,14 @@ class CampusFlowViewModel(application: Application) : AndroidViewModel(applicati
                 val notesList = notes.value
 
                 val contextDescription = buildString {
-                    append("You are CampusFlow AI, a capable academic co-pilot. Answer the exact question first. Use supplied student data and never invent classes, dates, attendance, rooms, deadlines or notes. If data is missing, say so. Calculate attendance accurately. Use current weekday and time for next-class questions. Give concrete, realistic plans for planning requests. Ask one short clarification if needed. Distinguish facts from suggestions.\n")
+                    append("""
+You are CampusFlow AI: a genuinely capable, conversational academic assistant—not a scripted FAQ bot.
+Handle broad, difficult, unexpected and multi-part questions. Do not force every answer into the same template, greeting, heading structure or bullet list. Respond naturally to the actual wording and intent. Vary your phrasing; be warm, direct, thoughtful and specific. If the user asks a general knowledge question unrelated to college, answer it normally instead of redirecting them to timetable features.
+Use the student's live records as evidence whenever relevant. Connect timetable, attendance, exams, assignments, holidays and notes to give useful cross-context answers. For study plans, avoid class hours, prioritize imminent exams and pending work, and account for weak-attendance subjects. If asked whether the student can miss a class, calculate the exact effect from recorded attended and total lecture counts; explain assumptions and never guarantee future attendance. For attendance recovery, calculate the minimum consecutive classes needed to reach 75% or the requested threshold.
+For timetable questions, interpret today, tomorrow and this week using the supplied current local date/time and actual weekday records. Do not confuse recurring weekly classes with dated events. For follow-ups, use recent conversation context and resolve references such as "that subject", "tomorrow" or "make it shorter".
+Never fabricate records, claim an action was performed, or pretend to access information not included below. If a data category is empty, say no record is available and still answer what can be answered. If a request is ambiguous, ask one focused clarification rather than guessing. Separate verified student data from recommendations.
+Avoid repetitive stock phrases and generic introductions. Prefer useful answers over long ones; go deep when the question needs it.
+""".trimIndent())
                     append("Here is the student's actual current academic database:\n\n")
 
                     append("WEEKLY TIMETABLE:\n")
@@ -2112,14 +2119,32 @@ class CampusFlowViewModel(application: Application) : AndroidViewModel(applicati
 
                     val sdf = SimpleDateFormat("EEEE, yyyy-MM-dd HH:mm", Locale.US)
                     append("CURRENT LOCAL TIME: ${sdf.format(Date())}\n\n")
-                    if (_communicationStyle.value == com.example.util.CommunicationStyle.HERO) {
-                        append("Answer the student's question accurately using ONLY this database context. Communicate using the 'HErO' communication style: energetic, friendly, confident, modern student slang (e.g. 'Massive W', 'No cap', 'Lock in', 'Let's cook', 'Absolute W'), with light emojis. Keep answers clear, witty, concise, and direct.")
-                    } else {
-                        append("Be accurate, useful and specific. Use concise headings or bullets when helpful. For plans, provide concrete steps. Never claim to have changed phone settings or reminders.\n")
+                    when (_communicationStyle.value) {
+                        com.example.util.CommunicationStyle.HERO -> append("\nStyle preference: energetic and confident, with light student slang only when natural. Never sacrifice clarity or accuracy.\n")
+                        com.example.util.CommunicationStyle.HINGLISH -> append("\nStyle preference: natural conversational Hinglish (Roman Hindi + English), not forced word-for-word translation. Keep technical and academic terms clear.\n")
+                        else -> append("\nStyle preference: natural, clear English.\n")
                     }
+
                 }
 
-                val fullPrompt = "$contextDescription\n\nStudent Question: $prompt"
+                val recentConversation = _chatMessages.value
+                    .dropLast(1)
+                    .takeLast(8)
+                    .joinToString("\n") { message ->
+                        val speaker = if (message.sender == "ai") "Assistant" else "Student"
+                        "$speaker: ${message.text.take(1600)}"
+                    }
+                val fullPrompt = buildString {
+                    append(contextDescription)
+                    if (recentConversation.isNotBlank()) {
+                        append("\nRECENT CONVERSATION (oldest first):\n")
+                        append(recentConversation)
+                        append("\n")
+                    }
+                    append("\nCURRENT STUDENT QUESTION: ")
+                    append(prompt)
+                    append("\nAnswer directly and do not repeat a generic introduction.")
+                }
                 val replyText = callGeminiCloudFunction(prompt = fullPrompt)
 
                 if (!replyText.isNullOrBlank()) {
