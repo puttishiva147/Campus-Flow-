@@ -1,5 +1,7 @@
 package com.example.ui
 
+// Rebuild trigger for the floating bottom navigation update.
+
 import android.Manifest
 import android.content.pm.PackageManager
 import android.os.Build
