@@ -174,6 +174,11 @@ fun CampusFlowApp(
             popExitTransition = { fadeOut(animationSpec = com.example.ui.theme.AppleMotion.TweenFast) + slideOutHorizontally(targetOffsetX = { 40 }, animationSpec = com.example.ui.theme.AppleMotion.SpringPageOffset) },
             modifier = Modifier
                 .fillMaxSize()
+                .padding(
+                    bottom = if (showBottomBar) {
+                        100.dp + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+                    } else 0.dp
+                )
         ) {
             composable("dashboard") {
                 DashboardScreen(
@@ -456,7 +461,7 @@ fun CampusFlowApp(
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(120.dp + navigationInset)
+                        .height(96.dp + navigationInset)
                         .background(
                             Brush.verticalGradient(
                                 colorStops = arrayOf(
@@ -472,7 +477,7 @@ fun CampusFlowApp(
                             .align(Alignment.BottomCenter)
                             .fillMaxWidth()
                             .navigationBarsPadding()
-                            .padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 16.dp),
+                            .padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 12.dp),
                         contentAlignment = Alignment.BottomCenter
                     ) {
                         Surface(
@@ -483,10 +488,10 @@ fun CampusFlowApp(
                                             shadowElevation = 0.dp,
                                             border = null,
                                             modifier = Modifier.fillMaxWidth().widthIn(max = 560.dp)
-                                                .clip(RoundedCornerShape(34.dp))
+                                                .height(68.dp)
                                                 .testTag("floating_bottom_nav_container")
                                         ) {
-                                            Row(Modifier.fillMaxWidth().height(56.dp).testTag("bottom_nav_bar").padding(horizontal = 4.dp, vertical = 3.dp),
+                                            Row(Modifier.fillMaxWidth().fillMaxHeight().testTag("bottom_nav_bar").padding(horizontal = 4.dp, vertical = 5.dp),
                                                 horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
                                                 val navItems = listOf(
                                                     Triple("dashboard", "Home", Pair(Icons.Filled.Home, Icons.Outlined.Home)),
@@ -506,7 +511,7 @@ fun CampusFlowApp(
                                                             if (currentRoute != route) navController.navigate(route) { launchSingleTop = true }
                                                         }.testTag("nav_$route"), contentAlignment = Alignment.Center) {
                                                         Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center, modifier = Modifier.fillMaxWidth()) {
-                                                            Box(Modifier.width(44.dp).height(28.dp).clip(RoundedCornerShape(16.dp)).background(pillBg), contentAlignment = Alignment.Center) {
+                                                            Box(Modifier.width(44.dp).height(32.dp).background(pillBg, RoundedCornerShape(16.dp)), contentAlignment = Alignment.Center) {
                                                                 if (route == "chat") {
                                                                     com.example.ui.components.CampusFlowIcon(size = 25.dp, hasContainer = false, tint = Color.Unspecified, modifier = Modifier.scale(iconScale))
                                                                 } else {
