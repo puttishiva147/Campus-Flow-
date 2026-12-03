@@ -185,7 +185,7 @@ fun ProfileScreen(
             .background(AppleBackground)
             .verticalScroll(rememberScrollState())
             .padding(start = 20.dp, end = 20.dp, top = 16.dp, bottom = 24.dp),
-        verticalArrangement = Arrangement.spacedBy(18.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         // Cover Photo Banner with Overlay Avatar Header
@@ -408,7 +408,7 @@ fun ProfileScreen(
             border = CardDefaults.outlinedCardBorder().copy(brush = Brush.verticalGradient(listOf(AppleBorderLight, Color.White))),
             modifier = Modifier.fillMaxWidth().testTag("academic_profile_card")
         ) {
-            Column(modifier = Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
