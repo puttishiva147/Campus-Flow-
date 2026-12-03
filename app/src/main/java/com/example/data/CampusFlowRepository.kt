@@ -59,6 +59,47 @@ class CampusFlowRepository(private val context: Context) {
     suspend fun findDuplicateAcademicTask(userId: String, subject: String, task: String, type: String, dueDate: String): AcademicTask? =
         dao.findDuplicateAcademicTask(userId, subject, task, type, dueDate)
 
+    /**
+     * Seeds Shiva's supplied timetable only in the personal APK, and only when
+     * the local timetable is completely empty. Public builds never call this.
+     */
+    suspend fun seedPersonalTimetableIfEmpty() {
+        if (!com.example.BuildConfig.IS_PERSONAL_EDITION) return
+        if (dao.getTimetableList().isNotEmpty()) return
+
+        val entries = listOf(
+            TimetableEntry(subject = "DLLE", dayOfWeek = 1, startTime = "09:40", endTime = "10:30", classroom = "405", teacher = "Alisha F"),
+            TimetableEntry(subject = "Design & Analysis of Algorithms", dayOfWeek = 1, startTime = "10:30", endTime = "11:20", classroom = "G2", teacher = "Rinki D"),
+            TimetableEntry(subject = "Introduction to Insurance", dayOfWeek = 1, startTime = "11:20", endTime = "12:10", classroom = "G2", teacher = "Prachi S"),
+            TimetableEntry(subject = "Computer Science Practical-2 (OOP)", dayOfWeek = 1, startTime = "12:10", endTime = "13:50", classroom = "101", teacher = "AbuBakar P", type = "Practical"),
+
+            TimetableEntry(subject = "DLLE", dayOfWeek = 2, startTime = "09:40", endTime = "10:30", classroom = "405", teacher = "Alisha F"),
+            TimetableEntry(subject = "Object Oriented Programming", dayOfWeek = 2, startTime = "10:30", endTime = "11:20", classroom = "G2", teacher = "Abubakar P"),
+            TimetableEntry(subject = "Marketing Mix - II", dayOfWeek = 2, startTime = "11:20", endTime = "12:10", classroom = "G2", teacher = "Simran K"),
+            TimetableEntry(subject = "Web Technologies", dayOfWeek = 2, startTime = "12:10", endTime = "13:50", classroom = "101", teacher = "Misba T"),
+
+            TimetableEntry(subject = "Environmental Management & Sustainable Development II", dayOfWeek = 3, startTime = "09:40", endTime = "10:30", classroom = "G2", teacher = "Shristi S"),
+            TimetableEntry(subject = "Object Oriented Programming", dayOfWeek = 3, startTime = "10:30", endTime = "11:20", classroom = "G2", teacher = "Abubakar P"),
+            TimetableEntry(subject = "Marketing Mix - II", dayOfWeek = 3, startTime = "11:20", endTime = "12:10", classroom = "G2", teacher = "Simran K"),
+            TimetableEntry(subject = "Web Technologies", dayOfWeek = 3, startTime = "12:10", endTime = "13:50", classroom = "101", teacher = "Misba T"),
+
+            TimetableEntry(subject = "Environmental Management & Sustainable Development II", dayOfWeek = 4, startTime = "09:40", endTime = "10:30", classroom = "G2", teacher = "Shristi S"),
+            TimetableEntry(subject = "हिन्दी भाषा - कौशल के आधार", dayOfWeek = 4, startTime = "10:30", endTime = "11:20", classroom = "G2", teacher = "Shilpashri J"),
+            TimetableEntry(subject = "Elementary Statistics II", dayOfWeek = 4, startTime = "11:20", endTime = "12:10", classroom = "G2", teacher = "Prapti V"),
+            TimetableEntry(subject = "Computer Science Practical-2 (DAA)", dayOfWeek = 4, startTime = "12:10", endTime = "13:50", classroom = "101", teacher = "Rinki D", type = "Practical"),
+
+            TimetableEntry(subject = "Elementary Statistics II", dayOfWeek = 5, startTime = "09:40", endTime = "10:30", classroom = "G2", teacher = "Prapti V"),
+            TimetableEntry(subject = "हिन्दी भाषा - कौशल के आधार", dayOfWeek = 5, startTime = "10:30", endTime = "11:20", classroom = "G2", teacher = "Shilpashri J"),
+            TimetableEntry(subject = "Introduction to Insurance", dayOfWeek = 5, startTime = "11:20", endTime = "12:10", classroom = "G2", teacher = "Prachi S"),
+            TimetableEntry(subject = "Advanced Python Programming", dayOfWeek = 5, startTime = "12:10", endTime = "13:50", classroom = "101", teacher = "Jayashree B"),
+
+            TimetableEntry(subject = "Elementary Statistics II", dayOfWeek = 6, startTime = "10:30", endTime = "11:20", classroom = "G2", teacher = "Prapti V"),
+            TimetableEntry(subject = "Design & Analysis of Algorithms", dayOfWeek = 6, startTime = "11:20", endTime = "12:10", classroom = "G2", teacher = "Rinki D"),
+            TimetableEntry(subject = "Advanced Python Programming", dayOfWeek = 6, startTime = "12:10", endTime = "13:50", classroom = "101", teacher = "Jayashree B")
+        )
+        dao.insertTimetableEntries(entries)
+    }
+
     suspend fun prepopulateIfEmpty() {
         val localCurrencySymbol = "₹"
 
