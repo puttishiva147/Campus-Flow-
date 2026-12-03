@@ -1,6 +1,7 @@
 package com.example.ui.screens
 
 import android.widget.Toast
+import android.content.pm.PackageManager
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
@@ -45,6 +46,12 @@ fun ProfileScreen(
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
+    @Suppress("DEPRECATION")
+    val installedPackageInfo = remember(context) {
+        runCatching { context.packageManager.getPackageInfo(context.packageName, 0) }.getOrNull()
+    }
+    val installedVersionName = installedPackageInfo?.versionName ?: "Unavailable"
+    val installedVersionCode = installedPackageInfo?.longVersionCode ?: 0L
     val user by viewModel.currentUser.collectAsState()
     val timetableList by viewModel.timetable.collectAsState()
     val assignmentList by viewModel.assignments.collectAsState()
@@ -1071,6 +1078,21 @@ fun ProfileScreen(
                             )
                         }
                     }
+                }
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text("Installed version", fontSize = 12.sp, color = AppleSecondary)
+                    Text(
+                        text = if (installedVersionName == "Unavailable") installedVersionName
+                               else "v$installedVersionName  •  build $installedVersionCode",
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = AppleTextPrimary
+                    )
                 }
 
                 if (isUpdateAvailable && latestRelease != null) {
