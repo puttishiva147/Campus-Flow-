@@ -169,10 +169,10 @@ fun CampusFlowApp(
         NavHost(
             navController = navController,
             startDestination = "dashboard",
-            enterTransition = { fadeIn(animationSpec = com.example.ui.theme.AppleMotion.TweenPage) + slideInHorizontally(initialOffsetX = { 40 }, animationSpec = com.example.ui.theme.AppleMotion.SpringPageOffset) },
-            exitTransition = { fadeOut(animationSpec = com.example.ui.theme.AppleMotion.TweenFast) + slideOutHorizontally(targetOffsetX = { -40 }, animationSpec = com.example.ui.theme.AppleMotion.SpringPageOffset) },
-            popEnterTransition = { fadeIn(animationSpec = com.example.ui.theme.AppleMotion.TweenPage) + slideInHorizontally(initialOffsetX = { -40 }, animationSpec = com.example.ui.theme.AppleMotion.SpringPageOffset) },
-            popExitTransition = { fadeOut(animationSpec = com.example.ui.theme.AppleMotion.TweenFast) + slideOutHorizontally(targetOffsetX = { 40 }, animationSpec = com.example.ui.theme.AppleMotion.SpringPageOffset) },
+            enterTransition = { fadeIn(animationSpec = tween(120)) + slideInHorizontally(initialOffsetX = { 24 }, animationSpec = tween(120)) },
+            exitTransition = { fadeOut(animationSpec = tween(100)) + slideOutHorizontally(targetOffsetX = { -24 }, animationSpec = tween(100)) },
+            popEnterTransition = { fadeIn(animationSpec = tween(120)) + slideInHorizontally(initialOffsetX = { -24 }, animationSpec = tween(120)) },
+            popExitTransition = { fadeOut(animationSpec = tween(100)) + slideOutHorizontally(targetOffsetX = { 24 }, animationSpec = tween(100)) },
             modifier = Modifier.fillMaxSize()
         ) {
             composable("dashboard") {
@@ -290,8 +290,8 @@ fun CampusFlowApp(
                     .background(
                         Brush.verticalGradient(
                             colorStops = arrayOf(
-                                0.0f to AppleBackground.copy(alpha = 0.22f),
-                                0.68f to AppleBackground.copy(alpha = 0.08f),
+                                0.0f to AppleBackground.copy(alpha = 0.68f),
+                                0.58f to AppleBackground.copy(alpha = 0.42f),
                                 1.0f to Color.Transparent
                             )
                         )
@@ -483,17 +483,17 @@ fun CampusFlowApp(
                                 val selected = currentRoute == route
                                 val activeBackground by animateColorAsState(
                                     if (selected) ApplePrimary.copy(alpha = 0.16f) else Color.Transparent,
-                                    tween(180),
+                                    tween(110),
                                     label = "nav_background_$route"
                                 )
                                 val contentColor by animateColorAsState(
                                     if (selected) ApplePrimary else AppleTextTertiary,
-                                    tween(180),
+                                    tween(110),
                                     label = "nav_content_$route"
                                 )
                                 Box(
                                     modifier = Modifier.height(46.dp)
-                                        .animateContentSize(animationSpec = tween(180))
+                                        .animateContentSize(animationSpec = tween(110))
                                         .clip(RoundedCornerShape(23.dp))
                                         .clickable(
                                             interactionSource = remember { MutableInteractionSource() },
