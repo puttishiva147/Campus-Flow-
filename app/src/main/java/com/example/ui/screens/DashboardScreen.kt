@@ -61,7 +61,6 @@ fun DashboardScreen(
     onNavigateToAttendance: () -> Unit,
     onNavigateToMail: () -> Unit,
     onNavigateToStore: () -> Unit = {},
-    onNavigateToAcademicPrivacy: () -> Unit = {},
     onNavigateToStudyGroups: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
@@ -701,127 +700,6 @@ fun DashboardScreen(
                         color = AppleTextSecondary,
                         fontWeight = FontWeight.Light
                     )
-                }
-            }
-        }
-
-        // Smart Academic Deadline Detection & Privacy Card
-        item {
-            val detectionConfig by viewModel.detectionConfig.collectAsState()
-            val detectedTasks by viewModel.academicTasks.collectAsState()
-            val pendingAmbiguous by viewModel.ambiguousTaskPendingConfirmation.collectAsState()
-
-            Card(
-                colors = CardDefaults.cardColors(containerColor = AppleSurface),
-                shape = RoundedCornerShape(22.dp),
-                border = androidx.compose.foundation.BorderStroke(1.dp, ApplePrimary.copy(alpha = 0.3f)),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clickable { onNavigateToAcademicPrivacy() }
-                    .testTag("dashboard_academic_privacy_banner")
-            ) {
-                Column(
-                    modifier = Modifier.padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Box(
-                                modifier = Modifier
-                                    .size(32.dp)
-                                    .clip(CircleShape)
-                                    .background(ApplePrimary.copy(alpha = 0.15f)),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Filled.Security,
-                                    contentDescription = "Academic Privacy",
-                                    tint = ApplePrimary,
-                                    modifier = Modifier.size(18.dp)
-                                )
-                            }
-                            Column {
-                                Text(
-                                    text = "Smart Academic Deadlines",
-                                    fontWeight = FontWeight.Bold,
-                                    fontSize = 14.sp,
-                                    color = AppleTextPrimary
-                                )
-                                Text(
-                                    text = "Privacy-First Source: ${detectionConfig.selectedSourceGroup}",
-                                    fontSize = 11.sp,
-                                    color = AppleTextSecondary
-                                )
-                            }
-                        }
-
-                        Surface(
-                            shape = RoundedCornerShape(6.dp),
-                            color = if (detectionConfig.isPermissionGranted) ColorSuccess.copy(alpha = 0.15f) else AppleSystemGray
-                        ) {
-                            Text(
-                                text = if (detectionConfig.isPermissionGranted) "PROTECTED" else "OFF",
-                                fontSize = 9.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = if (detectionConfig.isPermissionGranted) ColorSuccess else AppleTextTertiary,
-                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
-                            )
-                        }
-                    }
-
-                    Text(
-                        text = "“Campus Flow only detects academic information such as subjects, assignments, practicals, projects, exams and submission dates. Personal information is not collected or stored.”",
-                        fontSize = 11.sp,
-                        lineHeight = 15.sp,
-                        color = AppleTextSecondary
-                    )
-
-                    pendingAmbiguous?.let { amb ->
-                        Surface(
-                            shape = RoundedCornerShape(8.dp),
-                            color = ColorWarning.copy(alpha = 0.15f),
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            Row(
-                                modifier = Modifier.padding(8.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.SpaceBetween
-                            ) {
-                                Column(modifier = Modifier.weight(1f)) {
-                                    Text("Action Required: Confirm Detected Deadline", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = ColorWarning)
-                                    Text("${amb.subject}: ${amb.task} (${amb.dueDate})", fontSize = 11.sp, color = AppleTextPrimary)
-                                }
-                                Button(
-                                    onClick = { viewModel.confirmAndSaveAcademicTask(amb) },
-                                    colors = ButtonDefaults.buttonColors(containerColor = ColorWarning),
-                                    shape = RoundedCornerShape(6.dp),
-                                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp)
-                                ) {
-                                    Text("Confirm", fontSize = 10.sp, color = Color.Black, fontWeight = FontWeight.Bold)
-                                }
-                            }
-                        }
-                    }
-
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text(
-                            text = "${detectedTasks.size} tasks organized • Reminders active",
-                            fontSize = 11.sp,
-                            color = AppleTextTertiary
-                        )
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text("Manage", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = ApplePrimary)
-                            Icon(Icons.Default.ChevronRight, contentDescription = null, tint = ApplePrimary, modifier = Modifier.size(16.dp))
-                        }
-                    }
                 }
             }
         }
