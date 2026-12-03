@@ -147,13 +147,17 @@ fun TimetableScreen(
                 context,
                 "Notifications Enabled Successfully!",
                 android.widget.Toast.LENGTH_LONG
-            ).show()
+            ).apply {
+                setGravity(android.view.Gravity.TOP or android.view.Gravity.CENTER_HORIZONTAL, 0, 120)
+            }.show()
         } else {
             android.widget.Toast.makeText(
                 context,
                 "Notification permission is required for class reminders.",
                 android.widget.Toast.LENGTH_LONG
-            ).show()
+            ).apply {
+                setGravity(android.view.Gravity.TOP or android.view.Gravity.CENTER_HORIZONTAL, 0, 120)
+            }.show()
         }
     }
 
@@ -170,7 +174,7 @@ fun TimetableScreen(
                 .fillMaxSize()
                 .padding(
                     top = WindowInsets.statusBars.asPaddingValues().calculateTopPadding() + 64.dp,
-                    bottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() + 56.dp + 16.dp
+                    bottom = 0.dp
                 )
         ) {
             // Header Bar
@@ -722,7 +726,7 @@ fun TimetableScreen(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 16.dp),
+                    .padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 16.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
