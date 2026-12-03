@@ -42,7 +42,6 @@ import java.util.Locale
 @Composable
 fun ProfileScreen(
     viewModel: CampusFlowViewModel,
-    onNavigateToAcademicPrivacy: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
@@ -1788,80 +1787,6 @@ fun ProfileScreen(
                 },
                 containerColor = AppleSurface
             )
-        }
-
-        Spacer(modifier = Modifier.height(8.dp))
-
-        // --- SECTION: Privacy & Academic Detection Settings ---
-        val detectionConfig by viewModel.detectionConfig.collectAsState()
-        Card(
-            colors = CardDefaults.cardColors(containerColor = AppleCardBg),
-            shape = RoundedCornerShape(18.dp),
-            border = androidx.compose.foundation.BorderStroke(1.dp, AppleBorderGlass),
-            modifier = Modifier
-                .fillMaxWidth()
-                .testTag("academic_privacy_settings_card")
-        ) {
-            Column(modifier = Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Icon(Icons.Filled.Security, contentDescription = null, tint = ApplePrimary, modifier = Modifier.size(22.dp))
-                        Column {
-                            Text("Academic Detection & Privacy", fontWeight = FontWeight.Bold, fontSize = 15.sp, color = ApplePrimary)
-                            Text("Connected source & privacy controls", fontSize = 11.sp, color = AppleSecondary)
-                        }
-                    }
-
-                    Surface(
-                        shape = RoundedCornerShape(6.dp),
-                        color = if (detectionConfig.isPermissionGranted) ColorSuccess.copy(alpha = 0.15f) else ColorError.copy(alpha = 0.15f)
-                    ) {
-                        Text(
-                            text = if (detectionConfig.isPermissionGranted) "PERMISSION ON" else "PERMISSION OFF",
-                            fontSize = 9.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = if (detectionConfig.isPermissionGranted) ColorSuccess else ColorError,
-                            modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
-                        )
-                    }
-                }
-
-                Text(
-                    text = "“Campus Flow only detects academic information such as subjects, assignments, practicals, projects, exams and submission dates. Personal information is not collected or stored.”",
-                    fontSize = 12.sp,
-                    lineHeight = 17.sp,
-                    color = AppleTextSecondary
-                )
-
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        text = "Source: ${detectionConfig.selectedSourceGroup}",
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        color = AppleTextPrimary
-                    )
-
-                    Button(
-                        onClick = onNavigateToAcademicPrivacy,
-                        colors = ButtonDefaults.buttonColors(containerColor = ApplePrimary, contentColor = Color(0xFF0C0C0E)),
-                        shape = RoundedCornerShape(10.dp),
-                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
-                        modifier = Modifier.testTag("manage_privacy_detection_button")
-                    ) {
-                        Icon(Icons.Default.Settings, contentDescription = null, modifier = Modifier.size(14.dp))
-                        Spacer(modifier = Modifier.width(4.dp))
-                        Text("Manage", fontSize = 11.sp, fontWeight = FontWeight.Bold)
-                    }
-                }
-            }
         }
 
         Spacer(modifier = Modifier.height(8.dp))
