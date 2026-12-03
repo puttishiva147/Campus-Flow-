@@ -114,6 +114,8 @@ fun StudyGroupFinderScreen(
             modifier = modifier
                 .fillMaxSize()
                 .padding(innerPadding)
+                // The shell toolbar is an overlay; reserve its status-bar + toolbar height here.
+                .padding(top = WindowInsets.statusBars.asPaddingValues().calculateTopPadding() + 64.dp)
                 .background(AppleBackground)
         ) {
             // Header Banner & AI Preferences trigger
