@@ -497,7 +497,7 @@ fun CampusFlowApp(
                                         .clip(RoundedCornerShape(23.dp))
                                         .clickable(
                                             interactionSource = remember { MutableInteractionSource() },
-                                            indication = androidx.compose.material.ripple.ripple(bounded = true)
+                                            indication = androidx.compose.material3.ripple(bounded = true)
                                         ) {
                                             com.example.ui.components.PremiumFeedback.triggerHaptic(context, 10)
                                             if (currentRoute != route) {
