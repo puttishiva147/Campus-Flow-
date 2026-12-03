@@ -21,7 +21,8 @@ import androidx.compose.ui.unit.TextUnit
  */
 enum class CommunicationStyle {
     DEFAULT,
-    HERO
+    HERO,
+    HINGLISH
 }
 
 val LocalCommunicationStyle = staticCompositionLocalOf { CommunicationStyle.DEFAULT }
@@ -36,6 +37,48 @@ object HeroLanguageSystem {
         if (style == CommunicationStyle.DEFAULT || text.isBlank()) return text
 
         val trimmed = text.trim()
+
+        if (style == CommunicationStyle.HINGLISH) {
+            val exact = mapOf(
+                "Welcome" to "Swagat hai!",
+                "Home" to "Home",
+                "Timetable" to "Time-table",
+                "Calendar" to "Calendar",
+                "Profile" to "Profile",
+                "AI Assistant" to "AI Assistant",
+                "Today's Schedule" to "Aaj ka Schedule",
+                "Upcoming Classes" to "Aane wali Classes",
+                "Next Class" to "Next Class",
+                "No classes today." to "Aaj koi class nahi hai.",
+                "No exams scheduled" to "Abhi koi exam scheduled nahi hai.",
+                "No upcoming exams" to "Koi upcoming exam nahi hai.",
+                "Quick Actions" to "Quick Actions",
+                "Notes & Planner" to "Notes aur Planner",
+                "Messages" to "Messages",
+                "Save Changes" to "Changes Save Karo",
+                "Save" to "Save Karo",
+                "Cancel" to "Cancel",
+                "Submit" to "Submit Karo",
+                "Loading..." to "Load ho raha hai...",
+                "Something went wrong." to "Kuch issue aa gaya. Please try again.",
+                "Saved successfully." to "Successfully save ho gaya."
+            )
+            exact[trimmed]?.let { return it }
+            if (trimmed.startsWith("Welcome back,", ignoreCase = true)) {
+                val name = trimmed.substringAfter("Welcome back,").trim().trimEnd('!', ',')
+                return if (name.isBlank()) "Welcome back!" else "Welcome back, $name! Kaise ho?"
+            }
+            if (trimmed.contains("Your attendance is", ignoreCase = true)) {
+                val percentage = Regex("""\\d+""").find(trimmed)?.value
+                return if (percentage != null) "Tumhari attendance $percentage% hai." else "Tumhari attendance update ho gayi."
+            }
+            if (trimmed.contains("due today", ignoreCase = true)) return "Aaj deadline hai. Time par submit kar dena!"
+            if (trimmed.contains("submitted successfully", ignoreCase = true)) return "Successfully submit ho gaya!"
+            if (trimmed.contains("No assignments", ignoreCase = true)) return "Abhi koi pending assignment nahi hai."
+            if (trimmed.contains("No results found", ignoreCase = true)) return "Koi result nahi mila. Dusra search try karo."
+            if (trimmed.contains("Offline Mode", ignoreCase = true) || trimmed.contains("You are offline", ignoreCase = true)) return "Abhi offline ho. Data locally save hai."
+            return text
+        }
 
         // 1. Direct Pattern Translations for Welcome & Greetings
         if (trimmed.startsWith("Welcome back", ignoreCase = true)) {
