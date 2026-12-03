@@ -4082,7 +4082,7 @@ class CampusFlowViewModel(application: Application) : AndroidViewModel(applicati
     }
 
     // --- Share App State & Actions ---
-    private val defaultOfficialSharedUrl = "https://ais-pre-cgeiedsy2goab7sgy7354f-163359508184.asia-southeast1.run.app"
+    private val defaultOfficialSharedUrl = "https://github.com/puttishiva147/Campus-Flow-/releases/latest"
 
     private fun sanitizeDownloadUrl(url: String?): String {
         if (url.isNullOrBlank() || url.contains("campusflow.app") || !url.startsWith("http")) {
@@ -4137,7 +4137,7 @@ class CampusFlowViewModel(application: Application) : AndroidViewModel(applicati
     }
 
     fun getShareAppMessage(): String {
-        return "Download Campus Flow — manage your college schedule, attendance, and notes:\n\n${getActiveDownloadLink()}"
+        return "Try Campus Flow — your college timetable, attendance, calendar and study tools in one app.\n\nDownload the latest Android release:\n${getActiveDownloadLink()}"
     }
 
     fun openDownloadPageInBrowser(context: Context) {
