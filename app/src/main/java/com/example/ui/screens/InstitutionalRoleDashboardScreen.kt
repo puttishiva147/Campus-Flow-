@@ -61,7 +61,7 @@ fun InstitutionalRoleDashboardScreen(
                 val scopedMembers = when {
                     member.role == "institution_admin" -> membersQuery.get().await()
                     member.role in listOf("hod", "department_admin", "faculty") && member.departmentId.isNotBlank() -> membersQuery.whereEqualTo("departmentId", member.departmentId).get().await()
-                    member.role == "class_teacher" && member.classId.isNotBlank() -> membersQuery.whereEqualTo("classId", member.classId).get().await()
+                    member.role == "class_teacher" && member.classId.isNotBlank() -> membersQuery.whereEqualTo("departmentId", member.departmentId).whereEqualTo("classId", member.classId).get().await()
                     else -> null
                 }
                 val memberRows = scopedMembers?.documents?.map {
