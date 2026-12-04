@@ -2161,7 +2161,7 @@ fun ProfileScreen(
     }
 
     if (showProfileOAuthDialog) {
-        val oAuthClientId = "1048848953955-o1fgt3gjqesg548g69sj0qhn2mq949os.apps.googleusercontent.com"
+        val oAuthClientId = com.example.BuildConfig.GOOGLE_OAUTH_CLIENT_ID
         GoogleOAuthWebView(
             clientId = oAuthClientId,
             onTokenAcquired = { token ->
