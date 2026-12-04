@@ -163,6 +163,7 @@ fun InstitutionalNetworkScreen(onNavigateBack: () -> Unit) {
                 try {
                     functions.getHttpsCallable("acceptInstitutionInvite").call(mapOf("inviteToken" to joinToken.trim())).await()
                     joinToken = ""; inviteToken = ""; status = "Invitation accepted. Your institutional membership is active."
+                    com.example.service.InstitutionPushRegistration.registerCurrentDevice()
                     refresh()
                 } catch (e: Exception) { status = e.localizedMessage ?: "Could not join institution." }
                 busy = false
