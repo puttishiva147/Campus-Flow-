@@ -1,4 +1,4 @@
-name: Build Campus Flow APK (Single App)
+name: Build Campus Flow APK (Preview)
 
 on:
   workflow_dispatch:
@@ -15,7 +15,7 @@ on:
       - 'gradlew'
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   build:
@@ -46,27 +46,46 @@ jobs:
         with:
           gradle-version: '9.3.1'
 
-      - name: Generate debug signing keystore
+      - name: Generate CI-only debug signing keystore
         run: keytool -genkeypair -v -keystore debug.keystore -storepass android -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
 
-      - name: Print Firebase Android signing fingerprints
+      - name: Print debug signing fingerprints
         run: keytool -list -v -keystore debug.keystore -storepass android -alias androiddebugkey | grep -E "SHA1:|SHA256:"
 
-      - name: Build single Campus Flow APK
+      - name: Build Campus Flow preview APKs
         run: gradle --no-daemon assemblePersonalDebug assemblePublicDebug --stacktrace
 
-      - name: Upload personal Campus Flow APK
+      - name: Upload Personal preview artifact
         uses: actions/upload-artifact@v4
         with:
-          name: Campus-Flow-Personal-v1.3.6
+          name: Campus-Flow-Personal-v1.3.7-preview
           path: app/build/outputs/apk/personal/debug/app-personal-debug.apk
           if-no-files-found: error
-          retention-days: 7
+          retention-days: 14
 
-      - name: Upload public Campus Flow APK
+      - name: Upload Public preview artifact
         uses: actions/upload-artifact@v4
         with:
-          name: Campus-Flow-Public-v1.3.6
+          name: Campus-Flow-Public-v1.3.7-preview
           path: app/build/outputs/apk/public/debug/app-public-debug.apk
           if-no-files-found: error
-          retention-days: 7
+          retention-days: 14
+
+      - name: Publish rolling GitHub preview release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: preview
+          name: Campus Flow v1.3.7 Preview
+          body: |
+            Campus Flow v1.3.7 (version code 18) — public preview build.
+
+            Includes the latest source on the main branch at the time of this workflow run.
+            These APKs are debug-signed preview builds, not production-signed releases.
+            The CI debug keystore is regenerated for each run; an update may require uninstalling an older preview build first.
+          prerelease: true
+          draft: false
+          make_latest: false
+          overwrite_files: true
+          files: |
+            app/build/outputs/apk/personal/debug/app-personal-debug.apk
+            app/build/outputs/apk/public/debug/app-public-debug.apk
