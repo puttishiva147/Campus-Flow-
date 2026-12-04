@@ -67,6 +67,10 @@ service cloud.firestore {
         allow update, delete: if institutionRole(institutionId, ["institution_admin", "hod", "department_admin", "faculty"]) &&
           resource.data.authorUid == request.auth.uid && canWriteScopedItem(institutionId, resource.data);
       }
+      match /channels/{channelId} {
+        allow read: if institutionMember(institutionId) && canReadScopedItem(institutionId, resource.data);
+        allow create, update, delete: if false;
+      }
       match /channels/{channelId}/messages/{messageId} {
         allow read: if institutionMember(institutionId) &&
           canReadScopedItem(institutionId, get(/databases/$(database)/documents/institutions/$(institutionId)/channels/$(channelId)).data);
