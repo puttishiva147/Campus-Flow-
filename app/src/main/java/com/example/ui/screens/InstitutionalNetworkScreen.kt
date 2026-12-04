@@ -1,6 +1,8 @@
 package com.example.ui.screens
 
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -63,7 +65,7 @@ fun InstitutionalNetworkScreen(onNavigateBack: () -> Unit) {
 
     LaunchedEffect(auth.currentUser?.uid) { refresh() }
 
-    Column(Modifier.fillMaxSize().padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Text("Institutional Network", fontSize = 24.sp, fontWeight = FontWeight.Bold, color = Color.White)
         Text(status, color = MaterialTheme.colorScheme.onSurfaceVariant)
         if (institutionId.isBlank()) {
