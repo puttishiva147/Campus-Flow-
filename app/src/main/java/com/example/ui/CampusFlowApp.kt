@@ -275,13 +275,16 @@ fun CampusFlowApp(
                 InstitutionalRoleDashboardScreen(
                     onNavigateToNetwork = { navController.navigate("institutional_network") },
                     onNavigateToTimetable = { navController.navigate("timetable") },
-                    onNavigateToMessages = { navController.navigate("mail") },
+                    onNavigateToMessages = { navController.navigate("institution_messages") },
                     onNavigateToAttendance = { navController.navigate("attendance") },
                     onNavigateToStudyMaterials = { navController.navigate("institution_study_materials") }
                 )
             }
             composable("institution_study_materials") {
                 InstitutionStudyMaterialsScreen(onNavigateBack = { navController.popBackStack() })
+            }
+            composable("institution_messages") {
+                InstitutionMessagesScreen(onNavigateBack = { navController.popBackStack() })
             }
             composable("admin") {
                 if (isAdmin) {
@@ -335,6 +338,7 @@ fun CampusFlowApp(
                                             "institutional_network" -> "Institutional Network"
                                             "institutional_dashboard" -> "Institution Workspace"
                                             "institution_study_materials" -> "Study Materials"
+                                            "institution_messages" -> "Campus Messages"
                                             else -> ""
                                         }
                                     }
