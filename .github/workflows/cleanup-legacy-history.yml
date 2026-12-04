@@ -31,7 +31,7 @@ jobs:
             [ -z "$artifact_id" ] && continue
             gh api -X DELETE "repos/$REPO/actions/artifacts/$artifact_id"
             echo "Deleted artifact $artifact_id"
-          done < <(printf '%s' "$artifacts" | jq -r --argjson keep "$KEEP_APK_RUN" '.[][] | select(.workflow_run.id != $keep) | .id')
+          done < <(printf '%s' "$artifacts" | jq -r --argjson keep "$KEEP_APK_RUN" '.[] | .artifacts[] | select(.workflow_run.id != $keep) | .id')
 
           echo "Removing old workflow run history, preserving this cleanup run and the latest APK build..."
           runs="$(gh api --paginate --slurp "repos/$REPO/actions/runs?per_page=100")"
@@ -39,7 +39,7 @@ jobs:
             [ -z "$run_id" ] && continue
             gh api -X DELETE "repos/$REPO/actions/runs/$run_id"
             echo "Deleted workflow run $run_id"
-          done < <(printf '%s' "$runs" | jq -r --argjson keep "$KEEP_APK_RUN" --argjson current "$GITHUB_RUN_ID" '.[][] | select(.id != $keep and .id != $current) | .id')
+          done < <(printf '%s' "$runs" | jq -r --argjson keep "$KEEP_APK_RUN" --argjson current "$GITHUB_RUN_ID" '.[] | .workflow_runs[] | select(.id != $keep and .id != $current) | .id')
 
           echo "Removing the obsolete debug APK release and its tag..."
           releases="$(gh api --paginate --slurp "repos/$REPO/releases?per_page=100")"
