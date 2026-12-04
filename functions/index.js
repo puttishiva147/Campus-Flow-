@@ -321,7 +321,7 @@ exports.createInstitutionInvite = functions.https.onCall(async (data, context) =
     throw new functions.https.HttpsError("permission-denied", "Only the institution admin can assign administrative roles.");
   if (!isAdmin && !(isOwnHodDepartment && ["faculty", "student"].includes(role)))
     throw new functions.https.HttpsError("permission-denied", "HODs may invite faculty and students only to their own department.");
-  if (!isAdmin && !departmentId) throw new functions.https.HttpsError("invalid-argument", "Select a department.");
+  if (role !== "institution_admin" && !departmentId) throw new functions.https.HttpsError("invalid-argument", "Select a department for this role.");
   if (departmentId) {
     const dept = await db.collection("institutions").doc(institutionId).collection("departments").doc(departmentId).get();
     if (!dept.exists || dept.data().status !== "active") throw new functions.https.HttpsError("not-found", "Active department not found.");
