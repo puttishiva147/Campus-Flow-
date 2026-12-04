@@ -61,6 +61,11 @@ Release signing requires your own keystore and the environment variables `KEYSTO
 - Review the complete Git history, branches, tags, releases, workflow artifacts, and forks before public release. Deleting a file from the latest commit does not remove it from older commits.
 - See [SECURITY.md](SECURITY.md) for responsible vulnerability reporting.
 
+
+### Gmail OAuth warning
+
+The current Gmail connection UI still uses an embedded WebView and the legacy OAuth implicit-token flow. Do not enable this integration in a production deployment until it is replaced with a supported native/external-browser OAuth Authorization Code + PKCE flow and reviewed against Google's current OAuth policies. The access token is now memory-only and is no longer written to Firebase or SharedPreferences.
+
 ## Contact and support
 
 - General questions and bug reports: use [GitHub Issues](https://github.com/puttishiva147/Campus-Flow-/issues).
