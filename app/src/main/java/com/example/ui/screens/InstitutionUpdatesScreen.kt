@@ -1,5 +1,7 @@
 package com.example.ui.screens
 
+import com.example.data.getMyInstitutionMembership
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -48,15 +50,13 @@ fun InstitutionUpdatesScreen(onNavigateBack: () -> Unit) {
         scope.launch {
             loading = true
             try {
-                val uid = auth.currentUser?.uid ?: error("Sign in to view institution updates.")
-                val member = db.collectionGroup("members").whereEqualTo("uid", uid).get().await()
-                    .documents.firstOrNull { it.getString("status") == "active" }
-                    ?: error("No active institution membership found.")
-                val institutionRef = member.reference.parent.parent ?: error("Institution record unavailable.")
-                institutionId = institutionRef.id
-                role = member.getString("role") ?: "student"
-                departmentId = member.getString("departmentId").orEmpty()
-                classId = member.getString("classId").orEmpty()
+                auth.currentUser ?: error("Sign in to view institution updates.")
+                val member = getMyInstitutionMembership() ?: error("No active institution membership found.")
+                val institutionRef = db.collection("institutions").document(member.institutionId)
+                institutionId = member.institutionId
+                role = member.role
+                departmentId = member.departmentId
+                classId = member.classId
                 val collection = institutionRef.collection("announcements")
                 val docs = linkedMapOf<String, com.google.firebase.firestore.DocumentSnapshot>()
                 fun add(result: com.google.firebase.firestore.QuerySnapshot) { result.documents.forEach { docs[it.id] = it } }
