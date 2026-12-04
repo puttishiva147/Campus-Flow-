@@ -268,6 +268,18 @@ fun CampusFlowApp(
             composable("institutional_network") {
                 InstitutionalNetworkScreen(onNavigateBack = { navController.popBackStack() })
             }
+            composable("institutional_dashboard") {
+                InstitutionalRoleDashboardScreen(
+                    onNavigateToNetwork = { navController.navigate("institutional_network") },
+                    onNavigateToTimetable = { navController.navigate("timetable") },
+                    onNavigateToMessages = { navController.navigate("mail") },
+                    onNavigateToAttendance = { navController.navigate("attendance") },
+                    onNavigateToStudyMaterials = { navController.navigate("institution_study_materials") }
+                )
+            }
+            composable("institution_study_materials") {
+                InstitutionStudyMaterialsScreen(onNavigateBack = { navController.popBackStack() })
+            }
             composable("admin") {
                 if (isAdmin) {
                     com.example.ui.screens.AdminDashboardScreen(
@@ -318,6 +330,8 @@ fun CampusFlowApp(
                                             "planner" -> "Notes & Tasks"
                                             "study_groups" -> "Study Groups"
                                             "institutional_network" -> "Institutional Network"
+                                            "institutional_dashboard" -> "Institution Workspace"
+                                            "institution_study_materials" -> "Study Materials"
                                             else -> ""
                                         }
                                     }
@@ -384,6 +398,16 @@ fun CampusFlowApp(
                                     }
                                 },
                                 actions = {
+                                    IconButton(
+                                        onClick = { navController.navigate("institutional_dashboard") },
+                                        modifier = Modifier.testTag("top_app_bar_institutional_dashboard_button")
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Outlined.Dashboard,
+                                            contentDescription = "Institution Workspace",
+                                            tint = ApplePrimary
+                                        )
+                                    }
                                     IconButton(
                                         onClick = {
                                             if (currentRoute == "institutional_network") navController.popBackStack()
