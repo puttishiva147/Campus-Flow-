@@ -2,28 +2,24 @@
 
 **One campus. One connected experience.**
 
-Campus Flow is a source-available Android application for campus life, student workflows, communication, and academic organisation.
+Campus Flow is an **open-source Android application** for campus life, student workflows, communication, and academic organisation.
 
 ## What you can do
 
-- Download and study the source code.
-- Build and customise your own non-commercial version.
+- Download, inspect, and study the source code.
+- Build, customise, and distribute your own version.
+- Use the software for personal, educational, institutional, or commercial purposes.
+- Create open-source or closed-source forks and offer commercial hosting, implementation, customisation, and support.
 - Configure your own Firebase project, Google OAuth client, API keys, and hosting.
 - Keep your deployment and data entirely within infrastructure that you control.
-- You may offer commercial customisation, hosting, implementation, and support services under the MIT License, subject to third-party terms and applicable law.
 
 ## Licence
 
 Campus Flow is licensed under the **MIT License** in the `LICENSE` file.
 
-You may use, study, modify, customise, distribute, sublicense, and sell copies
-or services based on the software, including closed-source forks, provided you
-retain the copyright and licence notice. You do not need to pay Campus Flow or
-request permission merely to use or commercially adapt the MIT-licensed code.
+You may use, study, modify, customise, distribute, sublicense, and sell copies or services based on the software, including closed-source forks, provided you retain the copyright and licence notice. You do not need to pay Campus Flow or request separate commercial permission to use or commercially adapt the MIT-licensed code.
 
-The MIT License does not grant rights to the Campus Flow name, logo, or other
-trademarks. Do not imply that a fork is the official Campus Flow release or is
-endorsed by the upstream project.
+The MIT License does not grant rights to the Campus Flow name, logo, or other trademarks. Do not imply that a fork is the official Campus Flow release or is endorsed by the upstream project.
 
 ## Independent deployment — no upstream infrastructure
 
@@ -61,23 +57,21 @@ Release signing requires your own keystore and the environment variables `KEYSTO
 - Keep `.env`, `.env.*` (except committed example templates), Firebase config files, OAuth secrets, service-account files, signing keys, local properties, debug logs, and generated APKs out of Git.
 - Firebase Android API keys and project identifiers are client configuration, not substitutes for Firebase Security Rules. Restrict API keys where appropriate and secure every database and storage rule.
 - Never place Gemini or other server-side API keys in Android code, resources, or BuildConfig.
-- Review the complete Git history, branches, tags, releases, workflow artifacts, and forks before public release. Deleting a file from the latest commit does not remove it from older commits.
+- Before a public release, audit every branch, tag, release, workflow artifact, and the complete Git history. Removing a file from the latest commit does not erase it from older commits.
 - See [SECURITY.md](SECURITY.md) for responsible vulnerability reporting.
-
 
 ### Gmail OAuth warning
 
-The current Gmail connection UI still uses an embedded WebView and the legacy OAuth implicit-token flow. Do not enable this integration in a production deployment until it is replaced with a supported native/external-browser OAuth Authorization Code + PKCE flow and reviewed against Google's current OAuth policies. The access token is now memory-only and is no longer written to Firebase or SharedPreferences.
+The current Gmail connection UI still uses an embedded WebView and the legacy OAuth implicit-token flow. Do not enable this integration in a production deployment until it is replaced with a supported native/external-browser OAuth Authorization Code + PKCE flow and reviewed against Google's current OAuth policies. The access token is kept in memory and is not intentionally persisted to Firebase or SharedPreferences.
 
 ## Contact and support
 
 - General questions and bug reports: use [GitHub Issues](https://github.com/puttishiva147/Campus-Flow-/issues).
-- Commercial licensing: open an issue titled **Commercial Licence Enquiry**.
 - Security reports: follow [SECURITY.md](SECURITY.md). Do not publish vulnerabilities or credentials in public issues.
 
 ## Build verification
 
-The repository's GitHub Actions workflow builds the personal debug variant. A green run is required before treating a change as build-verified. Configure your own Firebase and OAuth credentials before expecting sign-in or cloud-backed features to work.
+The repository's GitHub Actions workflow builds the debug variant. A green run confirms that the configured CI build completed; it does not certify production readiness or replace your own Firebase, OAuth, and release-signing configuration.
 
 ## Project status
 
