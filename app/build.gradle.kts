@@ -35,8 +35,8 @@ android {
     minSdk = 24
     targetSdk = 36
     buildConfigField("String", "GOOGLE_OAUTH_CLIENT_ID", "\"${googleOAuthClientId}\"")
-    versionCode = 18
-    versionName = "1.3.7"
+    versionCode = 19
+    versionName = "1.3.8"
 
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
   }
