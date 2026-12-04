@@ -134,4 +134,52 @@ fun InstitutionStudyMaterialsScreen(onNavigateBack: () -> Unit) {
             }
         }
     }
+    if (showPublish) {
+        AlertDialog(
+            onDismissRequest = { showPublish = false },
+            title = { Text("Publish study material") },
+            text = {
+                Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedTextField(title, { title = it }, label = { Text("Title") })
+                    OutlinedTextField(subject, { subject = it }, label = { Text("Subject") })
+                    OutlinedTextField(description, { description = it }, label = { Text("Description") }, minLines = 2)
+                    OutlinedTextField(fileUrl, { fileUrl = it }, label = { Text("Secure HTTPS file URL") })
+                    if (role == "institution_admin") OutlinedTextField(departmentId, { departmentId = it }, label = { Text("Department ID (optional)") })
+                    if (role in listOf("institution_admin", "hod", "department_admin", "faculty")) OutlinedTextField(targetClassId, { targetClassId = it }, label = { Text("Class ID (optional; blank = department-wide)") })
+                    if (role == "class_teacher") Text("This resource will be shared only with your assigned class.", color = Color.LightGray, fontSize = 12.sp)
+                }
+            },
+            confirmButton = {
+                TextButton(enabled = !loading && title.trim().length >= 2 && fileUrl.startsWith("https://"), onClick = {
+                    scope.launch {
+                        loading = true
+                        try {
+                            val uid = auth.currentUser?.uid ?: error("Sign in first.")
+                            val dept = departmentId.takeIf { it.isNotBlank() }
+                            val klass = if (role == "class_teacher") classId else targetClassId.trim()
+                            if (role == "class_teacher" && classId.isBlank()) error("Your account has no assigned class.")
+                            val data = mutableMapOf<String, Any?>(
+                                "title" to title.trim(),
+                                "subject" to subject.trim(),
+                                "description" to description.trim(),
+                                "fileUrl" to fileUrl.trim(),
+                                "authorUid" to uid,
+                                "departmentId" to dept,
+                                "classId" to klass.ifBlank { null },
+                                "createdAt" to com.google.firebase.firestore.FieldValue.serverTimestamp()
+                            )
+                            db.collection("institutions").document(institutionId).collection("studyMaterials").add(data).await()
+                            title = ""; subject = ""; description = ""; fileUrl = ""; showPublish = false
+                            status = "Study material published."
+                            load()
+                        } catch (e: Exception) {
+                            status = e.localizedMessage ?: "Could not publish study material."
+                            loading = false
+                        }
+                    }
+                }) { Text("Publish") }
+            },
+            dismissButton = { TextButton(onClick = { showPublish = false }) { Text("Cancel") } }
+        )
+    }
 }
