@@ -2908,7 +2908,7 @@ Avoid repetitive stock phrases and generic introductions. Prefer useful answers 
     }
 
     // --- Gmail Management States & API Integrations ---
-    private val _gmailAccessToken = MutableStateFlow<String?>(prefs.getString("gmail_access_token", null))
+    private val _gmailAccessToken = MutableStateFlow<String?>(null).also { prefs.edit().remove("gmail_access_token").apply() }
     val gmailAccessToken: StateFlow<String?> = _gmailAccessToken.asStateFlow()
 
     private val _gmailEmail = MutableStateFlow<String?>(prefs.getString("gmail_email", null))
@@ -2942,8 +2942,10 @@ Avoid repetitive stock phrases and generic introductions. Prefer useful answers 
         _gmailAccessToken.value = token
         _gmailEmail.value = resolvedEmail
 
+        // Keep the short-lived OAuth access token in memory only. Never persist it
+        // to SharedPreferences or any Firebase database.
         prefs.edit()
-            .putString("gmail_access_token", token)
+            .remove("gmail_access_token")
             .putString("gmail_email", resolvedEmail)
             .apply()
 
@@ -2953,17 +2955,11 @@ Avoid repetitive stock phrases and generic introductions. Prefer useful answers 
                 val uid = firebaseUser?.uid?.takeIf { it.isNotBlank() } ?: "uid_${Math.abs(userEmail.hashCode())}"
                 val safeEmail = if (userEmail.isNotBlank()) userEmail.replace(".", "_") else "guest_$uid"
 
-                val linkedMap = mapOf(
-                    "gmailAddress" to resolvedEmail,
-                    "linkedAt" to System.currentTimeMillis(),
-                    "status" to "LINKED",
-                    "accessToken" to token
-                )
-
                 if (_isFirebaseInitialized.value) {
                     val rtdb = com.google.firebase.database.FirebaseDatabase.getInstance().reference
+                    // Remove any legacy record that may have contained a plaintext access token.
+                    rtdb.child("connected_gmails").child(safeEmail).removeValue().await()
                     rtdb.child("users").child(uid).child("linkedGmail").setValue(resolvedEmail).await()
-                    rtdb.child("connected_gmails").child(safeEmail).setValue(linkedMap).await()
                     rtdb.child("users").child(uid).child("profile").child("linkedGmail").setValue(resolvedEmail).await()
                 }
 
@@ -3042,7 +3038,9 @@ Avoid repetitive stock phrases and generic introductions. Prefer useful answers 
                 val uid = firebaseUser?.uid?.takeIf { it.isNotBlank() } ?: "uid_${Math.abs(userEmail.hashCode())}"
                 if (_isFirebaseInitialized.value) {
                     val rtdb = com.google.firebase.database.FirebaseDatabase.getInstance().reference
-                    rtdb.child("users").child(uid).child("linkedGmail").removeValue()
+                    val safeEmail = if (userEmail.isNotBlank()) userEmail.replace(".", "_") else "guest_$uid"
+                    rtdb.child("connected_gmails").child(safeEmail).removeValue().await()
+                    rtdb.child("users").child(uid).child("linkedGmail").removeValue().await()
                 }
             } catch (e: Exception) {
                 Log.e("ConnectGmail", "Error clearing linked Gmail in database", e)
