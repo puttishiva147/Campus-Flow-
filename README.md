@@ -129,3 +129,21 @@ Campus Flow is provided as source code under the MIT License. Features, setup re
 ---
 
 **Campus Flow is developed by EZflexz and shared with the world under the MIT License.**
+
+
+## Institutional Network
+
+Campus Flow's Institutional Network backend supports separate workspaces for colleges, universities, schools, institutes, and tutorial organisations. Each institution can create its own dynamic departments/branches, assign HODs and department admins, invite faculty and students, and use institution-scoped channels. See [Institutional Network setup guide](docs/INSTITUTIONAL_NETWORK.md).
+
+### Roles
+- **Institution Admin:** manages the institution, creates departments, and assigns HODs and department admins.
+- **HOD:** manages their department's communication and can invite faculty/students into that department.
+- **Department Admin:** supports department operations within the assigned department.
+- **Faculty and Student:** access the institution and department they were invited to.
+
+### Deploy the backend changes
+Every institution must use its own Firebase project. After configuring Firebase CLI for that project, deploy the updated backend with:
+```bash
+firebase deploy --only firestore:rules,functions
+```
+GitHub source changes do not automatically deploy Firebase rules or Cloud Functions. The Android Institutional Network screens and end-to-end APK validation are still required before this backend can be treated as a complete production feature.
