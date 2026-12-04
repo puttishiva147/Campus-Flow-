@@ -66,7 +66,7 @@ fun InstitutionUpdatesScreen(onNavigateBack: () -> Unit) {
                         if (role in listOf("hod", "department_admin", "faculty")) add(collection.whereEqualTo("departmentId", departmentId).get().await())
                         else add(collection.whereEqualTo("departmentId", departmentId).whereEqualTo("classId", null).get().await())
                     }
-                    if (classId.isNotBlank() && role in listOf("class_teacher", "student")) add(collection.whereEqualTo("classId", classId).get().await())
+                    if (classId.isNotBlank() && role in listOf("class_teacher", "student")) add(collection.whereEqualTo("departmentId", departmentId).whereEqualTo("classId", classId).get().await())
                 }
                 updates = docs.values.map {
                     InstitutionUpdateItem(it.id, it.getString("type") ?: "notice", it.getString("title") ?: "Campus update", it.getString("body") ?: it.getString("description").orEmpty(), it.getString("eventDate").orEmpty())
