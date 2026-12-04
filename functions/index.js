@@ -189,7 +189,13 @@ exports.setUserAdminClaim = functions.https.onCall(async (data, context) => {
   const isCallerAdmin = context.auth.token.admin === true || 
     (await db.collection("users").doc(callerUid).get()).data()?.role === "admin";
 
-  if (!isCallerAdmin && context.auth.token.email !== "puttishiva147@gmail.com") {
+  const configuredOwnerEmail = String(process.env.CAMPUS_FLOW_OWNER_EMAIL || "").trim().toLowerCase();
+  if (!configuredOwnerEmail) {
+    throw new functions.https.HttpsError("failed-precondition", "Set CAMPUS_FLOW_OWNER_EMAIL in the Functions environment.");
+  }
+  const callerEmail = String(context.auth.token.email || "").trim().toLowerCase();
+  const isVerifiedConfiguredOwner = context.auth.token.email_verified === true && callerEmail === configuredOwnerEmail;
+  if (!isCallerAdmin && !isVerifiedConfiguredOwner) {
     throw new functions.https.HttpsError("permission-denied", "Only administrators can grant admin privileges.");
   }
 
