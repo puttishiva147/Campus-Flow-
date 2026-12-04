@@ -273,6 +273,31 @@ async function requireInstitutionRole(institutionId, uid, roles) {
 }
 function cleanInstitutionText(value, max) { return typeof value === "string" ? value.trim().slice(0, max) : ""; }
 
+exports.getMyInstitutionMembership = functions.https.onCall(async (data, context) => {
+  const auth = requireInstitutionAuth(context);
+  const snapshot = await db.collectionGroup("members").where("uid", "==", auth.uid).where("status", "==", "active").get();
+  const memberships = [];
+  for (const memberDoc of snapshot.docs) {
+    const institutionRef = memberDoc.ref.parent.parent;
+    if (!institutionRef) continue;
+    const institution = await institutionRef.get();
+    if (!institution.exists || institution.data().status !== "active") continue;
+    const member = memberDoc.data();
+    memberships.push({
+      institutionId: institutionRef.id,
+      institutionName: institution.data().name || "Institution",
+      institutionType: institution.data().institutionType || "college",
+      uid: auth.uid,
+      email: member.email || auth.token.email || "",
+      role: member.role || "student",
+      departmentId: member.departmentId || "",
+      classId: member.classId || ""
+    });
+  }
+  memberships.sort((a, b) => a.institutionName.localeCompare(b.institutionName));
+  return { success: true, memberships, membership: memberships[0] || null };
+});
+
 exports.createInstitution = functions.https.onCall(async (data, context) => {
   const auth = requireInstitutionAuth(context);
   const name = cleanInstitutionText(data && data.name, 120);
