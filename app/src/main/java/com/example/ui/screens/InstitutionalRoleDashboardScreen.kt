@@ -28,6 +28,7 @@ private data class InstitutionalDashboardState(
     val departmentName: String = "",
     val className: String = "",
     val email: String = "",
+    val memberRows: List<Pair<String, String>> = emptyList(),
     val loading: Boolean = true,
     val error: String = ""
 )
@@ -56,12 +57,23 @@ fun InstitutionalRoleDashboardScreen(
                 val institutionRef = db.collection("institutions").document(member.institutionId)
                 val department = if (member.departmentId.isNotBlank()) institutionRef.collection("departments").document(member.departmentId).get().await() else null
                 val classDoc = if (member.classId.isNotBlank()) institutionRef.collection("classes").document(member.classId).get().await() else null
+                val membersQuery = institutionRef.collection("members").whereEqualTo("status", "active")
+                val scopedMembers = when {
+                    member.role == "institution_admin" -> membersQuery.get().await()
+                    member.role in listOf("hod", "department_admin", "faculty") && member.departmentId.isNotBlank() -> membersQuery.whereEqualTo("departmentId", member.departmentId).get().await()
+                    member.role == "class_teacher" && member.classId.isNotBlank() -> membersQuery.whereEqualTo("classId", member.classId).get().await()
+                    else -> null
+                }
+                val memberRows = scopedMembers?.documents?.map {
+                    (it.getString("displayName") ?: it.getString("email") ?: "Campus member") to (it.getString("role") ?: "member")
+                }.orEmpty()
                 state = InstitutionalDashboardState(
                     institutionName = member.institutionName,
                     role = member.role,
                     departmentName = department?.getString("name").orEmpty(),
                     className = classDoc?.getString("name").orEmpty(),
                     email = member.email.ifBlank { auth.currentUser?.email.orEmpty() },
+                    memberRows = memberRows,
                     loading = false
                 )
             } catch (e: Exception) {
@@ -125,6 +137,17 @@ fun InstitutionalRoleDashboardScreen(
                 }
             }
 
+            if (state.memberRows.isNotEmpty()) {
+                Text(if (state.role == "class_teacher") "ASSIGNED CLASS ROSTER" else "PEOPLE IN YOUR SCOPE", color = Color(0xFFB7D5FF), fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.4.sp)
+                state.memberRows.forEach { person ->
+                    Card(colors = CardDefaults.cardColors(containerColor = Color(0xFF101722)), shape = RoundedCornerShape(10.dp)) {
+                        Row(Modifier.fillMaxWidth().padding(12.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+                            Text(person.first, color = Color.White, fontWeight = FontWeight.Medium)
+                            Text(person.second.replace('_', ' '), color = Color.LightGray, fontSize = 11.sp)
+                        }
+                    }
+                }
+            }
             Text("YOUR WORKSPACE", color = Color(0xFFB7D5FF), fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.4.sp)
             val modules = when (state.role) {
                 "institution_admin" -> listOf(
