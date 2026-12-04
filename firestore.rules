@@ -30,7 +30,7 @@ service cloud.firestore {
       let viewer = get(/databases/$(database)/documents/institutions/$(i)/members/$(request.auth.uid)).data;
       return institutionRole(i, ["institution_admin"]) || request.auth.uid == target.uid ||
         (viewer.departmentId == target.departmentId &&
-          (viewer.role in ["hod", "department_admin", "faculty"] || viewer.classId == target.classId));
+          (viewer.role in ["hod", "department_admin", "faculty"] || (viewer.role == "class_teacher" && viewer.classId == target.classId)));
     }
     match /institutions/{institutionId} {
       allow read: if institutionMember(institutionId);
