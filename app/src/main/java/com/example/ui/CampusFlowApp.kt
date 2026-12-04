@@ -121,6 +121,9 @@ fun CampusFlowApp(
     }
 
     LaunchedEffect(user) {
+        if (!user.isNullOrBlank()) {
+            com.example.service.InstitutionPushRegistration.registerCurrentDevice()
+        }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             if (ContextCompat.checkSelfPermission(
                     context,
