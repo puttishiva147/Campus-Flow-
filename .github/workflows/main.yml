@@ -62,7 +62,7 @@ jobs:
       - name: Upload Personal preview artifact
         uses: actions/upload-artifact@v4
         with:
-          name: Campus-Flow-Personal-v1.3.7-preview
+          name: Campus-Flow-Personal-v1.3.8-preview
           path: app/build/outputs/apk/personal/debug/app-personal-debug.apk
           if-no-files-found: error
           retention-days: 14
@@ -70,7 +70,7 @@ jobs:
       - name: Upload Public preview artifact
         uses: actions/upload-artifact@v4
         with:
-          name: Campus-Flow-Public-v1.3.7-preview
+          name: Campus-Flow-Public-v1.3.8-preview
           path: app/build/outputs/apk/public/debug/app-public-debug.apk
           if-no-files-found: error
           retention-days: 14
@@ -79,9 +79,9 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: preview
-          name: Campus Flow v1.3.7 Preview
+          name: Campus Flow v1.3.8 Preview
           body: |
-            Campus Flow v1.3.7 (version code 18) — public preview build.
+            Campus Flow v1.3.8 (version code 19) — public preview build.
 
             Includes the latest source on the main branch at the time of this workflow run.
             These APKs are debug-signed preview builds, not production-signed releases.
