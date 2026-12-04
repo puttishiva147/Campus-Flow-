@@ -24,7 +24,7 @@ service cloud.firestore {
       }
       match /members/{memberUid} {
         allow read: if institutionRole(institutionId, ["institution_admin"]) ||
-          (signedIn() && request.auth.uid == memberUid) ||
+          (signedIn() && (request.auth.uid == memberUid || resource.data.uid == request.auth.uid)) ||
           (institutionMember(institutionId) &&
             sameDepartment(institutionId,
               get(/databases/$(database)/documents/institutions/$(institutionId)/members/$(memberUid)).data.departmentId));
