@@ -73,9 +73,12 @@ fun InstitutionStudyMaterialsScreen(onNavigateBack: () -> Unit) {
                 }
                 if (role == "institution_admin") {
                     add(collection.get().await())
-                } else if (role in listOf("hod", "department_admin", "faculty")) {
+                } else {
+                    add(collection.whereEqualTo("departmentId", null).whereEqualTo("classId", null).get().await())
+                }
+                if (role != "institution_admin" && role in listOf("hod", "department_admin", "faculty")) {
                     if (departmentId.isNotBlank()) add(collection.whereEqualTo("departmentId", departmentId).get().await())
-                } else if (classId.isNotBlank()) {
+                } else if (role != "institution_admin" && classId.isNotBlank()) {
                     add(collection.whereEqualTo("departmentId", departmentId).whereEqualTo("classId", classId).get().await())
                 }
                 items = docs.values.map { doc ->
