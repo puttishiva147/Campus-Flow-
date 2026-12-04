@@ -3404,6 +3404,39 @@ Avoid repetitive stock phrases and generic introductions. Prefer useful answers 
                 _isUserSuspended.value = false
                 if (isVerifiedAdmin) startAdminListeners() else stopAdminListeners()
             }
+
+            // Institution permissions are resolved server-side and remain separate from global owner claims.
+            if (!_isGuest.value && !isVerifiedAdmin && _isFirebaseInitialized.value) {
+                try {
+                    val membershipResult = com.google.firebase.functions.FirebaseFunctions.getInstance()
+                        .getHttpsCallable("getMyInstitutionMembership")
+                        .call()
+                        .await()
+                    val payload = membershipResult.data as? Map<*, *>
+                    val membership = payload?.get("membership") as? Map<*, *>
+                    val institutionRole = membership?.get("role")?.toString().orEmpty()
+                    val institutionId = membership?.get("institutionId")?.toString().orEmpty()
+                    if (institutionRole in listOf("institution_admin", "hod", "department_admin", "class_teacher", "faculty", "student") && institutionId.isNotBlank()) {
+                        _currentUserRole.value = institutionRole
+                        setTargetNavigationRoute("institutional_dashboard")
+
+                        // FCM auto-init is disabled in the manifest; explicitly obtain and register this device token.
+                        try {
+                            val token = com.google.firebase.messaging.FirebaseMessaging.getInstance().token.await()
+                            if (token.isNotBlank()) {
+                                com.google.firebase.functions.FirebaseFunctions.getInstance()
+                                    .getHttpsCallable("registerInstitutionFcmToken")
+                                    .call(mapOf("institutionId" to institutionId, "token" to token))
+                                    .await()
+                            }
+                        } catch (tokenError: Exception) {
+                            Log.w("InstitutionFCM", "Device notification registration failed.", tokenError)
+                        }
+                    }
+                } catch (membershipError: Exception) {
+                    Log.i("InstitutionRole", "No institution membership available for this account.", membershipError)
+                }
+            }
         }
     }
 
