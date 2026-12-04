@@ -1,5 +1,7 @@
 package com.example.ui.screens
 
+import com.example.data.getMyInstitutionMembership
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -49,21 +51,17 @@ fun InstitutionalRoleDashboardScreen(
             state = state.copy(loading = true, error = "")
             try {
                 val uid = auth.currentUser?.uid ?: error("Sign in to view your institution workspace.")
-                val members = db.collectionGroup("members").whereEqualTo("uid", uid).get().await()
-                val member = members.documents.firstOrNull { it.getString("status") == "active" }
+                val member = getMyInstitutionMembership()
                     ?: error("No active institution membership found. Join an institution or ask its administrator for an invitation.")
-                val institutionRef = member.reference.parent.parent ?: error("Institution record is unavailable.")
-                val institution = institutionRef.get().await()
-                val departmentId = member.getString("departmentId").orEmpty()
-                val classId = member.getString("classId").orEmpty()
-                val department = if (departmentId.isNotBlank()) institutionRef.collection("departments").document(departmentId).get().await() else null
-                val classDoc = if (classId.isNotBlank()) institutionRef.collection("classes").document(classId).get().await() else null
+                val institutionRef = db.collection("institutions").document(member.institutionId)
+                val department = if (member.departmentId.isNotBlank()) institutionRef.collection("departments").document(member.departmentId).get().await() else null
+                val classDoc = if (member.classId.isNotBlank()) institutionRef.collection("classes").document(member.classId).get().await() else null
                 state = InstitutionalDashboardState(
-                    institutionName = institution.getString("name") ?: "Institution",
-                    role = member.getString("role") ?: "student",
+                    institutionName = member.institutionName,
+                    role = member.role,
                     departmentName = department?.getString("name").orEmpty(),
                     className = classDoc?.getString("name").orEmpty(),
-                    email = member.getString("email") ?: auth.currentUser?.email.orEmpty(),
+                    email = member.email.ifBlank { auth.currentUser?.email.orEmpty() },
                     loading = false
                 )
             } catch (e: Exception) {
