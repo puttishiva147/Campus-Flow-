@@ -11,6 +11,8 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
@@ -40,6 +42,14 @@ fun InstitutionStudyMaterialsScreen(onNavigateBack: () -> Unit) {
     val scope = rememberCoroutineScope()
     var institutionId by remember { mutableStateOf("") }
     var role by remember { mutableStateOf("") }
+    var departmentId by remember { mutableStateOf("") }
+    var classId by remember { mutableStateOf("") }
+    var title by remember { mutableStateOf("") }
+    var subject by remember { mutableStateOf("") }
+    var description by remember { mutableStateOf("") }
+    var fileUrl by remember { mutableStateOf("") }
+    var targetClassId by remember { mutableStateOf("") }
+    var showPublish by remember { mutableStateOf(false) }
     var items by remember { mutableStateOf<List<StudyMaterialItem>>(emptyList()) }
     var loading by remember { mutableStateOf(true) }
     var status by remember { mutableStateOf("Loading your learning resources…") }
@@ -53,8 +63,9 @@ fun InstitutionStudyMaterialsScreen(onNavigateBack: () -> Unit) {
                 val institutionRef = db.collection("institutions").document(membership.institutionId)
                 institutionId = membership.institutionId
                 role = membership.role
-                val departmentId = membership.departmentId
-                val classId = membership.classId
+                departmentId = membership.departmentId
+                classId = membership.classId
+                targetClassId = membership.classId
                 val collection = institutionRef.collection("studyMaterials")
                 val docs = linkedMapOf<String, com.google.firebase.firestore.DocumentSnapshot>()
                 fun add(result: com.google.firebase.firestore.QuerySnapshot) {
@@ -98,6 +109,9 @@ fun InstitutionStudyMaterialsScreen(onNavigateBack: () -> Unit) {
             IconButton(onClick = { load() }) { Icon(Icons.Outlined.Refresh, contentDescription = "Refresh", tint = Color.White) }
         }
         Text("A dedicated space for class notes, documents and learning resources—separate from messages and notification feeds.", color = Color.LightGray, fontSize = 13.sp, modifier = Modifier.padding(vertical = 12.dp))
+        if (role in listOf("institution_admin", "hod", "department_admin", "faculty", "class_teacher")) {
+            OutlinedButton(onClick = { showPublish = true }) { Icon(Icons.Outlined.Add, null); Spacer(Modifier.width(6.dp)); Text("Add study material") }
+        }
         if (loading) LinearProgressIndicator(Modifier.fillMaxWidth())
         Text(status, color = Color.LightGray, fontSize = 12.sp, modifier = Modifier.padding(vertical = 8.dp))
         LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp)) {
