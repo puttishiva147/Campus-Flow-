@@ -35,6 +35,7 @@ fun InstitutionalRoleDashboardScreen(
     onNavigateToNetwork: () -> Unit,
     onNavigateToTimetable: () -> Unit,
     onNavigateToMessages: () -> Unit,
+    onNavigateToUpdates: () -> Unit,
     onNavigateToAttendance: () -> Unit,
     onNavigateToStudyMaterials: () -> Unit
 ) {
@@ -132,14 +133,16 @@ fun InstitutionalRoleDashboardScreen(
                     Triple("Institution structure", "Manage departments, classes and invitations", "network"),
                     Triple("Academic schedules", "Review the institution timetable", "timetable"),
                     Triple("Attendance", "Open attendance records", "attendance"),
-                    Triple("Messages & notices", "Open campus communication", "messages"),
+                    Triple("Messages", "Open campus communication", "messages"),
+                    Triple("Notices & events", "Read institution and class updates", "updates"),
                     Triple("Study materials", "Keep learning resources in a separate area", "materials")
                 )
                 "hod", "department_admin" -> listOf(
                     Triple("Department structure", "Manage your institutional membership and classes", "network"),
                     Triple("Academic schedules", "Review teaching and class schedules", "timetable"),
                     Triple("Attendance", "Open attendance tools", "attendance"),
-                    Triple("Messages & notices", "Coordinate department communication", "messages"),
+                    Triple("Messages", "Coordinate department communication", "messages"),
+                    Triple("Notices & events", "Read department and class updates", "updates"),
                     Triple("Study materials", "Access the learning-resource area", "materials")
                 )
                 "class_teacher" -> listOf(
@@ -147,17 +150,20 @@ fun InstitutionalRoleDashboardScreen(
                     Triple("Class timetable", "Review the academic schedule", "timetable"),
                     Triple("Attendance", "Open attendance tools", "attendance"),
                     Triple("Class messages", "Open campus communication", "messages"),
+                    Triple("Notices & events", "Read updates for your assigned class", "updates"),
                     Triple("Study materials", "Access learning resources separately", "materials")
                 )
                 "faculty" -> listOf(
                     Triple("Teaching schedule", "Review your academic timetable", "timetable"),
                     Triple("Connected classes", "Open your institution workspace", "network"),
-                    Triple("Messages & notices", "Communicate with your campus", "messages"),
+                    Triple("Messages", "Communicate with your campus", "messages"),
+                    Triple("Notices & events", "Read department and class updates", "updates"),
                     Triple("Study materials", "Access learning resources separately", "materials")
                 )
                 else -> listOf(
                     Triple("My timetable", "See your academic schedule", "timetable"),
-                    Triple("Teacher messages & notices", "Open campus communication", "messages"),
+                    Triple("Teacher messages", "Open campus communication", "messages"),
+                    Triple("Notices & events", "Read updates for your department and class", "updates"),
                     Triple("Attendance", "View attendance tools", "attendance"),
                     Triple("Study materials", "Find notes and learning resources separately", "materials"),
                     Triple("Institution details", "View your connected institution", "network")
@@ -172,6 +178,7 @@ fun InstitutionalRoleDashboardScreen(
                             "timetable" -> onNavigateToTimetable()
                             "attendance" -> onNavigateToAttendance()
                             "messages" -> onNavigateToMessages()
+                            "updates" -> onNavigateToUpdates()
                             "materials" -> onNavigateToStudyMaterials()
                         }
                     },
