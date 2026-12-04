@@ -42,3 +42,11 @@ credentials*.json
 
 # Public example configuration files
 !functions/.env.example
+
+# Local Firebase and diagnostic output
+.firebase/
+firebase-debug.log*
+firestore-debug.log*
+ui-debug.log*
+*.log
+.runtimeconfig.json
