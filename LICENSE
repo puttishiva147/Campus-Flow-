@@ -1,21 +1,89 @@
-MIT License
+Campus Flow Source-Available Community Licence (SACL) v1.0
+Copyright (c) 2026 Campus Flow. All rights reserved.
 
-Copyright (c) 2026 Campus Flow contributors
+IMPORTANT: This is a source-available licence, not an OSI-approved open-source
+licence. Read it before using, copying, modifying, or distributing the Software.
 
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
+1. Definitions
 
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
+“Software” means the Campus Flow source code, documentation, and materials
+provided in this repository by the copyright holder.
 
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+“Commercial Use” means any use of the Software or a modified version:
+(a) in a product or service offered for payment, subscription, licence fee,
+    sponsorship, advertising revenue, or other commercial consideration;
+(b) to build, deploy, host, operate, or maintain a campus or institutional
+    application for a third party where the user or provider receives payment
+    or other commercial consideration;
+(c) as part of paid implementation, customisation, consulting, integration,
+    hosting, maintenance, or support services; or
+(d) to provide a hosted or managed service to third parties for business
+    purposes.
+
+“Commercial Licence” means a separate written agreement signed by the
+copyright holder that expressly authorises the relevant Commercial Use.
+
+2. Permitted Community Use
+
+Subject to this Licence, the copyright holder grants you a worldwide,
+non-exclusive, non-transferable, revocable, royalty-free permission to:
+
+(a) view, download, compile, run, and study the Software for personal,
+    educational, research, and evaluation purposes that are not Commercial Use;
+(b) modify the Software for your own non-commercial use; and
+(c) share unmodified or modified copies for non-commercial purposes, provided
+    that each copy includes this Licence and all existing copyright notices.
+
+3. Commercial Use Requires Separate Permission
+
+You may not engage in Commercial Use unless you first obtain a Commercial
+Licence from the copyright holder. No payment, royalty, or commercial right is
+granted by this community Licence. Contact the maintainer through the official
+Campus Flow GitHub repository to request commercial terms.
+
+4. Restrictions
+
+You may not:
+(a) remove or alter copyright, attribution, or licence notices;
+(b) imply that your fork, application, or service is the official Campus Flow
+    release or is endorsed by the copyright holder;
+(c) use the Campus Flow name, logo, or other marks except to identify the
+    unmodified upstream project, without separate written permission; or
+(d) sublicense or claim rights broader than those granted by this Licence.
+
+5. Third-Party Materials
+
+Third-party libraries, assets, services, and trademarks are not necessarily
+covered by this Licence. You are responsible for reviewing and complying with
+their respective terms.
+
+6. Ownership
+
+The Software is licensed, not sold. The copyright holder retains ownership of
+the original Software and all rights not expressly granted in this Licence.
+Contributions are not automatically relicensed; contribution terms must be
+agreed separately.
+
+7. Disclaimer
+
+THE SOFTWARE IS PROVIDED “AS IS”, WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
 IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
+FITNESS FOR A PARTICULAR PURPOSE, AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE FOR ANY CLAIM, DAMAGES, OR OTHER
+LIABILITY ARISING FROM THE SOFTWARE OR ITS USE.
+
+8. Termination
+
+This Licence terminates automatically if you materially breach its terms.
+Upon termination, you must stop using and distributing the Software unless
+the breach is cured or you obtain written permission.
+
+9. Commercial Enquiries
+
+For commercial licensing, open an issue in the official Campus Flow GitHub
+repository with the title “Commercial Licence Enquiry”. Do not post private
+credentials, personal data, or confidential business information in a public
+issue.
+
+This document is a project licence draft and is not legal advice. Obtain
+qualified legal review before public release or commercial enforcement.
