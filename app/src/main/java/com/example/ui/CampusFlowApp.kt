@@ -265,6 +265,9 @@ fun CampusFlowApp(
             composable("mail") {
                 CampusMailScreen(viewModel = viewModel)
             }
+            composable("institutional_network") {
+                InstitutionalNetworkScreen(onNavigateBack = { navController.popBackStack() })
+            }
             composable("admin") {
                 if (isAdmin) {
                     com.example.ui.screens.AdminDashboardScreen(
@@ -314,6 +317,7 @@ fun CampusFlowApp(
                                             "attendance" -> "Attendance"
                                             "planner" -> "Notes & Tasks"
                                             "study_groups" -> "Study Groups"
+                                            "institutional_network" -> "Institutional Network"
                                             else -> ""
                                         }
                                     }
@@ -369,7 +373,7 @@ fun CampusFlowApp(
                                     }
                                 },
                                 navigationIcon = {
-                                    if (currentRoute in listOf("mail", "store", "attendance", "planner", "study_groups") || currentRoute.startsWith("study_group_chat")) {
+                                    if (currentRoute in listOf("mail", "store", "attendance", "planner", "study_groups", "institutional_network") || currentRoute.startsWith("study_group_chat")) {
                                         IconButton(onClick = { navController.popBackStack() }) {
                                             Icon(
                                                 imageVector = Icons.Default.ArrowBack,
@@ -380,6 +384,19 @@ fun CampusFlowApp(
                                     }
                                 },
                                 actions = {
+                                    IconButton(
+                                        onClick = {
+                                            if (currentRoute == "institutional_network") navController.popBackStack()
+                                            else navController.navigate("institutional_network")
+                                        },
+                                        modifier = Modifier.testTag("top_app_bar_institutional_network_button")
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Outlined.AccountBalance,
+                                            contentDescription = "Institutional Network",
+                                            tint = ApplePrimary
+                                        )
+                                    }
                                     IconButton(
                                         onClick = {
                                             if (currentRoute == "study_groups") {
