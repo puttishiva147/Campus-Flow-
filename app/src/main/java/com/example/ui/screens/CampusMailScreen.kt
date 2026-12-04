@@ -477,7 +477,7 @@ fun CampusMailScreen(
 
     // Google OAuth WebView Secure Dialog
     if (showOAuthDialog) {
-        val oAuthClientId = "1048848953955-o1fgt3gjqesg548g69sj0qhn2mq949os.apps.googleusercontent.com"
+        val oAuthClientId = com.example.BuildConfig.GOOGLE_OAUTH_CLIENT_ID
         GoogleOAuthWebView(
             clientId = oAuthClientId,
             onTokenAcquired = { token ->
@@ -829,7 +829,11 @@ fun GoogleOAuthWebView(
                                     return false
                                 }
                             }
-                            loadUrl(authUrl)
+                            if (clientId.isNotBlank()) {
+                                loadUrl(authUrl)
+                            } else {
+                                loadDataWithBaseURL(null, "<html><body style='background:#121212;color:white;font-family:sans-serif;padding:24px'><h3>Google OAuth is not configured</h3><p>Set your own GOOGLE_OAUTH_CLIENT_ID in Gradle properties or the build environment.</p></body></html>", "text/html", "utf-8", null)
+                            }
                         }
                     }
                 )
