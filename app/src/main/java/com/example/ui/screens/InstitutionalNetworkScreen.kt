@@ -24,6 +24,7 @@ fun InstitutionalNetworkScreen(onNavigateBack: () -> Unit) {
     var institutionId by remember { mutableStateOf("") }
     var institutionName by remember { mutableStateOf("") }
     var role by remember { mutableStateOf("") }
+    var departmentOptions by remember { mutableStateOf<List<Pair<String, String>>>(emptyList()) }
     var departmentName by remember { mutableStateOf("") }
     var departmentCode by remember { mutableStateOf("") }
     var recipientEmail by remember { mutableStateOf("") }
@@ -51,6 +52,8 @@ fun InstitutionalNetworkScreen(onNavigateBack: () -> Unit) {
                     institutionName = institution.getString("name") ?: "Institution"
                     role = member.getString("role") ?: "member"
                     departmentId = member.getString("departmentId") ?: ""
+                    val deptSnap = parent.collection("departments").whereEqualTo("status", "active").get().await()
+                    departmentOptions = deptSnap.documents.map { (it.getString("name") ?: "Department") to it.id }
                     status = "Connected: " + institutionName + " (" + role.replace('_', ' ') + ")"
                 }
             } catch (e: Exception) { status = e.localizedMessage ?: "Could not load membership." }
@@ -82,6 +85,11 @@ fun InstitutionalNetworkScreen(onNavigateBack: () -> Unit) {
         } else {
             Text(institutionName, fontSize = 18.sp, fontWeight = FontWeight.SemiBold, color = Color.White)
             Text("Role: " + role.replace('_', ' '), color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text("Departments / branches", fontWeight = FontWeight.SemiBold, color = Color.White)
+            if (departmentOptions.isEmpty()) Text("No departments created yet.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+            departmentOptions.forEach { item ->
+                Text(item.first + "  •  ID: " + item.second, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
+            }
             if (role == "institution_admin") {
                 Text("Add a department / branch", fontWeight = FontWeight.SemiBold, color = Color.White)
                 OutlinedTextField(departmentName, { departmentName = it }, label = { Text("Department name") }, modifier = Modifier.fillMaxWidth())
