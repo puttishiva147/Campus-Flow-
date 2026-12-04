@@ -182,7 +182,7 @@ fun CampusFlowApp(
                 DashboardScreen(
                     viewModel = viewModel,
                     onNavigateToChat = { navController.navigate("chat") },
-                    onNavigateToTimetable = { navController.navigate("timetable") },
+                    onNavigateToTimetable = { navController.navigate("institution_schedule") },
                     onNavigateToExams = { navController.navigate("exams") },
                     onNavigateToAttendance = { navController.navigate("attendance") },
                     onNavigateToMail = { navController.navigate("mail") },
@@ -284,6 +284,9 @@ fun CampusFlowApp(
             composable("institution_study_materials") {
                 InstitutionStudyMaterialsScreen(onNavigateBack = { navController.popBackStack() })
             }
+            composable("institution_schedule") {
+                InstitutionScheduleScreen(onNavigateBack = { navController.popBackStack() })
+            }
             composable("institution_messages") {
                 InstitutionMessagesScreen(onNavigateBack = { navController.popBackStack() })
             }
@@ -342,6 +345,7 @@ fun CampusFlowApp(
                                             "institutional_network" -> "Institutional Network"
                                             "institutional_dashboard" -> "Institution Workspace"
                                             "institution_study_materials" -> "Study Materials"
+                                            "institution_schedule" -> "Institution Timetable"
                                             "institution_messages" -> "Campus Messages"
                                             "institution_updates" -> "Notices & Events"
                                             else -> ""
