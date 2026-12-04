@@ -1,5 +1,7 @@
 package com.example.ui.screens
 
+import com.example.data.getMyInstitutionMembership
+
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -44,19 +46,18 @@ fun InstitutionalNetworkScreen(onNavigateBack: () -> Unit) {
         scope.launch {
             busy = true
             try {
-                val uid = auth.currentUser?.uid ?: error("Sign in first.")
-                val result = db.collectionGroup("members").whereEqualTo("uid", uid).get().await()
-                val member = result.documents.firstOrNull { it.getString("status") == "active" }
+                auth.currentUser ?: error("Sign in first.")
+                val member = getMyInstitutionMembership()
                 if (member == null) {
                     institutionId = ""; institutionName = ""; role = ""
                     status = "No institution connected. Create an institution or join with an invitation token."
                 } else {
-                    val parent = member.reference.parent.parent ?: error("Institution record missing.")
+                    val parent = db.collection("institutions").document(member.institutionId)
                     val institution = parent.get().await()
-                    institutionId = parent.id
-                    institutionName = institution.getString("name") ?: "Institution"
-                    role = member.getString("role") ?: "member"
-                    departmentId = member.getString("departmentId") ?: ""
+                    institutionId = member.institutionId
+                    institutionName = member.institutionName
+                    role = member.role
+                    departmentId = member.departmentId
                     val deptSnap = parent.collection("departments").whereEqualTo("status", "active").get().await()
                     departmentOptions = deptSnap.documents.map { (it.getString("name") ?: "Department") to it.id }
                     status = "Connected: " + institutionName + " (" + role.replace('_', ' ') + ")"
