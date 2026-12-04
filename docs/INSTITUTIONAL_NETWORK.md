@@ -41,7 +41,7 @@ From the repository root, after selecting your own Firebase project:
 firebase deploy --only firestore:rules,functions
 ```
 
-The updated rules and functions must be deployed to the Firebase project used by the app. Class creation and class-teacher invitation are server-side callable operations; the current Android management screen still needs matching class-selection controls before these operations can be used through the app UI. A GitHub commit does not automatically update a deployed Firebase backend. Keep invitation tokens private.
+The updated rules and functions must be deployed to the Firebase project used by the app. Class creation and class-teacher invitation are server-side callable operations; the Android management screen now includes basic class creation and a manual class-ID field for class-teacher invitations; a proper class picker and student class assignment flow are still pending. A GitHub commit does not automatically update a deployed Firebase backend. Keep invitation tokens private.
 
 ## Security model
 - Institution records: institutions/{institutionId}
@@ -54,4 +54,4 @@ The updated rules and functions must be deployed to the Firebase project used by
 - Each institution must operate its own Firebase project, keys, billing, and hosting.
 
 ## Important rollout status
-The backend includes institution creation, department creation, class creation, email-bound single-use invitations, and invitation acceptance. Institution roles are separate from global platform-owner privileges. The Android screen currently supports institution creation, department creation, invitation generation, and joining by token; class-selection controls, role-specific operational dashboards, scoped academic feeds, separate study-material screens, push-notification delivery, end-to-end build/testing, and production Firebase deployment still require implementation and verification. Do not deploy this feature as production-ready until those items and the access rules have been reviewed.
+The backend includes institution creation, department creation, class creation, email-bound single-use invitations, and invitation acceptance. Institution roles are separate from global platform-owner privileges. The Android screen currently supports institution creation, department creation, invitation generation, and joining by token; role-specific operational dashboards, complete scoped academic feeds, separate study-material screens, persistent FCM-token registration and push-notification delivery, end-to-end build/testing, and production Firebase deployment still require implementation and verification. Do not deploy this feature as production-ready until those items and the access rules have been reviewed.
