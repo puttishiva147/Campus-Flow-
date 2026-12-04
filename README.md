@@ -141,19 +141,32 @@ Campus Flow is provided as source code under the MIT License. Features, setup re
 **Campus Flow is developed by EZflexz and shared with the world under the MIT License.**
 
 
-## Institutional Network
+## Institutional Management System
 
-Campus Flow's Institutional Network backend supports separate workspaces for colleges, universities, schools, institutes, and tutorial organisations. Each institution can create its own dynamic departments/branches, assign HODs and department admins, invite faculty and students, and use institution-scoped channels. See [Institutional Network setup guide](docs/INSTITUTIONAL_NETWORK.md).
+Campus Flow is designed as a college and institution management and communication system, not only an attendance tracker. Its institutional model is organised across institution, department, class, teaching staff, and student workflows.
 
-### Roles
-- **Institution Admin:** manages the institution, creates departments, and assigns HODs and department admins.
-- **HOD:** manages their department's communication and can invite faculty/students into that department.
-- **Department Admin:** supports department operations within the assigned department.
-- **Faculty and Student:** access the institution and department they were invited to.
+### Role model
+- **College / Institution Admin:** institution-wide administration of departments, HODs, faculty, students, schedules, notices, events, and institution settings.
+- **HOD:** department-level coordination and administration within the assigned department.
+- **Class Teacher / Mentor:** class-specific coordination, student follow-up, and class communication.
+- **Lecturer / Faculty:** teaching schedules, connected classes, academic updates, communication, and learning resources.
+- **Student:** personal timetable, connected teachers, notices, events, teacher messages, and class learning resources.
+- **Global project maintainer:** maintains the upstream open-source project and is separate from an institution's own admin role.
 
-### Deploy the backend changes
-Every institution must use its own Firebase project. After configuring Firebase CLI for that project, deploy the updated backend with:
+### Communication and learning
+Teacher messages and academic updates are intended to reach the relevant students through institution-configured notifications. Study materials belong in a dedicated learning-resource area, separate from chat and notification feeds. Department and class data must be scoped to the user's active institutional membership.
+
+### Backend and setup status
+The backend currently includes institution creation, department creation, class creation, email-bound single-use invitations, and invitation acceptance. Class-teacher invitations require a class ID in the selected department. HODs can create classes and invite faculty, class teachers, and students only in their own department; only an institution admin can assign HOD, department-admin, or institution-admin roles.
+
+The Android Institutional Network screen currently supports institution creation, department creation, invitation generation, and joining by token. Class-selection controls, role-specific operational dashboards, complete class-scoped messaging and academic feeds, dedicated study-material UI, push-notification delivery, end-to-end build/testing, and production Firebase deployment still require implementation and verification. Do not treat this as production-ready until these items and the deployed Firebase security rules have been reviewed.
+
+Every institution must use its own Firebase project. After selecting and configuring that project, deploy the backend with:
 ```bash
 firebase deploy --only firestore:rules,functions
 ```
-GitHub source changes do not automatically deploy Firebase rules or Cloud Functions. The initial Android Institutional Network screen is connected to app navigation and supports institution creation, department creation, invitations, and joining. End-to-end APK validation, department channel messaging UI, and deployment to the institution's Firebase project remain necessary before production rollout.
+A GitHub commit does not automatically deploy Firebase rules or Cloud Functions. See [Institutional Network setup guide](docs/INSTITUTIONAL_NETWORK.md).
+
+### Licensing and optional institutional services
+The core source remains under the MIT License. The MIT License allows commercial use and does not require payment to EZflexz. Optional services—such as deployment assistance, institution-specific branding, hosting, onboarding, support, and custom integrations—may be offered under a separate service agreement. Such services do not remove the rights granted by the MIT License. See [Campus Flow Licensing](https://campus-flow-licensing.vercel.app/).
+
