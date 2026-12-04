@@ -134,7 +134,7 @@ fun InstitutionUpdatesScreen(onNavigateBack: () -> Unit) {
                             val uid = auth.currentUser?.uid ?: error("Sign in first.")
                             val dept = if (role == "institution_admin") targetDepartment.trim() else departmentId
                             val klass = targetClass.trim()
-                            val data = mutableMapOf<String, Any>(
+                            val data = mutableMapOf<String, Any?>(
                                 "type" to updateType, "title" to title.trim(), "body" to body.trim(),
                                 "authorUid" to uid, "departmentId" to (dept.ifBlank { null }),
                                 "classId" to (klass.ifBlank { null }),
