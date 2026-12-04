@@ -1,84 +1,89 @@
 rules_version = '2';
-
 service cloud.firestore {
   match /databases/{database}/documents {
+    function signedIn() { return request.auth != null; }
+    function institutionMember(i) {
+      return signedIn() &&
+        exists(/databases/$(database)/documents/institutions/$(i)/members/$(request.auth.uid)) &&
+        get(/databases/$(database)/documents/institutions/$(i)/members/$(request.auth.uid)).data.status == "active";
+    }
+    function institutionRole(i, roles) {
+      return institutionMember(i) &&
+        get(/databases/$(database)/documents/institutions/$(i)/members/$(request.auth.uid)).data.role in roles;
+    }
+    function sameDepartment(i, d) {
+      return institutionMember(i) &&
+        get(/databases/$(database)/documents/institutions/$(i)/members/$(request.auth.uid)).data.departmentId == d;
+    }
+    match /institutions/{institutionId} {
+      allow read: if institutionMember(institutionId);
+      allow create, update, delete: if false;
+      match /departments/{departmentId} {
+        allow read: if institutionMember(institutionId);
+        allow create, update, delete: if false;
+      }
+      match /members/{memberUid} {
+        allow read: if institutionRole(institutionId, ["institution_admin"]) ||
+          (signedIn() && request.auth.uid == memberUid) ||
+          (institutionMember(institutionId) &&
+            sameDepartment(institutionId,
+              get(/databases/$(database)/documents/institutions/$(institutionId)/members/$(memberUid)).data.departmentId));
+        allow create, update, delete: if false;
+      }
+      match /announcements/{announcementId} {
+        allow read: if institutionMember(institutionId);
+        allow create, update, delete: if institutionRole(institutionId, ["institution_admin", "hod", "department_admin"]);
+      }
+      match /channels/{channelId}/messages/{messageId} {
+        allow read: if institutionMember(institutionId);
+        allow create: if institutionMember(institutionId) &&
+          request.resource.data.authorUid == request.auth.uid &&
+          request.resource.data.text is string &&
+          request.resource.data.text.size() > 0 &&
+          request.resource.data.text.size() <= 5000;
+        allow update, delete: if institutionRole(institutionId, ["institution_admin"]);
+      }
+    }
+    match /institution_invites/{inviteId} { allow read, write: if false; }
 
-    // Helper functions
-    function isAuthenticated() {
-      return request.auth != null;
-    }
-    
-    function isOwner(userId) {
-      return isAuthenticated() && request.auth.uid == userId;
-    }
-    
-    function isAdmin() {
-      return isAuthenticated() && (
-        request.auth.token.admin == true ||
-        request.auth.token.role == 'admin'
-      );
-    }
+    function isAuthenticated() { return signedIn(); }
+    function isOwner(userId) { return signedIn() && request.auth.uid == userId; }
+    function isAdmin() { return signedIn() && (request.auth.token.admin == true || request.auth.token.role == "admin"); }
 
-    // User Profile Data (Self-escalation strictly blocked)
     match /users/{userId} {
       allow read: if isOwner(userId) || isAdmin();
-      allow create: if (isOwner(userId) && (!request.resource.data.keys().hasAny(['role']) || request.resource.data.role != 'admin') && (!request.resource.data.keys().hasAny(['status']) || request.resource.data.status == 'active')) || isAdmin();
-      allow update: if (isOwner(userId) && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['role', 'status'])) || isAdmin();
+      allow create: if (isOwner(userId) && (!request.resource.data.keys().hasAny(["role"]) || request.resource.data.role != "admin") && (!request.resource.data.keys().hasAny(["status"]) || request.resource.data.status == "active")) || isAdmin();
+      allow update: if (isOwner(userId) && !request.resource.data.diff(resource.data).affectedKeys().hasAny(["role", "status"])) || isAdmin();
       allow delete: if isAdmin();
     }
-
-    // Storage Files Metadata (Scoped per owner)
-    match /users/{userId}/store_files/{fileId} {
-      allow read, write, delete: if isOwner(userId) || isAdmin();
-    }
-
-    // Global / Legacy Storage Files
+    match /users/{userId}/store_files/{fileId} { allow read, write, delete: if isOwner(userId) || isAdmin(); }
     match /storage_files/{fileId} {
-      allow read: if isAuthenticated() && (resource.data.ownerUid == request.auth.uid || isAdmin());
-      allow create: if isAuthenticated() && request.resource.data.ownerUid == request.auth.uid;
-      allow update, delete: if isAuthenticated() && (resource.data.ownerUid == request.auth.uid || isAdmin());
+      allow read: if signedIn() && (resource.data.ownerUid == request.auth.uid || isAdmin());
+      allow create: if signedIn() && request.resource.data.ownerUid == request.auth.uid;
+      allow update, delete: if signedIn() && (resource.data.ownerUid == request.auth.uid || isAdmin());
     }
-
-    // Transactions: Users can submit PENDING transactions, Admin approves
     match /transactions/{txnId} {
-      allow read: if isAuthenticated() && (resource.data.userId == request.auth.uid || isAdmin());
-      allow create: if isAuthenticated() && request.resource.data.userId == request.auth.uid && request.resource.data.status == 'PENDING';
+      allow read: if signedIn() && (resource.data.userId == request.auth.uid || isAdmin());
+      allow create: if signedIn() && request.resource.data.userId == request.auth.uid && request.resource.data.status == "PENDING";
       allow update, delete: if isAdmin();
     }
-
-    // System & Audit Logs (Admin Only)
-    match /audit_logs/{logId} {
-      allow read, write: if isAdmin();
-    }
-
-    match /security_logs/{logId} {
-      allow read, write: if isAdmin();
-    }
-
-    // Admin Managed Content
-    match /announcements/{id} { allow read: if isAuthenticated(); allow write: if isAdmin(); }
-    match /broadcasts/{id} { allow read: if isAuthenticated(); allow write: if isAdmin(); }
-    match /notices/{id} { allow read: if isAuthenticated(); allow write: if isAdmin(); }
-    match /academic_content/{id} { allow read: if isAuthenticated(); allow write: if isAdmin(); }
+    match /audit_logs/{logId} { allow read, write: if isAdmin(); }
+    match /security_logs/{logId} { allow read, write: if isAdmin(); }
+    match /announcements/{id} { allow read: if signedIn(); allow write: if isAdmin(); }
+    match /broadcasts/{id} { allow read: if signedIn(); allow write: if isAdmin(); }
+    match /notices/{id} { allow read: if signedIn(); allow write: if isAdmin(); }
+    match /academic_content/{id} { allow read: if signedIn(); allow write: if isAdmin(); }
     match /admin_notifications/{id} { allow read, write: if isAdmin(); }
-
-    // Complaints: Owner can read/write their complaints, admin can manage all
     match /complaints/{complaintId} {
-      allow read: if isAuthenticated() && (resource.data.userId == request.auth.uid || isAdmin());
-      allow create: if isAuthenticated() && request.resource.data.userId == request.auth.uid;
+      allow read: if signedIn() && (resource.data.userId == request.auth.uid || isAdmin());
+      allow create: if signedIn() && request.resource.data.userId == request.auth.uid;
       allow update, delete: if isAdmin();
     }
-
-    // Privacy-First Academic Tasks (Scoped strictly to individual owner, unauthorized access blocked)
     match /academic_tasks/{taskId} {
-      allow read: if isAuthenticated() && (resource.data.userId == request.auth.uid || isAdmin());
-      allow create: if isAuthenticated() && request.resource.data.userId == request.auth.uid;
-      allow update, delete: if isAuthenticated() && (resource.data.userId == request.auth.uid || isAdmin());
+      allow read: if signedIn() && (resource.data.userId == request.auth.uid || isAdmin());
+      allow create: if signedIn() && request.resource.data.userId == request.auth.uid;
+      allow update, delete: if signedIn() && (resource.data.userId == request.auth.uid || isAdmin());
     }
-
-    // Academic Detection Settings & Permissions (Scoped to owner)
-    match /academic_detection_configs/{userId} {
-      allow read, write, delete: if isOwner(userId) || isAdmin();
-    }
+    match /academic_detection_configs/{userId} { allow read, write, delete: if isOwner(userId) || isAdmin(); }
   }
 }
