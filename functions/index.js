@@ -176,7 +176,7 @@ exports.setUserAdminClaim = functions.https.onCall(async (data, context) => {
   const isCallerAdmin = context.auth.token.admin === true || 
     (await db.collection("users").doc(callerUid).get()).data()?.role === "admin";
 
-  if (!isCallerAdmin && context.auth.token.email !== "puttishiva147@gmail.com") {
+  if (!isCallerAdmin && String(context.auth.token.email || "").toLowerCase() !== String(process.env.CAMPUS_FLOW_OWNER_EMAIL || "").trim().toLowerCase()) {
     throw new functions.https.HttpsError("permission-denied", "Only administrators can grant admin privileges.");
   }
 
