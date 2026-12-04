@@ -23,6 +23,12 @@
 - **Source code:** [GitHub repository](https://github.com/puttishiva147/Campus-Flow-)
 - **Licence and partnership details:** [Campus Flow Licensing](https://campus-flow-licensing.vercel.app/)
 
+## Download the preview APK
+
+[**Download Campus Flow v1.3.6 Preview APK**](https://github.com/puttishiva147/Campus-Flow-/actions/runs/47365986523) — open the successful GitHub Actions run and download the `Campus-Flow-Personal-v1.3.6` file from **Artifacts**.
+
+This is a **debug/preview build**, not a production-signed release. Android may show a debug-app warning, and this build is intended for testing. A permanent public APK download will be added to the official download page when the release package is published.
+
 ## About Campus Flow
 
 Campus Flow is shared with the global developer community as an open-source project. Developers, students, institutions, and organisations can inspect the code, learn from it, adapt it, and build their own versions in accordance with the MIT License.
