@@ -3310,7 +3310,7 @@ class CampusFlowViewModel(application: Application) : AndroidViewModel(applicati
 
             // Bootstrap the designated owner account through the callable Cloud Function.
             // The backend independently checks the verified email before issuing admin claims.
-            if (normalizedEmail == "puttishiva147@gmail.com" && firebaseUser.isEmailVerified) {
+            if (firebaseUser.isEmailVerified) {
                 try {
                     com.google.firebase.functions.FirebaseFunctions.getInstance()
                         .getHttpsCallable("bootstrapCampusFlowOwner")
