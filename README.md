@@ -10,17 +10,20 @@ Campus Flow is a source-available Android application for campus life, student w
 - Build and customise your own non-commercial version.
 - Configure your own Firebase project, Google OAuth client, API keys, and hosting.
 - Keep your deployment and data entirely within infrastructure that you control.
-- Request a separate commercial licence before selling, hosting, or implementing Campus Flow for a paying college or client.
+- You may offer commercial customisation, hosting, implementation, and support services under the MIT License, subject to third-party terms and applicable law.
 
 ## Licence
 
-Campus Flow is provided under the **Campus Flow Source-Available Community Licence (SACL) v1.0** in the `LICENSE` file.
+Campus Flow is licensed under the **MIT License** in the `LICENSE` file.
 
-Non-commercial personal, educational, research, and evaluation use is permitted under that licence. **Commercial use requires a separate written commercial licence from the copyright holder.**
+You may use, study, modify, customise, distribute, sublicense, and sell copies
+or services based on the software, including closed-source forks, provided you
+retain the copyright and licence notice. You do not need to pay Campus Flow or
+request permission merely to use or commercially adapt the MIT-licensed code.
 
-This is a source-available licence, not an OSI-approved open-source licence. Do not describe the project as OSI-approved open source.
-
-The licence does not grant rights to the Campus Flow name, logo, or other trademarks. Do not present a fork as the official Campus Flow release or imply endorsement.
+The MIT License does not grant rights to the Campus Flow name, logo, or other
+trademarks. Do not imply that a fork is the official Campus Flow release or is
+endorsed by the upstream project.
 
 ## Independent deployment — no upstream infrastructure
 
