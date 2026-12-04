@@ -26,7 +26,7 @@
 ## Download the preview APK
 
 <details>
-<summary><strong>Campus Flow v1.3.7 — Preview build (version code 18)</strong></summary>
+<summary><strong>Campus Flow v1.3.8 — Preview build (version code 19)</strong></summary>
 
 - [**Download the latest preview APKs from GitHub Releases**](https://github.com/puttishiva147/Campus-Flow-/releases/tag/preview)
 - [View the latest GitHub Actions build and build logs](https://github.com/puttishiva147/Campus-Flow-/actions/workflows/main.yml)
@@ -39,7 +39,7 @@ The GitHub preview release is a public APK download. It is separate from the app
 
 ## About Campus Flow
 
-**Campus Flow v1.3.7 (version code 18)** is an open-source Android campus companion developed by **EZflexz**. The Android application ID is `com.ezflexz.campusflow`. This repository is the official source for the project; preview APKs are distributed separately through GitHub Releases.
+**Campus Flow v1.3.8 (version code 19)** is an open-source Android campus companion developed by **EZflexz**. The Android application ID is `com.ezflexz.campusflow`. This repository is the official source for the project; preview APKs are distributed separately through GitHub Releases.
 
 Campus Flow is shared with the global developer community as an open-source project. Developers, students, institutions, and organisations can inspect the code, learn from it, adapt it, and build their own versions in accordance with the MIT License.
 
