@@ -146,4 +146,4 @@ Every institution must use its own Firebase project. After configuring Firebase 
 ```bash
 firebase deploy --only firestore:rules,functions
 ```
-GitHub source changes do not automatically deploy Firebase rules or Cloud Functions. The Android Institutional Network screens and end-to-end APK validation are still required before this backend can be treated as a complete production feature.
+GitHub source changes do not automatically deploy Firebase rules or Cloud Functions. The initial Android Institutional Network screen is connected to app navigation and supports institution creation, department creation, invitations, and joining. End-to-end APK validation, department channel messaging UI, and deployment to the institution's Firebase project remain necessary before production rollout.
