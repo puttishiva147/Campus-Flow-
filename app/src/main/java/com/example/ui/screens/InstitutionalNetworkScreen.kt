@@ -136,7 +136,7 @@ fun InstitutionalNetworkScreen(onNavigateBack: () -> Unit) {
                 OutlinedTextField(recipientEmail, { recipientEmail = it }, label = { Text("Recipient email") }, modifier = Modifier.fillMaxWidth())
                 OutlinedTextField(recipientRole, { recipientRole = it.lowercase() }, label = { Text("Role: hod, department_admin, faculty, class_teacher, student") }, modifier = Modifier.fillMaxWidth())
                 OutlinedTextField(departmentId, { departmentId = it }, label = { Text("Department ID (required for department roles)") }, modifier = Modifier.fillMaxWidth())
-                OutlinedTextField(classId, { classId = it }, label = { Text("Class ID (required for class_teacher)") }, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(classId, { classId = it }, label = { Text("Class ID (required for class_teacher and student)") }, modifier = Modifier.fillMaxWidth())
                 Button(enabled = !busy && recipientEmail.contains("@"), onClick = {
                     scope.launch {
                         busy = true
