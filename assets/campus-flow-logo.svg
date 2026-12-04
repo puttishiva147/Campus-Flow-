@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="380" height="100" viewBox="0 0 380 100" role="img" aria-labelledby="title desc">
+  <title id="title">Campus Flow</title>
+  <desc id="desc">Official Campus Flow geometric C and forward-flow mark with wordmark.</desc>
+  <g fill="#FFFFFF">
+    <path d="M72 20 L28 20 L14 50 L28 80 L56 80 L44 68 L28 68 L22 50 L28 32 L60 32 Z"/>
+    <path d="M44 36 L70 36 L84 50 L70 64 L44 64 L58 50 Z"/>
+    <text x="108" y="66" font-family="Arial, Helvetica, sans-serif" font-size="43" font-weight="600" letter-spacing="-1.2">Campus Flow</text>
+  </g>
+</svg>
