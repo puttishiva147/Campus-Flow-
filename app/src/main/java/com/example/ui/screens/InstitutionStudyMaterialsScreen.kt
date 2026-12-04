@@ -76,7 +76,7 @@ fun InstitutionStudyMaterialsScreen(onNavigateBack: () -> Unit) {
                 } else if (role in listOf("hod", "department_admin", "faculty")) {
                     if (departmentId.isNotBlank()) add(collection.whereEqualTo("departmentId", departmentId).get().await())
                 } else if (classId.isNotBlank()) {
-                    add(collection.whereEqualTo("classId", classId).get().await())
+                    add(collection.whereEqualTo("departmentId", departmentId).whereEqualTo("classId", classId).get().await())
                 }
                 items = docs.values.map { doc ->
                     StudyMaterialItem(
