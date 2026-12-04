@@ -67,7 +67,7 @@
     "transactions": {
       "$uid": {
         ".read": "auth != null && (auth.uid === $uid || auth.token.admin == true)",
-        ".write": "auth != null && (auth.uid === $uid || auth.token.admin == true)"
+        ".write": "auth != null && auth.token.admin == true"
       }
     },
     "admins": {
@@ -89,9 +89,8 @@
       }
     },
     "groups": {
-      ".read": "auth != null",
       "$groupId": {
-        ".read": "auth != null",
+        ".read": "auth != null && (root.child('groupMembers').child($groupId).child(auth.uid).exists() || data.child('creatorId').val() === auth.uid || auth.token.admin == true)",
         ".write": "auth != null && ((!data.exists() && newData.child('creatorId').val() === auth.uid) || data.child('creatorId').val() === auth.uid || auth.token.admin == true)"
       }
     },
