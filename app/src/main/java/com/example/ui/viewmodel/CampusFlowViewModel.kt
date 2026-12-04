@@ -576,15 +576,7 @@ class CampusFlowViewModel(application: Application) : AndroidViewModel(applicati
             prefs.edit().remove(key).apply()
         }
         setupNetworkCallback()
-        if (com.example.BuildConfig.IS_PERSONAL_EDITION) {
-            viewModelScope.launch(Dispatchers.IO) {
-                try {
-                    repository.seedPersonalTimetableIfEmpty()
-                } catch (e: Exception) {
-                    Log.e("CampusFlowVM", "Personal timetable seed failed", e)
-                }
-            }
-        }
+        // Personal timetable data is never seeded into distributable builds.
         viewModelScope.launch {
             userPreferencesRepository.communicationStyleFlow.collect { style ->
                 _communicationStyle.value = style
