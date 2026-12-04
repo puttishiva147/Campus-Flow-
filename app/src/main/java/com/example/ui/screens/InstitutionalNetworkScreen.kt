@@ -32,6 +32,9 @@ fun InstitutionalNetworkScreen(onNavigateBack: () -> Unit) {
     var recipientEmail by remember { mutableStateOf("") }
     var recipientRole by remember { mutableStateOf("student") }
     var departmentId by remember { mutableStateOf("") }
+    var className by remember { mutableStateOf("") }
+    var classSection by remember { mutableStateOf("") }
+    var classId by remember { mutableStateOf("") }
     var inviteToken by remember { mutableStateOf("") }
     var joinToken by remember { mutableStateOf("") }
     var status by remember { mutableStateOf("Loading institutional membership…") }
@@ -108,15 +111,36 @@ fun InstitutionalNetworkScreen(onNavigateBack: () -> Unit) {
                 }) { Text("Add Department") }
             }
             if (role == "institution_admin" || role == "hod") {
+                Text("Create a class", fontWeight = FontWeight.SemiBold, color = Color.White)
+                OutlinedTextField(className, { className = it }, label = { Text("Class / year / section name") }, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(classSection, { classSection = it }, label = { Text("Section (optional)") }, modifier = Modifier.fillMaxWidth())
+                Button(enabled = !busy && departmentId.isNotBlank() && className.trim().length >= 2, onClick = {
+                    scope.launch {
+                        busy = true
+                        try {
+                            val result = functions.getHttpsCallable("createInstitutionClass").call(mapOf("institutionId" to institutionId, "departmentId" to departmentId.trim(), "name" to className.trim(), "section" to classSection.trim())).await()
+                            val data = result.data as? Map<*, *>
+                            classId = data?.get("classId")?.toString() ?: ""
+                            status = if (classId.isNotBlank()) "Class created. Use its ID for class-teacher assignment." else "Class created."
+                            className = ""; classSection = ""
+                        } catch (e: Exception) { status = e.localizedMessage ?: "Could not create class." }
+                        busy = false
+                    }
+                }) { Text("Create Class") }
+                if (classId.isNotBlank()) {
+                    Text("New class ID: $classId", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    SelectionContainer { Text(classId, color = Color.White, fontWeight = FontWeight.Bold) }
+                }
                 Text("Invite a member", fontWeight = FontWeight.SemiBold, color = Color.White)
                 OutlinedTextField(recipientEmail, { recipientEmail = it }, label = { Text("Recipient email") }, modifier = Modifier.fillMaxWidth())
-                OutlinedTextField(recipientRole, { recipientRole = it.lowercase() }, label = { Text("Role: hod, department_admin, faculty, student") }, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(recipientRole, { recipientRole = it.lowercase() }, label = { Text("Role: hod, department_admin, faculty, class_teacher, student") }, modifier = Modifier.fillMaxWidth())
                 OutlinedTextField(departmentId, { departmentId = it }, label = { Text("Department ID (required for department roles)") }, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(classId, { classId = it }, label = { Text("Class ID (required for class_teacher)") }, modifier = Modifier.fillMaxWidth())
                 Button(enabled = !busy && recipientEmail.contains("@"), onClick = {
                     scope.launch {
                         busy = true
                         try {
-                            val res = functions.getHttpsCallable("createInstitutionInvite").call(mapOf("institutionId" to institutionId, "departmentId" to departmentId.trim(), "email" to recipientEmail.trim(), "role" to recipientRole.trim())).await()
+                            val res = functions.getHttpsCallable("createInstitutionInvite").call(mapOf("institutionId" to institutionId, "departmentId" to departmentId.trim(), "classId" to classId.trim(), "email" to recipientEmail.trim(), "role" to recipientRole.trim())).await()
                             val data = res.data as? Map<*, *>
                             inviteToken = data?.get("inviteToken")?.toString() ?: ""
                             status = "Invitation created. Share the token privately."
