@@ -1,0 +1,53 @@
+name: One-time cleanup of legacy Actions and APK release
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - '.github/workflows/cleanup-legacy-history.yml'
+  workflow_dispatch:
+
+permissions:
+  actions: write
+  contents: write
+
+jobs:
+  cleanup:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Remove old Actions runs and artifacts, preserve the latest APK build
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          KEEP_APK_RUN: "47365986501"
+          OLD_RELEASE_TAG: "campus-flow-nav-2ffe4d3"
+        run: |
+          set -euo pipefail
+
+          echo "Removing old workflow artifacts, except artifacts from the latest APK build..."
+          artifacts="$(gh api --paginate --slurp "repos/$REPO/actions/artifacts?per_page=100")"
+          while IFS= read -r artifact_id; do
+            [ -z "$artifact_id" ] && continue
+            gh api -X DELETE "repos/$REPO/actions/artifacts/$artifact_id"
+            echo "Deleted artifact $artifact_id"
+          done < <(printf '%s' "$artifacts" | jq -r --argjson keep "$KEEP_APK_RUN" '.[][] | select(.workflow_run.id != $keep) | .id')
+
+          echo "Removing old workflow run history, preserving this cleanup run and the latest APK build..."
+          runs="$(gh api --paginate --slurp "repos/$REPO/actions/runs?per_page=100")"
+          while IFS= read -r run_id; do
+            [ -z "$run_id" ] && continue
+            gh api -X DELETE "repos/$REPO/actions/runs/$run_id"
+            echo "Deleted workflow run $run_id"
+          done < <(printf '%s' "$runs" | jq -r --argjson keep "$KEEP_APK_RUN" --argjson current "$GITHUB_RUN_ID" '.[][] | select(.id != $keep and .id != $current) | .id')
+
+          echo "Removing the obsolete debug APK release and its tag..."
+          releases="$(gh api --paginate --slurp "repos/$REPO/releases?per_page=100")"
+          while IFS= read -r release_id; do
+            [ -z "$release_id" ] && continue
+            gh api -X DELETE "repos/$REPO/releases/$release_id"
+            echo "Deleted release $release_id"
+          done < <(printf '%s' "$releases" | jq -r --arg tag "$OLD_RELEASE_TAG" '.[][] | select(.tag_name == $tag) | .id')
+
+          gh api -X DELETE "repos/$REPO/git/refs/tags/$OLD_RELEASE_TAG" || echo "Old release tag was already absent."
+          echo "Legacy Actions/release cleanup completed."
