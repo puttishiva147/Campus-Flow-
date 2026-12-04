@@ -39,3 +39,6 @@ credentials*.json
 *.db
 *.apk
 *.aab
+
+# Public example configuration files
+!functions/.env.example
