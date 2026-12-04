@@ -25,7 +25,7 @@
 
 ## Download the preview APK
 
-[**Download Campus Flow v1.3.6 Preview APK**](https://github.com/puttishiva147/Campus-Flow-/actions/runs/47365986523) — open the successful GitHub Actions run and download the `Campus-Flow-Personal-v1.3.6` file from **Artifacts**.
+[**Download Campus Flow v1.3.6 Preview APK**](https://github.com/puttishiva147/Campus-Flow-/actions/runs/47365986501) — open the successful GitHub Actions run and download the `Campus-Flow-Personal-v1.3.6` file from **Artifacts**.
 
 This is a **debug/preview build**, not a production-signed release. Android may show a debug-app warning, and this build is intended for testing. A permanent public APK download will be added to the official download page when the release package is published.
 
