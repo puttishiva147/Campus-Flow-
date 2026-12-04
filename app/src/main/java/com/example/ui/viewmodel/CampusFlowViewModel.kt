@@ -4097,7 +4097,7 @@ Avoid repetitive stock phrases and generic introductions. Prefer useful answers 
     }
 
     // --- Share App State & Actions ---
-    private val defaultOfficialSharedUrl = "https://github.com/puttishiva147/Campus-Flow-/releases/latest"
+    private val defaultOfficialSharedUrl = "https://github.com/puttishiva147/Campus-Flow-/releases/tag/preview"
 
     private fun sanitizeDownloadUrl(url: String?): String {
         if (url.isNullOrBlank() || url.contains("campusflow.app") || !url.startsWith("http")) {
@@ -4190,8 +4190,8 @@ Avoid repetitive stock phrases and generic introductions. Prefer useful answers 
     // --- UNIVERSAL APK & APP UPDATE ENGINE ----
     // ==========================================
 
-    val currentAppVersionName: String = "1.2.0"
-    val currentAppVersionCode: Int = 3
+    val currentAppVersionName: String = com.example.BuildConfig.VERSION_NAME
+    val currentAppVersionCode: Int = com.example.BuildConfig.VERSION_CODE
 
     private val _latestAppRelease = MutableStateFlow<AppReleaseUpdate?>(
         run {
