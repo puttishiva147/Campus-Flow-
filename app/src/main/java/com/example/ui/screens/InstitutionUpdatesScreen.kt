@@ -136,10 +136,10 @@ fun InstitutionUpdatesScreen(onNavigateBack: () -> Unit) {
                             val klass = targetClass.trim()
                             val data = mutableMapOf<String, Any>(
                                 "type" to updateType, "title" to title.trim(), "body" to body.trim(),
-                                "authorUid" to uid, "createdAt" to com.google.firebase.firestore.FieldValue.serverTimestamp()
+                                "authorUid" to uid, "departmentId" to (dept.ifBlank { null }),
+                                "classId" to (klass.ifBlank { null }),
+                                "createdAt" to com.google.firebase.firestore.FieldValue.serverTimestamp()
                             )
-                            if (dept.isNotBlank()) data["departmentId"] = dept
-                            if (klass.isNotBlank()) data["classId"] = klass
                             if (eventDate.isNotBlank() && updateType == "event") data["eventDate"] = eventDate.trim()
                             db.collection("institutions").document(institutionId).collection("announcements").add(data).await()
                             title = ""; body = ""; eventDate = ""; targetDepartment = ""; targetClass = ""; showCreate = false
