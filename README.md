@@ -1,8 +1,19 @@
 # Campus Flow
 
-**One campus. One connected experience.**
+<p align="center">
+  <img src="assets/campus-flow-logo.svg" alt="Official Campus Flow logo" width="360">
+</p>
 
-Campus Flow is an **open-source Android application** built to bring campus life, student workflows, communication, and academic organisation into one connected experience.
+<p align="center">
+  <strong>One campus. One connected experience.</strong><br>
+  Open-source Android application for campus life, student workflows, communication, and academic organisation.
+</p>
+
+<p align="center">
+  <a href="https://github.com/puttishiva147/Campus-Flow-"><img src="https://img.shields.io/badge/Source-Open%20Source-informational?style=flat-square" alt="Open source"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-green?style=flat-square" alt="MIT License"></a>
+  <a href="https://campus-flow-licensing.vercel.app/"><img src="https://img.shields.io/badge/Licensing-View%20Plans-blue?style=flat-square" alt="Licensing and plans"></a>
+</p>
 
 > **Created by EZflexz** — Campus Flow is a product developed under the EZflexz company.
 
@@ -38,7 +49,7 @@ You do **not** need to pay EZflexz or request separate commercial permission to 
 
 For additional licensing information, partnership options, and other plans or details, visit:
 
-**[https://campus-flow-licensing.vercel.app/](https://campus-flow-licensing.vercel.app/)**
+**[Campus Flow — Licensing, Plans & Partnerships](https://campus-flow-licensing.vercel.app/)**
 
 The MIT License does not grant rights to the Campus Flow or EZflexz names, logos, or other trademarks. Do not imply that a fork is the official Campus Flow release or is endorsed by EZflexz.
 
@@ -58,11 +69,11 @@ Campus Flow does not provide a shared backend for forks. EZflexz's or the upstre
 Every developer or institution must:
 
 1. Create and own a separate Firebase project.
-2. Register their own Android application ID and download their own google-services.json into app/google-services.json.
-3. Copy firebase-applet-config.example.json to firebase-applet-config.json and replace every placeholder with their own Firebase values if their build tooling requires it.
+2. Register their own Android application ID and download their own `google-services.json` into `app/google-services.json`.
+3. Copy `firebase-applet-config.example.json` to `firebase-applet-config.json` and replace every placeholder with their own Firebase values if their build tooling requires it.
 4. Deploy the Firebase Realtime Database, Firestore, Storage rules, and Cloud Functions to their own project after reviewing them.
-5. Set their own CAMPUS_FLOW_OWNER_EMAIL and, if using the Gemini Cloud Function, their own server-side GEMINI_API_KEY in functions/.env.
-6. Configure their own Google OAuth client ID through the GOOGLE_OAUTH_CLIENT_ID Gradle property or environment variable.
+5. Set their own `CAMPUS_FLOW_OWNER_EMAIL` and, if using the Gemini Cloud Function, their own server-side `GEMINI_API_KEY` in `functions/.env`.
+6. Configure their own Google OAuth client ID through the `GOOGLE_OAUTH_CLIENT_ID` Gradle property or environment variable.
 7. Use their own Android release signing key and credentials.
 
 No upstream credentials or shared services are supplied. Never copy another developer's Firebase configuration, OAuth credentials, API keys, or signing key.
@@ -78,16 +89,16 @@ Requirements:
 
 Open the project in Android Studio, sync Gradle, configure your own Firebase and OAuth values, review the security rules, and build the required variant.
 
-For Google OAuth, set GOOGLE_OAUTH_CLIENT_ID in your environment or Gradle user properties. Do not commit local credentials or private configuration files.
+For Google OAuth, set `GOOGLE_OAUTH_CLIENT_ID` in your environment or Gradle user properties. Do not commit local credentials or private configuration files.
 
-Release signing requires your own keystore and the environment variables KEYSTORE_PATH, STORE_PASSWORD, KEY_ALIAS, and KEY_PASSWORD. Never reuse another developer's signing key.
+Release signing requires your own keystore and the environment variables `KEYSTORE_PATH`, `STORE_PASSWORD`, `KEY_ALIAS`, and `KEY_PASSWORD`. Never reuse another developer's signing key.
 
 ## Security and privacy
 
-- Keep .env, .env.* (except committed example templates), Firebase config files, OAuth secrets, service-account files, signing keys, local properties, debug logs, and generated APKs out of Git.
+- Keep `.env`, `.env.*` (except committed example templates), Firebase config files, OAuth secrets, service-account files, signing keys, local properties, debug logs, and generated APKs out of Git.
 - Firebase Android API keys and project identifiers are client configuration, not substitutes for Firebase Security Rules. Restrict API keys where appropriate and secure every database and storage rule.
 - Never place Gemini or other server-side API keys in Android code, resources, or BuildConfig.
-- Before a public release, audit every branch, tag, release, workflow artifact, and the complete Git history. Removing a file from the latest commit does not erase it from older commits.
+- Before a public release, audit every branch, tag, release, workflow artifact, and the complete Git history. Removing a file from a later commit does not erase it from older commits.
 - See [SECURITY.md](SECURITY.md) for responsible vulnerability reporting.
 
 ### Gmail OAuth warning
