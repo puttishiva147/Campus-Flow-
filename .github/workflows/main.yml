@@ -1,5 +1,4 @@
 name: Build Campus Flow APK (Single App)
-# Fresh export run: APK artifact is retained for direct retrieval.
 
 on:
   workflow_dispatch:
@@ -62,7 +61,7 @@ jobs:
           name: Campus-Flow-Personal-v1.3.6
           path: app/build/outputs/apk/personal/debug/app-personal-debug.apk
           if-no-files-found: error
-          retention-days: 30
+          retention-days: 7
 
       - name: Upload public Campus Flow APK
         uses: actions/upload-artifact@v4
@@ -70,4 +69,4 @@ jobs:
           name: Campus-Flow-Public-v1.3.6
           path: app/build/outputs/apk/public/debug/app-public-debug.apk
           if-no-files-found: error
-          retention-days: 30
+          retention-days: 7
