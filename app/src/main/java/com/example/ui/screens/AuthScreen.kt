@@ -136,7 +136,7 @@ fun AuthScreen(
     val scope = rememberCoroutineScope()
     val legacyGoogleClient = remember(context) {
         val options = GoogleSignInOptions.Builder(GoogleSignInOptions.DEFAULT_SIGN_IN)
-            .requestIdToken(context.getString(com.example.R.string.default_web_client_id))
+            .requestIdToken(com.example.BuildConfig.GOOGLE_OAUTH_CLIENT_ID)
             .requestEmail()
             .build()
         GoogleSignIn.getClient(context, options)
