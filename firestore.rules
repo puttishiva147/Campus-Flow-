@@ -15,11 +15,25 @@ service cloud.firestore {
       return institutionMember(i) &&
         get(/databases/$(database)/documents/institutions/$(i)/members/$(request.auth.uid)).data.departmentId == d;
     }
+    function sameClass(i, c) {
+      return institutionMember(i) &&
+        get(/databases/$(database)/documents/institutions/$(i)/members/$(request.auth.uid)).data.classId == c;
+    }
+    function canReadScopedItem(i, item) {
+      return institutionRole(i, ["institution_admin"]) ||
+        (!("departmentId" in item) && !("classId" in item)) ||
+        (("departmentId" in item) && sameDepartment(i, item.departmentId) &&
+          (!("classId" in item) || sameClass(i, item.classId)));
+    }
     match /institutions/{institutionId} {
       allow read: if institutionMember(institutionId);
       allow create, update, delete: if false;
       match /departments/{departmentId} {
         allow read: if institutionMember(institutionId);
+        allow create, update, delete: if false;
+      }
+      match /classes/{classId} {
+        allow read: if institutionRole(institutionId, ["institution_admin"]) || sameDepartment(institutionId, resource.data.departmentId);
         allow create, update, delete: if false;
       }
       match /members/{memberUid} {
@@ -33,6 +47,14 @@ service cloud.firestore {
       match /announcements/{announcementId} {
         allow read: if institutionMember(institutionId);
         allow create, update, delete: if institutionRole(institutionId, ["institution_admin", "hod", "department_admin"]);
+      }
+      match /studyMaterials/{materialId} {
+        allow read: if institutionMember(institutionId) && canReadScopedItem(institutionId, resource.data);
+        allow create: if institutionRole(institutionId, ["institution_admin", "hod", "department_admin", "faculty"]) &&
+          canReadScopedItem(institutionId, request.resource.data) &&
+          request.resource.data.authorUid == request.auth.uid;
+        allow update, delete: if institutionRole(institutionId, ["institution_admin", "hod", "department_admin", "faculty"]) &&
+          resource.data.authorUid == request.auth.uid && canReadScopedItem(institutionId, resource.data);
       }
       match /channels/{channelId}/messages/{messageId} {
         allow read: if institutionMember(institutionId);
