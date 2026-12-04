@@ -47,7 +47,7 @@ jobs:
             [ -z "$release_id" ] && continue
             gh api -X DELETE "repos/$REPO/releases/$release_id"
             echo "Deleted release $release_id"
-          done < <(printf '%s' "$releases" | jq -r --arg tag "$OLD_RELEASE_TAG" '.[][] | select(.tag_name == $tag) | .id')
+          done < <(printf '%s' "$releases" | jq -r --arg tag "$OLD_RELEASE_TAG" '.[] | .[] | select(.tag_name == $tag) | .id')
 
           gh api -X DELETE "repos/$REPO/git/refs/tags/$OLD_RELEASE_TAG" || echo "Old release tag was already absent."
           echo "Legacy Actions/release cleanup completed."
