@@ -33,14 +33,22 @@ service cloud.firestore {
         (viewer.departmentId == target.departmentId &&
           (viewer.role in ["hod", "department_admin", "faculty"] || (viewer.role == "class_teacher" && viewer.classId == target.classId)));
     }
+    function validInstitutionScope(i, item) {
+      return !("classId" in item) || item.classId == null ||
+        (("departmentId" in item) && item.departmentId is string &&
+          exists(/databases/$(database)/documents/institutions/$(i)/classes/$(item.classId)) &&
+          get(/databases/$(database)/documents/institutions/$(i)/classes/$(item.classId)).data.departmentId == item.departmentId);
+    }
     function canWriteScopedItem(i, item) {
       let viewer = get(/databases/$(database)/documents/institutions/$(i)/members/$(request.auth.uid)).data;
-      return viewer.role == "institution_admin" ||
+      return validInstitutionScope(i, item) && (
+        viewer.role == "institution_admin" ||
         (viewer.role in ["hod", "department_admin", "faculty"] &&
           ("departmentId" in item) && viewer.departmentId == item.departmentId) ||
         (viewer.role == "class_teacher" &&
           ("departmentId" in item) && viewer.departmentId == item.departmentId &&
-          ("classId" in item) && viewer.classId == item.classId);
+          ("classId" in item) && viewer.classId == item.classId)
+      );
     }
     match /institutions/{institutionId} {
       allow read: if institutionMember(institutionId);
