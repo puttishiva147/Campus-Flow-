@@ -90,7 +90,7 @@ fun InstitutionUpdatesScreen(onNavigateBack: () -> Unit) {
             IconButton(onClick = onNavigateBack) { Icon(Icons.Outlined.ArrowBack, null, tint = Color.White) }
             IconButton(onClick = { load() }) { Icon(Icons.Outlined.Refresh, null, tint = Color.White) }
         }
-        if (role in listOf("institution_admin", "hod", "department_admin")) {
+        if (role in listOf("institution_admin", "hod", "department_admin", "faculty", "class_teacher")) {
             OutlinedButton(onClick = { showCreate = true }) { Icon(Icons.Outlined.Add, null); Spacer(Modifier.width(6.dp)); Text("Publish Update") }
         }
         if (loading) LinearProgressIndicator(Modifier.fillMaxWidth())
@@ -123,7 +123,8 @@ fun InstitutionUpdatesScreen(onNavigateBack: () -> Unit) {
                     OutlinedTextField(body, { body = it }, label = { Text("Details") }, minLines = 3)
                     if (updateType == "event") OutlinedTextField(eventDate, { eventDate = it }, label = { Text("Event date / time") })
                     if (role == "institution_admin") OutlinedTextField(targetDepartment, { targetDepartment = it }, label = { Text("Department ID (blank = institution-wide)") })
-                    if (role == "institution_admin" || role == "hod" || role == "department_admin") OutlinedTextField(targetClass, { targetClass = it }, label = { Text("Class ID (optional)") })
+                    if (role in listOf("institution_admin", "hod", "department_admin", "faculty")) OutlinedTextField(targetClass, { targetClass = it }, label = { Text("Class ID (optional)") })
+                    if (role == "class_teacher") Text("This update will be shared with your assigned class: $classId", color = Color.LightGray, fontSize = 11.sp)
                 }
             },
             confirmButton = {
@@ -133,7 +134,7 @@ fun InstitutionUpdatesScreen(onNavigateBack: () -> Unit) {
                         try {
                             val uid = auth.currentUser?.uid ?: error("Sign in first.")
                             val dept = if (role == "institution_admin") targetDepartment.trim() else departmentId
-                            val klass = targetClass.trim()
+                            val klass = if (role == "class_teacher") classId else targetClass.trim()
                             val data = mutableMapOf<String, Any?>(
                                 "type" to updateType, "title" to title.trim(), "body" to body.trim(),
                                 "authorUid" to uid, "departmentId" to (dept.ifBlank { null }),
