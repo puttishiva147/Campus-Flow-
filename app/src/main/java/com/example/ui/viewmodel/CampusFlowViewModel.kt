@@ -2958,7 +2958,7 @@ Avoid repetitive stock phrases and generic introductions. Prefer useful answers 
                 if (_isFirebaseInitialized.value) {
                     val rtdb = com.google.firebase.database.FirebaseDatabase.getInstance().reference
                     // Remove any legacy record that may have contained a plaintext access token.
-                    rtdb.child("connected_gmails").child(safeEmail).removeValue().await()
+                    runCatching { rtdb.child("connected_gmails").child(safeEmail).removeValue().await() }
                     rtdb.child("users").child(uid).child("linkedGmail").setValue(resolvedEmail).await()
                     rtdb.child("users").child(uid).child("profile").child("linkedGmail").setValue(resolvedEmail).await()
                 }
