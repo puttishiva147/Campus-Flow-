@@ -1,5 +1,7 @@
 package com.example.ui.screens
 
+import com.example.data.getMyInstitutionMembership
+
 import android.content.Intent
 import android.net.Uri
 import androidx.compose.foundation.background
@@ -46,15 +48,13 @@ fun InstitutionStudyMaterialsScreen(onNavigateBack: () -> Unit) {
         scope.launch {
             loading = true
             try {
-                val uid = auth.currentUser?.uid ?: error("Sign in to access study materials.")
-                val membership = db.collectionGroup("members").whereEqualTo("uid", uid).get().await()
-                    .documents.firstOrNull { it.getString("status") == "active" }
-                    ?: error("No active institution membership found.")
-                val institutionRef = membership.reference.parent.parent ?: error("Institution record unavailable.")
-                institutionId = institutionRef.id
-                role = membership.getString("role") ?: "student"
-                val departmentId = membership.getString("departmentId").orEmpty()
-                val classId = membership.getString("classId").orEmpty()
+                auth.currentUser ?: error("Sign in to access study materials.")
+                val membership = getMyInstitutionMembership() ?: error("No active institution membership found.")
+                val institutionRef = db.collection("institutions").document(membership.institutionId)
+                institutionId = membership.institutionId
+                role = membership.role
+                val departmentId = membership.departmentId
+                val classId = membership.classId
                 val collection = institutionRef.collection("studyMaterials")
                 val docs = linkedMapOf<String, com.google.firebase.firestore.DocumentSnapshot>()
                 fun add(result: com.google.firebase.firestore.QuerySnapshot) {
