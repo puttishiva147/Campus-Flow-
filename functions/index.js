@@ -450,3 +450,39 @@ exports.onInstitutionMessageCreated = functions.firestore
     return null;
   });
 
+
+exports.createInstitutionChannel = functions.https.onCall(async (data, context) => {
+  const auth = requireInstitutionAuth(context);
+  const institutionId = cleanInstitutionText(data && data.institutionId, 128);
+  const name = cleanInstitutionText(data && data.name, 100);
+  const departmentId = cleanInstitutionText(data && data.departmentId, 128);
+  const classId = cleanInstitutionText(data && data.classId, 128);
+  if (!institutionId || name.length < 2) throw new functions.https.HttpsError("invalid-argument", "Institution and channel name are required.");
+  const caller = await getInstitutionMembership(institutionId, auth.uid);
+  if (!caller) throw new functions.https.HttpsError("permission-denied", "Active institution membership required.");
+  const admin = caller.role === "institution_admin";
+  const departmentManager = ["hod", "department_admin", "faculty"].includes(caller.role) && departmentId && caller.departmentId === departmentId;
+  const classTeacher = caller.role === "class_teacher" && classId && caller.classId === classId && caller.departmentId === departmentId;
+  if (!admin && !departmentManager && !classTeacher) throw new functions.https.HttpsError("permission-denied", "You cannot create a channel outside your assigned scope.");
+  if (departmentId) {
+    const dept = await db.collection("institutions").doc(institutionId).collection("departments").doc(departmentId).get();
+    if (!dept.exists || dept.data().status !== "active") throw new functions.https.HttpsError("not-found", "Active department not found.");
+  } else if (!admin) {
+    throw new functions.https.HttpsError("invalid-argument", "Select a department for this channel.");
+  }
+  if (classId) {
+    if (!departmentId) throw new functions.https.HttpsError("invalid-argument", "A class channel requires a department.");
+    const klass = await db.collection("institutions").doc(institutionId).collection("classes").doc(classId).get();
+    if (!klass.exists || klass.data().status !== "active" || klass.data().departmentId !== departmentId)
+      throw new functions.https.HttpsError("not-found", "Active class not found in the selected department.");
+  }
+  const ref = db.collection("institutions").doc(institutionId).collection("channels").doc();
+  await ref.set({
+    name, title: name, departmentId: departmentId || null, classId: classId || null,
+    createdBy: auth.uid, status: "active",
+    createdAt: admin.firestore.FieldValue.serverTimestamp(),
+    updatedAt: admin.firestore.FieldValue.serverTimestamp()
+  });
+  return { success: true, channelId: ref.id };
+});
+
