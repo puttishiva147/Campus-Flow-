@@ -72,6 +72,10 @@ The current Gmail connection UI still uses an embedded WebView and the legacy OA
 - Commercial licensing: open an issue titled **Commercial Licence Enquiry**.
 - Security reports: follow [SECURITY.md](SECURITY.md). Do not publish vulnerabilities or credentials in public issues.
 
+## Build verification
+
+The repository's GitHub Actions workflow builds the personal debug variant. A green run is required before treating a change as build-verified. Configure your own Firebase and OAuth credentials before expecting sign-in or cloud-backed features to work.
+
 ## Project status
 
 Campus Flow is provided as source code. Features, setup requirements, and third-party integrations may change. Review the code and all third-party terms before deploying it to real students or institutions.
