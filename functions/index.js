@@ -386,3 +386,67 @@ exports.acceptInstitutionInvite = functions.https.onCall(async (data, context) =
   const accepted = (await inviteRef.get()).data();
   return { success: true, institutionId: accepted.institutionId, departmentId: accepted.departmentId || null, classId: accepted.classId || null, role: accepted.role };
 });
+
+exports.registerInstitutionFcmToken = functions.https.onCall(async (data, context) => {
+  const auth = requireInstitutionAuth(context);
+  const institutionId = cleanInstitutionText(data && data.institutionId, 128);
+  const token = cleanInstitutionText(data && data.token, 4096);
+  if (!institutionId || token.length < 20) throw new functions.https.HttpsError("invalid-argument", "A valid institution and device token are required.");
+  const member = await getInstitutionMembership(institutionId, auth.uid);
+  if (!member) throw new functions.https.HttpsError("permission-denied", "Active institution membership required.");
+  const tokenId = crypto.createHash("sha256").update(token).digest("hex");
+  await db.collection("institutions").doc(institutionId).collection("members").doc(auth.uid)
+    .collection("devices").doc(tokenId).set({
+      token, platform: "android", updatedAt: admin.firestore.FieldValue.serverTimestamp()
+    }, { merge: true });
+  return { success: true };
+});
+
+exports.onInstitutionMessageCreated = functions.firestore
+  .document("institutions/{institutionId}/channels/{channelId}/messages/{messageId}")
+  .onCreate(async (snapshot, context) => {
+    const { institutionId, channelId } = context.params;
+    const message = snapshot.data() || {};
+    const channelSnap = await db.collection("institutions").doc(institutionId).collection("channels").doc(channelId).get();
+    if (!channelSnap.exists) return null;
+    const channel = channelSnap.data() || {};
+    let membersQuery = db.collection("institutions").doc(institutionId).collection("members").where("status", "==", "active");
+    if (channel.classId) membersQuery = membersQuery.where("classId", "==", channel.classId);
+    else if (channel.departmentId) membersQuery = membersQuery.where("departmentId", "==", channel.departmentId);
+    const members = await membersQuery.get();
+    const tokenRefs = [];
+    for (const member of members.docs) {
+      if (member.id === message.authorUid) continue;
+      const devices = await member.ref.collection("devices").get();
+      devices.docs.forEach(device => {
+        const token = device.get("token");
+        if (typeof token === "string" && token.length > 20) tokenRefs.push({ ref: device.ref, token });
+      });
+    }
+    if (!tokenRefs.length) return null;
+    const body = String(message.text || message.body || "You have a new campus message.").slice(0, 300);
+    const title = String(channel.name || channel.title || "Campus Flow message").slice(0, 80);
+    let failures = 0;
+    for (let i = 0; i < tokenRefs.length; i += 500) {
+      const batch = tokenRefs.slice(i, i + 500);
+      const result = await admin.messaging().sendEachForMulticast({
+        tokens: batch.map(item => item.token),
+        notification: { title, body },
+        data: { type: "institution_message", institutionId, channelId, messageId: context.params.messageId }
+      });
+      const removals = [];
+      result.responses.forEach((response, index) => {
+        if (!response.success) {
+          failures += 1;
+          const code = response.error && response.error.code;
+          if (code === "messaging/registration-token-not-registered" || code === "messaging/invalid-registration-token") {
+            removals.push(batch[index].ref.delete());
+          }
+        }
+      });
+      if (removals.length) await Promise.all(removals);
+    }
+    console.log("Institution message notifications sent", { institutionId, channelId, failures, recipients: tokenRefs.length });
+    return null;
+  });
+
