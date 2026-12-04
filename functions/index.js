@@ -346,6 +346,48 @@ exports.createInstitutionClass = functions.https.onCall(async (data, context) =>
   return { success: true, classId: ref.id };
 });
 
+exports.onInstitutionAnnouncementCreated = functions.firestore
+  .document("institutions/{institutionId}/announcements/{announcementId}")
+  .onCreate(async (snapshot, context) => {
+    const { institutionId, announcementId } = context.params;
+    const update = snapshot.data() || {};
+    const institutionRef = db.collection("institutions").doc(institutionId);
+    let membersQuery = institutionRef.collection("members").where("status", "==", "active");
+    if (update.classId) membersQuery = membersQuery.where("classId", "==", update.classId);
+    else if (update.departmentId) membersQuery = membersQuery.where("departmentId", "==", update.departmentId);
+    const members = await membersQuery.get();
+    const tokens = [];
+    for (const member of members.docs) {
+      if (member.id === update.authorUid) continue;
+      const devices = await member.ref.collection("devices").get();
+      devices.docs.forEach(device => {
+        const token = device.get("token");
+        if (typeof token === "string" && token.length > 20) tokens.push({ ref: device.ref, token });
+      });
+    }
+    if (!tokens.length) return null;
+    const title = String(update.title || (update.type === "event" ? "Campus event" : "Campus notice")).slice(0, 80);
+    const body = String(update.body || "A new campus update is available.").slice(0, 300);
+    for (let i = 0; i < tokens.length; i += 500) {
+      const batch = tokens.slice(i, i + 500);
+      const result = await admin.messaging().sendEachForMulticast({
+        tokens: batch.map(item => item.token),
+        notification: { title, body },
+        data: { type: "institution_update", institutionId, announcementId }
+      });
+      const removals = [];
+      result.responses.forEach((response, index) => {
+        if (!response.success) {
+          const code = response.error && response.error.code;
+          if (code === "messaging/registration-token-not-registered" || code === "messaging/invalid-registration-token") removals.push(batch[index].ref.delete());
+        }
+      });
+      if (removals.length) await Promise.all(removals);
+    }
+    console.log("Institution update notifications sent", { institutionId, announcementId, recipients: tokens.length });
+    return null;
+  });
+
 exports.createInstitutionInvite = functions.https.onCall(async (data, context) => {
   const auth = requireInstitutionAuth(context);
   const institutionId = cleanInstitutionText(data && data.institutionId, 128);
@@ -368,7 +410,7 @@ exports.createInstitutionInvite = functions.https.onCall(async (data, context) =
     const dept = await db.collection("institutions").doc(institutionId).collection("departments").doc(departmentId).get();
     if (!dept.exists || dept.data().status !== "active") throw new functions.https.HttpsError("not-found", "Active department not found.");
   }
-  if (role === "class_teacher" && !classId) throw new functions.https.HttpsError("invalid-argument", "Select a class for the class teacher.");
+  if (["class_teacher", "student"].includes(role) && !classId) throw new functions.https.HttpsError("invalid-argument", "Select a class for this class teacher or student.");
   if (classId) {
     if (!departmentId) throw new functions.https.HttpsError("invalid-argument", "A class assignment requires a department.");
     const classSnap = await db.collection("institutions").doc(institutionId).collection("classes").doc(classId).get();
