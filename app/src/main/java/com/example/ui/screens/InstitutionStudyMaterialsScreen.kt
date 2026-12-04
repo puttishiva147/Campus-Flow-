@@ -62,12 +62,10 @@ fun InstitutionStudyMaterialsScreen(onNavigateBack: () -> Unit) {
                 }
                 if (role == "institution_admin") {
                     add(collection.get().await())
-                } else {
-                    add(collection.get().await().let { snapshot ->
-                        com.google.firebase.firestore.QuerySnapshot::class.java.cast(snapshot)
-                    })
+                } else if (role in listOf("hod", "department_admin", "faculty")) {
                     if (departmentId.isNotBlank()) add(collection.whereEqualTo("departmentId", departmentId).get().await())
-                    if (classId.isNotBlank()) add(collection.whereEqualTo("classId", classId).get().await())
+                } else if (classId.isNotBlank()) {
+                    add(collection.whereEqualTo("classId", classId).get().await())
                 }
                 items = docs.values.map { doc ->
                     StudyMaterialItem(
