@@ -97,7 +97,7 @@ exports.setUserAdminClaim = functions.https.onCall(async (data, context) => {
   }
 
   // Campus Flow has exactly one administrator: the verified owner account.
-  const ownerEmail = "puttishiva147@gmail.com";
+  const ownerEmail = String(process.env.CAMPUS_FLOW_OWNER_EMAIL || "").trim().toLowerCase();
   const callerEmail = String(context.auth.token.email || "").trim().toLowerCase();
   const emailVerified = context.auth.token.email_verified === true;
   if (!emailVerified || callerEmail !== ownerEmail) {
@@ -148,7 +148,7 @@ exports.bootstrapCampusFlowOwner = functions.https.onCall(async (data, context) 
     throw new functions.https.HttpsError("unauthenticated", "Sign in first.");
   }
 
-  const allowedOwnerEmail = "puttishiva147@gmail.com";
+  const allowedOwnerEmail = String(process.env.CAMPUS_FLOW_OWNER_EMAIL || "").trim().toLowerCase();
   const callerEmail = String(context.auth.token.email || "").trim().toLowerCase();
   const emailVerified = context.auth.token.email_verified === true;
 
