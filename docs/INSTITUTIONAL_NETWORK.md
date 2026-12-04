@@ -17,7 +17,9 @@ This guide explains how a college or other institution can organise its people a
 4. Enter the official institution name and type.
 5. Add every department/branch and its short code.
 6. Invite each HOD using the HOD's correct email and department.
-7. Invite department admins, faculty, and students. Share each generated invitation token privately with its recipient.
+7. Create the department's classes/sections.
+8. Invite department admins and faculty with their department ID.
+9. Invite class teachers and students with both department and class IDs. Share each single-use invitation token privately with its recipient.
 
 ## HOD and department admin
 1. Install the institution's Campus Flow app build.
@@ -26,7 +28,7 @@ This guide explains how a college or other institution can organise its people a
 4. Confirm the institution, role, and department.
 5. Use the department workspace for notices and authorised communication.
 
-An HOD can create classes and invite faculty, class teachers, and students only within their own department. A class-teacher invitation must include a class ID belonging to that department. Only the Institution Admin can assign HOD, Department Admin, or Institution Admin roles.
+An HOD can create classes and invite faculty, class teachers, and students only within their own department. Class-teacher and student invitations must include a class ID belonging to that department. The app currently accepts manual department/class IDs; a visual class picker is not yet available. Only the Institution Admin can assign HOD, Department Admin, or Institution Admin roles.
 
 ## Faculty and student joining
 1. Receive an invitation from the Institution Admin or your department HOD.
@@ -38,10 +40,10 @@ An HOD can create classes and invite faculty, class teachers, and students only 
 From the repository root, after selecting your own Firebase project:
 
 ```bash
-firebase deploy --only firestore:rules,functions
+firebase deploy --only firestore:rules,firestore:indexes,functions --project YOUR_FIREBASE_PROJECT_ID
 ```
 
-The updated rules and functions must be deployed to the Firebase project used by the app. Class creation and class-teacher invitation are server-side callable operations; the Android management screen now includes basic class creation and a manual class-ID field for class-teacher invitations; a proper class picker and student class assignment flow are still pending. A GitHub commit does not automatically update a deployed Firebase backend. Keep invitation tokens private.
+The repository includes firebase.json and firestore.indexes.json. Configure the same Firebase project in the Android app, then deploy the rules, indexes and callable functions above. A GitHub commit does not automatically update a deployed Firebase backend. Keep invitation tokens private.
 
 ## Security model
 - Institution records: institutions/{institutionId}
@@ -53,5 +55,10 @@ The updated rules and functions must be deployed to the Firebase project used by
 - Institution roles are separate from the global Campus Flow maintainer/admin role.
 - Each institution must operate its own Firebase project, keys, billing, and hosting.
 
-## Important rollout status
-The backend includes institution creation, department creation, class creation, email-bound single-use invitations, and invitation acceptance. Institution roles are separate from global platform-owner privileges. The Android app now includes a role-aware institutional workspace overview, scoped channel/message UI, a separate study-material reader, class creation and class-teacher invitation controls, and device-token registration after sign-in or institution joining. The Functions source includes channel creation, device-token registration, and a message-created push-notification trigger. These server functions and Firestore rules are not live until deployed to the institution's Firebase project. Full admin/HOD/faculty/student workflows, notice/event management, study-material publishing, a proper class picker, end-to-end notification testing, and production Firebase deployment still require implementation and verification. Do not deploy this feature as production-ready until those items and the access rules have been reviewed.
+## Current implementation and rollout status
+
+The Android source includes server-verified membership lookup and role-based workspace routing; institution/department/class channel messaging; notice and event publishing; a separate study-material library with HTTPS-link publishing; an institution timetable with class schedule publishing; scoped people rosters; and department/class creation with single-use invitations. Student and class-teacher invitations require class assignment.
+
+The backend source includes callable membership lookup, class/channel creation, invitation acceptance, FCM token registration, and push-notification triggers for new messages and announcements. Firestore rules scope member profiles, channels, announcements, study materials and schedules by institution, department and class. Composite indexes are included.
+
+**Not yet complete or verified:** attendance is not integrated with institution memberships; a visual class picker is not available; class IDs are entered manually; Functions and Firestore configuration have not been deployed to a live institution Firebase project from this repository; push delivery and role-specific access have not been tested with real institution accounts; and the latest Android CI build is still being checked. Do not present this source as a production-ready college ERP until those rollout checks pass.
