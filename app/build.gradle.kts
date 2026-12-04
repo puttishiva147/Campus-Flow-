@@ -9,6 +9,10 @@ plugins {
   alias(libs.plugins.google.services)
 }
 
+val googleOAuthClientId = providers.gradleProperty("GOOGLE_OAUTH_CLIENT_ID")
+    .orElse(providers.environmentVariable("GOOGLE_OAUTH_CLIENT_ID"))
+    .getOrElse("")
+
 android {
   namespace = "com.example"
   compileSdk { version = release(36) { minorApiLevel = 1 } }
@@ -30,6 +34,7 @@ android {
     applicationId = "com.ezflexz.campusflow"
     minSdk = 24
     targetSdk = 36
+    buildConfigField("String", "GOOGLE_OAUTH_CLIENT_ID", "\"${googleOAuthClientId}\"")
     versionCode = 17
     versionName = "1.3.6"
 
