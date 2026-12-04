@@ -20,10 +20,11 @@ service cloud.firestore {
         get(/databases/$(database)/documents/institutions/$(i)/members/$(request.auth.uid)).data.classId == c;
     }
     function canReadScopedItem(i, item) {
-      return institutionRole(i, ["institution_admin"]) ||
+      let viewer = get(/databases/$(database)/documents/institutions/$(i)/members/$(request.auth.uid)).data;
+      return viewer.role == "institution_admin" ||
         (!("departmentId" in item) && !("classId" in item)) ||
-        (("departmentId" in item) && sameDepartment(i, item.departmentId) &&
-          (!("classId" in item) || sameClass(i, item.classId)));
+        (("departmentId" in item) && viewer.departmentId == item.departmentId &&
+          (!("classId" in item) || viewer.role in ["hod", "department_admin", "faculty"] || viewer.classId == item.classId));
     }
     function canReadMember(i, target) {
       let viewer = get(/databases/$(database)/documents/institutions/$(i)/members/$(request.auth.uid)).data;
