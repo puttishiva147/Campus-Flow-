@@ -37,8 +37,10 @@ service cloud.firestore {
       let viewer = get(/databases/$(database)/documents/institutions/$(i)/members/$(request.auth.uid)).data;
       return viewer.role == "institution_admin" ||
         (viewer.role in ["hod", "department_admin", "faculty"] &&
+          ("departmentId" in item) && viewer.departmentId == item.departmentId) ||
+        (viewer.role == "class_teacher" &&
           ("departmentId" in item) && viewer.departmentId == item.departmentId &&
-          (!("classId" in item) || viewer.role in ["hod", "department_admin", "faculty"]));
+          ("classId" in item) && viewer.classId == item.classId);
     }
     match /institutions/{institutionId} {
       allow read: if institutionMember(institutionId);
@@ -62,10 +64,10 @@ service cloud.firestore {
       }
       match /studyMaterials/{materialId} {
         allow read: if institutionMember(institutionId) && canReadScopedItem(institutionId, resource.data);
-        allow create: if institutionRole(institutionId, ["institution_admin", "hod", "department_admin", "faculty"]) &&
+        allow create: if institutionRole(institutionId, ["institution_admin", "hod", "department_admin", "faculty", "class_teacher"]) &&
           canWriteScopedItem(institutionId, request.resource.data) &&
           request.resource.data.authorUid == request.auth.uid;
-        allow update, delete: if institutionRole(institutionId, ["institution_admin", "hod", "department_admin", "faculty"]) &&
+        allow update, delete: if institutionRole(institutionId, ["institution_admin", "hod", "department_admin", "faculty", "class_teacher"]) &&
           resource.data.authorUid == request.auth.uid && canWriteScopedItem(institutionId, resource.data);
       }
       match /channels/{channelId} {
