@@ -62,6 +62,16 @@ service cloud.firestore {
         allow create: if institutionRole(institutionId, ["institution_admin", "hod", "department_admin"]) && canWriteScopedItem(institutionId, request.resource.data);
         allow update, delete: if institutionRole(institutionId, ["institution_admin", "hod", "department_admin"]) && canWriteScopedItem(institutionId, resource.data);
       }
+      match /academicSchedules/{scheduleId} {
+        allow read: if institutionMember(institutionId) && canReadScopedItem(institutionId, resource.data);
+        allow create: if institutionRole(institutionId, ["institution_admin", "hod", "department_admin", "faculty", "class_teacher"]) &&
+          canWriteScopedItem(institutionId, request.resource.data) &&
+          request.resource.data.departmentId is string &&
+          request.resource.data.classId is string &&
+          request.resource.data.createdBy == request.auth.uid;
+        allow update, delete: if institutionRole(institutionId, ["institution_admin", "hod", "department_admin", "faculty", "class_teacher"]) &&
+          canWriteScopedItem(institutionId, resource.data);
+      }
       match /studyMaterials/{materialId} {
         allow read: if institutionMember(institutionId) && canReadScopedItem(institutionId, resource.data);
         allow create: if institutionRole(institutionId, ["institution_admin", "hod", "department_admin", "faculty", "class_teacher"]) &&
