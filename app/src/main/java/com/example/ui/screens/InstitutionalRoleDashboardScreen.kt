@@ -153,7 +153,6 @@ fun InstitutionalRoleDashboardScreen(
                 "institution_admin" -> listOf(
                     Triple("Institution structure", "Manage departments, classes and invitations", "network"),
                     Triple("Academic schedules", "Review the institution timetable", "timetable"),
-                    Triple("Attendance", "Open attendance records", "attendance"),
                     Triple("Messages", "Open campus communication", "messages"),
                     Triple("Notices & events", "Read institution and class updates", "updates"),
                     Triple("Study materials", "Keep learning resources in a separate area", "materials")
@@ -161,7 +160,6 @@ fun InstitutionalRoleDashboardScreen(
                 "hod", "department_admin" -> listOf(
                     Triple("Department structure", "Manage your institutional membership and classes", "network"),
                     Triple("Academic schedules", "Review teaching and class schedules", "timetable"),
-                    Triple("Attendance", "Open attendance tools", "attendance"),
                     Triple("Messages", "Coordinate department communication", "messages"),
                     Triple("Notices & events", "Read department and class updates", "updates"),
                     Triple("Study materials", "Access the learning-resource area", "materials")
@@ -185,7 +183,6 @@ fun InstitutionalRoleDashboardScreen(
                     Triple("My timetable", "See your academic schedule", "timetable"),
                     Triple("Teacher messages", "Open campus communication", "messages"),
                     Triple("Notices & events", "Read updates for your department and class", "updates"),
-                    Triple("Attendance", "View attendance tools", "attendance"),
                     Triple("Study materials", "Find notes and learning resources separately", "materials"),
                     Triple("Institution details", "View your connected institution", "network")
                 )
