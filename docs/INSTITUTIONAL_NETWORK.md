@@ -53,4 +53,4 @@ The updated rules and functions must be deployed to the Firebase project used by
 - Each institution must operate its own Firebase project, keys, billing, and hosting.
 
 ## Important rollout status
-The backend schema, callable operations, and Firestore access rules are provided in this repository. The Android screens/navigation and an end-to-end APK test must be completed before describing the feature as available in a production app.
+The backend schema, callable operations, Firestore rules, and an initial Android management screen with app navigation are now included. The current screen supports institution creation, department creation, invitation generation, and joining by token. End-to-end Android build/testing, department channel messaging UI, and production Firebase deployment remain outstanding before a production-ready release.
