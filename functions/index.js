@@ -460,14 +460,14 @@ exports.createInstitutionChannel = functions.https.onCall(async (data, context) 
   if (!institutionId || name.length < 2) throw new functions.https.HttpsError("invalid-argument", "Institution and channel name are required.");
   const caller = await getInstitutionMembership(institutionId, auth.uid);
   if (!caller) throw new functions.https.HttpsError("permission-denied", "Active institution membership required.");
-  const admin = caller.role === "institution_admin";
+  const isInstitutionAdmin = caller.role === "institution_admin";
   const departmentManager = ["hod", "department_admin", "faculty"].includes(caller.role) && departmentId && caller.departmentId === departmentId;
   const classTeacher = caller.role === "class_teacher" && classId && caller.classId === classId && caller.departmentId === departmentId;
-  if (!admin && !departmentManager && !classTeacher) throw new functions.https.HttpsError("permission-denied", "You cannot create a channel outside your assigned scope.");
+  if (!isInstitutionAdmin && !departmentManager && !classTeacher) throw new functions.https.HttpsError("permission-denied", "You cannot create a channel outside your assigned scope.");
   if (departmentId) {
     const dept = await db.collection("institutions").doc(institutionId).collection("departments").doc(departmentId).get();
     if (!dept.exists || dept.data().status !== "active") throw new functions.https.HttpsError("not-found", "Active department not found.");
-  } else if (!admin) {
+  } else if (!isInstitutionAdmin) {
     throw new functions.https.HttpsError("invalid-argument", "Select a department for this channel.");
   }
   if (classId) {
