@@ -4,6 +4,13 @@ import android.util.Log
 import com.example.receiver.ReminderNotificationService
 import com.google.firebase.messaging.FirebaseMessagingService
 import com.google.firebase.messaging.RemoteMessage
+import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.functions.FirebaseFunctions
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.tasks.await
 
 class CampusFlowMessagingService : FirebaseMessagingService() {
 
@@ -11,9 +18,23 @@ class CampusFlowMessagingService : FirebaseMessagingService() {
         try {
             super.onNewToken(token)
             Log.d("CampusFlowFCM", "FCM registration token refreshed.")
-            // Store FCM token locally or sync to Firebase Firestore for user notifications
             val prefs = getSharedPreferences("campusflow_fcm", MODE_PRIVATE)
             prefs.edit().putString("fcm_token", token).apply()
+            CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
+                try {
+                    if (FirebaseAuth.getInstance().currentUser == null) return@launch
+                    val result = FirebaseFunctions.getInstance().getHttpsCallable("getMyInstitutionMembership").call().await()
+                    val payload = result.data as? Map<*, *>
+                    val membership = payload?.get("membership") as? Map<*, *> ?: return@launch
+                    val institutionId = membership["institutionId"]?.toString().orEmpty()
+                    if (institutionId.isNotBlank()) {
+                        FirebaseFunctions.getInstance().getHttpsCallable("registerInstitutionFcmToken")
+                            .call(mapOf("institutionId" to institutionId, "token" to token)).await()
+                    }
+                } catch (e: Exception) {
+                    Log.w("CampusFlowFCM", "Could not register refreshed institution notification token.", e)
+                }
+            }
         } catch (e: Exception) {
             Log.w("CampusFlowFCM", "FCM Token update exception handled: ${e.localizedMessage}")
         }
