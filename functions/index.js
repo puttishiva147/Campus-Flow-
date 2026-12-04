@@ -305,13 +305,30 @@ exports.createInstitutionDepartment = functions.https.onCall(async (data, contex
   return { success: true, departmentId: ref.id };
 });
 
+exports.createInstitutionClass = functions.https.onCall(async (data, context) => {
+  const auth = requireInstitutionAuth(context);
+  const institutionId = cleanInstitutionText(data && data.institutionId, 128);
+  const departmentId = cleanInstitutionText(data && data.departmentId, 128);
+  const name = cleanInstitutionText(data && data.name, 100);
+  const section = cleanInstitutionText(data && data.section, 40);
+  if (!institutionId || !departmentId || name.length < 2) throw new functions.https.HttpsError("invalid-argument", "Institution, department and class name are required.");
+  const caller = await requireInstitutionRole(institutionId, auth.uid, ["institution_admin", "hod"]);
+  if (caller.role === "hod" && caller.departmentId !== departmentId) throw new functions.https.HttpsError("permission-denied", "HODs can create classes only in their own department.");
+  const dept = await db.collection("institutions").doc(institutionId).collection("departments").doc(departmentId).get();
+  if (!dept.exists || dept.data().status !== "active") throw new functions.https.HttpsError("not-found", "Active department not found.");
+  const ref = db.collection("institutions").doc(institutionId).collection("classes").doc();
+  await ref.set({ name, section, departmentId, status: "active", createdBy: auth.uid, createdAt: admin.firestore.FieldValue.serverTimestamp(), updatedAt: admin.firestore.FieldValue.serverTimestamp() });
+  return { success: true, classId: ref.id };
+});
+
 exports.createInstitutionInvite = functions.https.onCall(async (data, context) => {
   const auth = requireInstitutionAuth(context);
   const institutionId = cleanInstitutionText(data && data.institutionId, 128);
   const departmentId = cleanInstitutionText(data && data.departmentId, 128);
+  const classId = cleanInstitutionText(data && data.classId, 128);
   const email = cleanInstitutionText(data && data.email, 254).toLowerCase();
   const role = cleanInstitutionText(data && data.role, 30);
-  if (!institutionId || !email.includes("@") || !["institution_admin", "hod", "department_admin", "faculty", "student"].includes(role))
+  if (!institutionId || !email.includes("@") || !["institution_admin", "hod", "department_admin", "faculty", "class_teacher", "student"].includes(role))
     throw new functions.https.HttpsError("invalid-argument", "Provide a valid email, institution and role.");
   const caller = await getInstitutionMembership(institutionId, auth.uid);
   if (!caller) throw new functions.https.HttpsError("permission-denied", "Institution membership required.");
@@ -319,18 +336,25 @@ exports.createInstitutionInvite = functions.https.onCall(async (data, context) =
   const isOwnHodDepartment = caller.role === "hod" && caller.departmentId === departmentId;
   if ((role === "institution_admin" || role === "hod" || role === "department_admin") && !isAdmin)
     throw new functions.https.HttpsError("permission-denied", "Only the institution admin can assign administrative roles.");
-  if (!isAdmin && !(isOwnHodDepartment && ["faculty", "student"].includes(role)))
+  if (!isAdmin && !(isOwnHodDepartment && ["faculty", "class_teacher", "student"].includes(role)))
     throw new functions.https.HttpsError("permission-denied", "HODs may invite faculty and students only to their own department.");
   if (role !== "institution_admin" && !departmentId) throw new functions.https.HttpsError("invalid-argument", "Select a department for this role.");
   if (departmentId) {
     const dept = await db.collection("institutions").doc(institutionId).collection("departments").doc(departmentId).get();
     if (!dept.exists || dept.data().status !== "active") throw new functions.https.HttpsError("not-found", "Active department not found.");
   }
+  if (role === "class_teacher" && !classId) throw new functions.https.HttpsError("invalid-argument", "Select a class for the class teacher.");
+  if (classId) {
+    if (!departmentId) throw new functions.https.HttpsError("invalid-argument", "A class assignment requires a department.");
+    const classSnap = await db.collection("institutions").doc(institutionId).collection("classes").doc(classId).get();
+    if (!classSnap.exists || classSnap.data().status !== "active" || classSnap.data().departmentId !== departmentId)
+      throw new functions.https.HttpsError("not-found", "Active class not found in the selected department.");
+  }
   const rawToken = crypto.randomBytes(24).toString("hex");
   const tokenHash = crypto.createHash("sha256").update(rawToken).digest("hex");
   const expiresAt = admin.firestore.Timestamp.fromMillis(Date.now() + 7 * 24 * 60 * 60 * 1000);
   await db.collection("institution_invites").doc(tokenHash).set({
-    institutionId, departmentId: departmentId || null, email, role, createdBy: auth.uid,
+    institutionId, departmentId: departmentId || null, classId: classId || null, email, role, createdBy: auth.uid,
     status: "pending", expiresAt, createdAt: admin.firestore.FieldValue.serverTimestamp()
   });
   return { success: true, inviteToken: rawToken, expiresAt: expiresAt.toDate().toISOString() };
@@ -356,9 +380,9 @@ exports.acceptInstitutionInvite = functions.https.onCall(async (data, context) =
     const memberRef = institutionRef.collection("members").doc(auth.uid);
     const existing = await tx.get(memberRef);
     if (existing.exists && existing.data().status === "active") throw new functions.https.HttpsError("already-exists", "You already belong to this institution.");
-    tx.set(memberRef, { uid: auth.uid, email, displayName: cleanInstitutionText(auth.token.name, 100), role: invite.role, departmentId: invite.departmentId || null, status: "active", joinedAt: admin.firestore.FieldValue.serverTimestamp() });
+    tx.set(memberRef, { uid: auth.uid, email, displayName: cleanInstitutionText(auth.token.name, 100), role: invite.role, departmentId: invite.departmentId || null, classId: invite.classId || null, status: "active", joinedAt: admin.firestore.FieldValue.serverTimestamp() });
     tx.update(inviteRef, { status: "accepted", acceptedBy: auth.uid, acceptedAt: admin.firestore.FieldValue.serverTimestamp() });
   });
   const accepted = (await inviteRef.get()).data();
-  return { success: true, institutionId: accepted.institutionId, departmentId: accepted.departmentId || null, role: accepted.role };
+  return { success: true, institutionId: accepted.institutionId, departmentId: accepted.departmentId || null, classId: accepted.classId || null, role: accepted.role };
 });
