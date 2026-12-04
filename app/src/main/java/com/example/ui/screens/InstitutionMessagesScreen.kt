@@ -74,7 +74,7 @@ fun InstitutionMessagesScreen(onNavigateBack: () -> Unit) {
                         }
                     }
                     if (classId.isNotBlank() && memberRole in listOf("class_teacher", "student")) {
-                        add(collection.whereEqualTo("classId", classId).get().await())
+                        add(collection.whereEqualTo("departmentId", departmentId).whereEqualTo("classId", classId).get().await())
                     }
                 }
                 channels = docs.values.filter { it.getString("status") != "inactive" }.map {
