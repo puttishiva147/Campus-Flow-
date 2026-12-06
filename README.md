@@ -170,3 +170,12 @@ A GitHub commit does not automatically deploy Firebase rules or Cloud Functions.
 ### Licensing and optional institutional services
 The core source remains under the MIT License. The MIT License allows commercial use and does not require payment to EZflexz. Optional services—such as deployment assistance, institution-specific branding, hosting, onboarding, support, and custom integrations—may be offered under a separate service agreement. Such services do not remove the rights granted by the MIT License. See [Campus Flow Licensing](https://campus-flow-licensing.vercel.app/).
 
+## Creator and official project links
+
+Created by **Putti Shiva Mallaya** (also known as **Shiva Putti** and **Shiva Mallaya**).
+
+- Official portfolio: https://shiva-personal-portfolio.vercel.app/
+- Complete project directory: https://the-index-public.vercel.app/
+- App catalogue: https://appkart-bay.vercel.app/
+
+These names refer to the same creator. This repository documents this project; the official project directory links to other independent projects and their respective sources.
