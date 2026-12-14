@@ -173,3 +173,4 @@ dependencies {
   "ksp"(libs.androidx.room.compiler)
   "ksp"(libs.moshi.kotlin.codegen)
 }
+// Build audit refresh: rebuild the current default-branch source for APK verification.
