@@ -1,7 +1,7 @@
 # Campus Flow
 
 <p align="center">
-  <img src="assets/campus-flow-logo.svg" alt="Official Campus Flow logo" width="360">
+  <img src="assets/campus-flow-logo.svg" alt="Official Campus Flow logo" width="240">
 </p>
 
 <p align="center">
