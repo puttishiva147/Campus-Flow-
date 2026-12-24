@@ -1,6 +1,8 @@
 name: Build Campus Flow APK (Preview)
 
 on:
+  pull_request:
+    branches: [main]
   workflow_dispatch:
   push:
     branches:
